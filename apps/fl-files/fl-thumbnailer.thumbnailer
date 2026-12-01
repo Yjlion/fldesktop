@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=fl-thumbnailer
+Exec=fl-thumbnailer -s %s %i %o
+MimeType=video/mp4;video/x-m4v;video/quicktime;video/matroska;video/x-matroska;video/webm;video/ogg;video/x-ogm+ogg;video/x-theora+ogg;video/mpeg;video/mp2t;video/x-msvideo;video/vnd.avi;video/avi;video/x-flv;video/3gpp;video/3gpp2;video/x-ms-wmv;video/x-ms-asf;video/dv;video/x-mng;

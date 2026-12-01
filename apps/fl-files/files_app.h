@@ -58,6 +58,8 @@
 #include "fld/fileops.h"
 #include "search.h"
 #include "preview_util.h"
+#include "thumb_queue.h"
+#include <FL/Fl_PNG_Image.H>
 #include "rename_util.h"
 #ifdef FLD_HAVE_UDISKS
 #include "udclient.h"
@@ -312,6 +314,7 @@ struct Entry {
   Fl_Image *icon_small = nullptr, *icon_big = nullptr;
   Fl_Image *thumb = nullptr;  // image preview (owned)
   bool thumb_tried = false;
+  bool thumb_pending = false; // a thumbnailer program is making it
   fld::TrashItem trash;       // in the trash view
   std::string target;         // in the network view: the location it opens
   std::string icon_name;      // its own icon (network view)
@@ -519,8 +522,11 @@ public:
     set_scroll_dir(0);
   }
 
+  unsigned thumb_gen = 0; // results of thumbnailers started before clear_thumbs() are dropped
   void clear_thumbs() {
-    for (auto &e : all) { delete e.thumb; e.thumb = nullptr; e.thumb_tried = false; }
+    for (auto &e : all) { delete e.thumb; e.thumb = nullptr; e.thumb_tried = e.thumb_pending = false; }
+    thumb_gen++;
+    thumbq::drop(this);
   }
   // after a zoom change: icons and thumbnails are size dependent
   void clear_images() {
@@ -816,21 +822,110 @@ public:
     return slot;
   }
 
-  void make_thumb(Entry &e) {
-    e.thumb_tried = true;
-    if (!S.thumbnails || e.is_dir || e.size > ((unsigned long long)S.thumb_max_mb << 20)) return;
-    if (!S.remote_thumbs && is_remote(e.path)) return; // reading every image over the network is slow
-    if (!fld::starts_with(e.get_mime(), "image/")) return;
-    std::unique_ptr<Fl_Image> img(fld::load_image(e.path));
-    if (!img) return;
+  // a picture at the size items are drawn (twice that in pixels, for scaled screens)
+  static Fl_Image *fit_thumb(Fl_Image *img) {
     int B = big();
     double s = std::min((double)(B * 2) / img->data_w(), (double)(B * 2) / img->data_h());
     s = std::min(s, 1.0);
     int tw = std::max(1, (int)(img->data_w() * s)), th = std::max(1, (int)(img->data_h() * s));
-    e.thumb = img->copy(tw, th);
+    Fl_Image *t = img->copy(tw, th);
     double ds = std::min((double)B / tw, (double)B / th);
     ds = std::min(ds, 1.0);
-    e.thumb->scale(std::max(1, (int)(tw * ds)), std::max(1, (int)(th * ds)), 0, 1);
+    t->scale(std::max(1, (int)(tw * ds)), std::max(1, (int)(th * ds)), 0, 1);
+    return t;
+  }
+
+  // keeps a picture read here in the shared cache, so opening the folder
+  // again (or another program) does not decode it again
+  static void cache_thumb(Fl_Image *img, const std::string &png, const std::string &uri, const Entry &e, int size) {
+    if (img->data_w() <= size && img->data_h() <= size) return; // small: as quick to read as a thumbnail
+    double s = std::min((double)size / img->data_w(), (double)size / img->data_h());
+    std::unique_ptr<Fl_Image> t(img->copy(std::max(1, (int)(img->data_w() * s)), std::max(1, (int)(img->data_h() * s))));
+    Fl_RGB_Image *rgb = dynamic_cast<Fl_RGB_Image *>(t.get());
+    if (!rgb || !rgb->data() || !rgb->data()[0]) return;
+    std::string dir = fld::dirname(png);
+    fld::mkdir_p(dir, 0700);
+    std::string tmp = dir + "/.fl-files-" + std::to_string(getpid()) + ".png";
+    if (fl_write_png(tmp.c_str(), rgb) == 0 && thumbs::set_thumb_text(tmp, uri, e.mtime, (long long)e.size) &&
+        rename(tmp.c_str(), png.c_str()) == 0)
+      return;
+    unlink(tmp.c_str());
+  }
+
+  // The thumbnail of an item: from the shared cache (~/.cache/thumbnails),
+  // read here (pictures), or queued for a thumbnailer program (videos,
+  // documents, pictures FLTK cannot read).
+  void make_thumb(Entry &e) {
+    e.thumb_tried = true;
+    if (!S.thumbnails || e.is_dir || e.broken) return;
+    if (!S.remote_thumbs && is_remote(e.path)) return; // reading every file over the network is slow
+    const std::string &root = thumbq::cache_root();
+    if (thumbs::in_cache_dir(root, e.path)) return;
+    const std::string &mime = e.get_mime();
+    std::string uri = thumbs::file_uri(e.path);
+    int size = thumbs::cache_size_for(big() * 2);
+    std::string cached = thumbs::cache_path(root, uri, size);
+    if (thumbs::cache_valid(cached, uri, e.mtime)) {
+      std::unique_ptr<Fl_Image> img(fld::load_image(cached));
+      if (img && img->data_w() > 0) {
+        e.thumb = fit_thumb(img.get());
+        return;
+      }
+    }
+    if (fld::starts_with(mime, "image/") && e.size <= ((unsigned long long)S.thumb_max_mb << 20)) {
+      std::unique_ptr<Fl_Image> img(fld::load_image(e.path));
+      if (img && img->data_w() > 0) {
+        e.thumb = fit_thumb(img.get());
+        cache_thumb(img.get(), cached, uri, e, size);
+        return;
+      }
+    }
+    if (!thumbq::thumbnailer_for(mime)) return;
+    if (thumbs::cache_valid(thumbs::fail_path(root, uri), uri, e.mtime)) return; // failed before
+    thumbq::Job j;
+    j.view = this;
+    j.gen = thumb_gen;
+    j.path = e.path;
+    j.uri = uri;
+    j.mime = mime;
+    j.mtime = e.mtime;
+    j.file_size = (long long)e.size;
+    j.size = size;
+    thumbq::push(j, thumbs_done);
+    e.thumb_pending = true;
+  }
+
+  // thumbnailer programs finished (in the FLTK thread)
+  static void thumbs_done(void *) {
+    for (auto &d : thumbq::take()) {
+      FileView *v = (FileView *)d.view;
+      if (!live().count(v) || d.gen != v->thumb_gen) continue;
+      PaneGuard guard(v);
+      for (auto &e : v->all) {
+        if (e.path != d.path || !e.thumb_pending) continue;
+        e.thumb_pending = false;
+        if (d.png.empty()) break;
+        std::unique_ptr<Fl_Image> img(fld::load_image(d.png));
+        if (img && img->data_w() > 0) {
+          delete e.thumb;
+          e.thumb = fit_thumb(img.get());
+          v->redraw();
+        }
+        break;
+      }
+    }
+  }
+
+  // a play mark on the thumbnail of a video
+  static void draw_play_badge(int x, int y, int w, int h) {
+    int r = std::max(7, std::min(12, std::min(w, h) / 6));
+    int cx = x + r + 4, cy = y + h - r - 4;
+    fl_color(fl_rgb_color(20, 20, 20));
+    fl_pie(cx - r, cy - r, 2 * r, 2 * r, 0, 360);
+    fl_color(FL_WHITE);
+    fl_arc(cx - r, cy - r, 2 * r, 2 * r, 0, 360);
+    int t = r / 2;
+    fl_polygon(cx - t + 1, cy - t - 1, cx - t + 1, cy + t + 1, cx + t + 2, cy);
   }
 
   static void thumb_idle(void *d) {
@@ -1024,6 +1119,7 @@ public:
           if (e.thumb) {
             fl_color(p.border);
             fl_rect(icx - 1, icy - 1, ic->w() + 2, ic->h() + 2);
+            if (fld::starts_with(e.mime, "video/")) draw_play_badge(icx, icy, ic->w(), ic->h());
           }
         }
         if (e.is_link) {

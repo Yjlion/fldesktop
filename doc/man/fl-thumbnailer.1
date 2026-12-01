@@ -1,0 +1,19 @@
+.TH FL-THUMBNAILER 1 "December 2026" "fldesktop 0.1.0" "fldesktop"
+.SH NAME
+fl-thumbnailer \- a thumbnail of a video
+.SH SYNOPSIS
+\fBfl-thumbnailer\fR [\fB\-s\fR \fISIZE\fR] \fIINPUT\fR \fIOUTPUT.png\fR
+.SH DESCRIPTION
+Writes a PNG picture of a frame of the video \fIINPUT\fR (a path or a URI), at most \fISIZE\fR
+pixels wide and high (256 when not given). The frame is taken a tenth of the way in (at most 30
+seconds in), or a third of the way in when that one is nearly black. GStreamer decodes the video,
+so the formats it can read depend on the GStreamer plugins installed (gst-plugins-good for VP8,
+VP9, Matroska and MP4; gst-libav for H.264, H.265 and others).
+.PP
+It is a thumbnailer of the freedesktop.org thumbnail specification
+(\fI/usr/share/thumbnailers/fl-thumbnailer.thumbnailer\fR): \fBfl-files\fR(1) and other file
+managers run it to make the video thumbnails of \fI~/.cache/thumbnails\fR.
+.SH EXIT STATUS
+0 when the picture was written; 1 when the video could not be read; 2 for wrong arguments.
+.SH SEE ALSO
+\fBfl-files\fR(1)

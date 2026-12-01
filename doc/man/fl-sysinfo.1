@@ -2,7 +2,7 @@
 .SH NAME
 fl-sysinfo \- system information
 .SH SYNOPSIS
-\fBfl-sysinfo\fR [\fB\-\-page\fR \fIPAGE\fR] [\fB\-\-report\fR]
+\fBfl-sysinfo\fR [\fB\-\-page\fR \fIPAGE\fR] [\fB\-\-report\fR] [\fB\-\-serials\fR]
 .SH DESCRIPTION
 Shows what the computer is made of and how it is doing, read from \fI/proc\fR, \fI/sys\fR and
 \fI/etc/os-release\fR (no administrator rights needed). The pages:
@@ -31,19 +31,31 @@ Network interfaces: kind, state, speed, hardware address, driver and IP addresse
 PCI and USB devices (named from the \fIpci.ids\fR and \fIusb.ids\fR databases of hwdata when
 installed), input devices and sound cards.
 .TP
+\fBHardware\fR (dmi)
+The firmware's own description of the computer (SMBIOS, read by \fBdmidecode\fR(8)): BIOS,
+system, mainboard and chassis, processor sockets, caches, expansion slots, and the memory slots
+with the module in each (size, type, speed, maker and part number). These tables can only be read
+by the administrator: \fBRead All Details\fR runs \fBpkexec dmidecode\fR, which asks for the
+administrator password. Until then, or without dmidecode, the page shows what \fI/sys/class/dmi/id\fR
+tells everyone. Serial numbers, UUIDs and asset tags are left out unless \fBShow Serial
+Numbers\fR (right-click) or \fB\-\-serials\fR turns them on.
+.TP
 \fBPower & Sensors\fR (power)
 Batteries (charge, health, charge cycles), the power supply, and temperatures and fan speeds;
 read again every 2 seconds while the page is shown.
 .PP
 Select a row and press Ctrl+C (or right-click it) to copy it; a heading copies its group.
 \fBCopy All\fR copies the whole report, \fBSave Report\fR (Ctrl+S) saves it as a text file.
-F5 reads the page again, Ctrl+1 to Ctrl+8 go to a page.
+F5 reads the page again, Ctrl+1 to Ctrl+9 go to a page.
 .SH OPTIONS
 .TP
 \fB\-\-page\fR \fIPAGE\fR
 Opens that page (the names in parentheses above).
 .TP
 \fB\-\-report\fR
-Prints the whole report as text and quits.
+Prints the whole report as text and quits (run as root, it includes the whole of dmidecode).
+.TP
+\fB\-\-serials\fR
+Shows serial numbers, UUIDs and asset tags.
 .SH SEE ALSO
-\fBfl-taskmgr\fR(1), \fBfl-settings\fR(1)
+\fBfl-taskmgr\fR(1), \fBfl-settings\fR(1), \fBdmidecode\fR(8)

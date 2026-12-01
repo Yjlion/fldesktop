@@ -336,9 +336,9 @@ void show_preferences() {
   Fl_Check_Button *atabs = check("Always show the tab bar", S.always_tabs);
   y += 6;
   heading("Thumbnails");
-  Fl_Check_Button *th = check("Show image thumbnails", S.thumbnails);
+  Fl_Check_Button *th = check("Show thumbnails (pictures, videos, documents)", S.thumbnails);
   Fl_Check_Button *rth = check("Also for files on network locations (slower)", S.remote_thumbs);
-  Fl_Spinner *tmax = new Fl_Spinner(200, y, 80, 26, "Only for files up to:");
+  Fl_Spinner *tmax = new Fl_Spinner(200, y, 80, 26, "Read pictures up to:");
   tmax->range(1, 1024);
   tmax->value(S.thumb_max_mb);
   Fl_Box *mib = new Fl_Box(286, y, 40, 26, "MiB");

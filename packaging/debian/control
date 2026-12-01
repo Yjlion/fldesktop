@@ -201,11 +201,12 @@ Description: fldesktop calculator
 Package: fldesktop-sysinfo
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Recommends: hwdata | pci.ids
+Recommends: hwdata | pci.ids, dmidecode, pkexec
 Description: fldesktop system information
  fl-sysinfo shows the computer's processor, memory, graphics, disks,
- network interfaces, PCI and USB devices, batteries and temperatures,
- and saves them as a report.
+ network interfaces, PCI and USB devices, the mainboard and firmware,
+ batteries and temperatures, and saves them as a report. With dmidecode it
+ also lists the memory slots and modules, caches and processor sockets.
 
 Package: fldesktop-disks
 Architecture: any
@@ -292,11 +293,12 @@ Description: fldesktop image viewer
 
 Package: fldesktop-files
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, shared-mime-info
-Recommends: xdg-utils, udisks2, gvfs, gvfs-fuse
-Suggests: gvfs-backends
+Depends: ${shlibs:Depends}, ${misc:Depends}, shared-mime-info, gstreamer1.0-plugins-base
+Recommends: xdg-utils, udisks2, gvfs, gvfs-fuse, gstreamer1.0-plugins-good
+Suggests: gvfs-backends, gstreamer1.0-libav, ffmpegthumbnailer
 Description: fldesktop file manager
- fl-files is a file manager with tabs, icon and list views, thumbnails, the
+ fl-files is a file manager with tabs, icon and list views, thumbnails of
+ pictures, videos and documents (fl-thumbnailer makes the video ones), the
  XDG trash, background copy and move, drag and drop and "open with". With
  udisks2 it lists drives and mounts, unmounts and ejects them; with gvfs,
  gvfs-fuse and gvfs-backends it opens network shares (SMB, SFTP, FTP,

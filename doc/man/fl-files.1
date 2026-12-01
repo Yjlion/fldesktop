@@ -72,6 +72,15 @@ Alt+arrows navigate, Ctrl+L edits the location, Ctrl+F filters the current folde
 hidden files, F2 renames (one item, or many: see above), F4 splits the view, Delete moves to the trash, Shift+Delete deletes, F5 reloads,
 Ctrl+M shows or hides the menu bar (File, Edit, View, Go, Bookmarks, Help; hidden by default,
 the menu button has the same commands), Ctrl+comma opens the preferences.
+.SS Thumbnails
+Pictures, videos and documents show a small picture of what is in them. They are kept in the
+shared cache of the freedesktop.org thumbnail specification (\fI~/.cache/thumbnails\fR), so they
+are made once and other programs use them too; a thumbnail is made again when its file changes.
+fl-files reads pictures itself (up to the size the preferences set); the other kinds are made one
+at a time in the background by the thumbnailer programs installed in
+\fI/usr/share/thumbnailers\fR: \fBfl-thumbnailer\fR(1) for videos, and others such as
+ffmpegthumbnailer, evince or gdk-pixbuf. Files nothing could thumbnail are remembered in
+\fI~/.cache/thumbnails/fail/fl-files\fR until they change. Videos have a play mark.
 .SH FILES
 .TP
 \fI~/.config/fldesktop/files.ini\fR

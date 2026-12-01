@@ -2,3 +2,6 @@ usr/bin/fl-files
 usr/share/applications/fl-files.desktop
 usr/share/icons/hicolor/scalable/apps/fl-files.svg
 usr/share/man/man1/fl-files.1
+usr/bin/fl-thumbnailer
+usr/share/thumbnailers/fl-thumbnailer.thumbnailer
+usr/share/man/man1/fl-thumbnailer.1

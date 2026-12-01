@@ -10,7 +10,7 @@ pkgdesc="Lightweight Wayland desktop built with FLTK"
 url="https://github.com/Yjlion/fldesktop"
 arch="all"
 license="GPL-2.0-or-later"
-depends="xdg-desktop-portal shared-mime-info polkit pipewire wireplumber"
+depends="xdg-desktop-portal shared-mime-info polkit pipewire wireplumber dmidecode"
 makedepends="
 	cmake samurai pkgconf gettext wayland-protocols wayland-dev
 	fltk-dev>=1.4 wlroots-dev libxkbcommon-dev libinput-dev pango-dev cairo-dev librsvg-dev

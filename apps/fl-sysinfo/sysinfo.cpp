@@ -1037,8 +1037,257 @@ Page power(const std::string &root) {
   return p;
 }
 
+
+// ---- firmware tables (dmidecode) -----------------------------------------------
+
+namespace {
+struct DmiRecord {
+  int type = -1;
+  std::string title;
+  std::vector<std::pair<std::string, std::string>> kv; // "\tKey: value" lines, in order
+  std::string get(const char *k) const {
+    for (auto &p : kv)
+      if (p.first == k) return p.second;
+    return "";
+  }
+};
+
+std::vector<DmiRecord> dmi_records(const std::string &text) {
+  std::vector<DmiRecord> v;
+  std::istringstream in(text);
+  std::string line;
+  DmiRecord *cur = nullptr;
+  bool want_title = false;
+  while (std::getline(in, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    if (starts_with(line, "Handle ")) {
+      size_t t = line.find("DMI type ");
+      v.push_back({});
+      cur = &v.back();
+      cur->type = t == std::string::npos ? -1 : atoi(line.c_str() + t + 9);
+      want_title = true;
+      continue;
+    }
+    if (!cur) continue;
+    if (line.empty()) { cur = nullptr; continue; }
+    if (want_title) { cur->title = trim(line); want_title = false; continue; }
+    // "\tKey: value"; "\t\tlist item" lines (characteristics, flags) are left out
+    if (line[0] != '\t' || (line.size() > 1 && line[1] == '\t')) continue;
+    size_t c = line.find(':');
+    if (c == std::string::npos) continue;
+    cur->kv.push_back({trim(line.substr(1, c - 1)), trim(line.substr(c + 1))});
+  }
+  return v;
+}
+
+bool dmi_junk(const std::string &v) {
+  static const char *junk[] = {"To be filled by O.E.M.", "To Be Filled By O.E.M.", "Default string", "Not Specified",
+                               "Not Provided", "Not Applicable", "Unknown", "None", "No Asset Tag", "Not Present",
+                               "<OUT OF SPEC>", "Undefined", "Fill By OEM", "0x00000000", "00000000", "Empty"};
+  if (v.empty()) return true;
+  for (const char *j : junk)
+    if (v == j) return true;
+  return false;
+}
+
+std::string dmi_join(std::initializer_list<std::string> parts, const char *sep = ", ") {
+  std::string r;
+  for (auto &p : parts)
+    if (!dmi_junk(p)) r += (r.empty() ? "" : sep) + p;
+  return r;
+}
+
+std::mutex g_dmi_mu;
+std::string g_dmi_text;
+bool g_dmi_tried = false; // ran dmidecode ourselves (as root)
+bool g_serials = false;
+} // namespace
+
+std::vector<Group> parse_dmidecode(const std::string &text, bool serials) {
+  std::vector<Group> out;
+  auto recs = dmi_records(text);
+  // copies the listed keys (key, label) that have a real value
+  auto rows = [&](const DmiRecord &r, Group &g, std::initializer_list<std::pair<const char *, const char *>> keys) {
+    for (auto &k : keys) {
+      std::string v = r.get(k.first);
+      if (!dmi_junk(v)) g.rows.push_back({k.second, v});
+    }
+  };
+  auto serial_rows = [&](const DmiRecord &r, Group &g) {
+    if (!serials) return;
+    rows(r, g, {{"Serial Number", "Serial number"}, {"UUID", "UUID"}, {"Asset Tag", "Asset tag"}});
+  };
+  auto push = [&](Group g) {
+    if (!g.rows.empty()) out.push_back(std::move(g));
+  };
+  for (auto &r : recs) {
+    Group g;
+    switch (r.type) {
+    case 0:
+      g.title = "BIOS";
+      rows(r, g, {{"Vendor", "Vendor"}, {"Version", "Version"}, {"Release Date", "Release date"},
+                  {"BIOS Revision", "Revision"}, {"Firmware Revision", "Embedded controller"}, {"ROM Size", "ROM size"}});
+      push(g);
+      break;
+    case 1:
+      g.title = "System";
+      rows(r, g, {{"Manufacturer", "Manufacturer"}, {"Product Name", "Product"}, {"Version", "Version"},
+                  {"Family", "Family"}, {"SKU Number", "SKU"}, {"Wake-up Type", "Wake-up type"}});
+      serial_rows(r, g);
+      push(g);
+      break;
+    case 2:
+      g.title = "Mainboard";
+      rows(r, g, {{"Manufacturer", "Manufacturer"}, {"Product Name", "Product"}, {"Version", "Version"}});
+      serial_rows(r, g);
+      push(g);
+      break;
+    case 3:
+      g.title = "Chassis";
+      rows(r, g, {{"Manufacturer", "Manufacturer"}, {"Type", "Type"}, {"Version", "Version"},
+                  {"Height", "Height"}, {"Number Of Power Cords", "Power cords"}});
+      serial_rows(r, g);
+      push(g);
+      break;
+    case 4: {
+      std::string sock = r.get("Socket Designation");
+      g.title = "Processor" + (dmi_junk(sock) ? "" : " (" + sock + ")");
+      if (starts_with(r.get("Status"), "Unpopulated")) {
+        g.rows.push_back({"Status", "Empty socket"});
+        push(g);
+        break;
+      }
+      rows(r, g, {{"Version", "Model"}, {"Manufacturer", "Manufacturer"}, {"Family", "Family"},
+                  {"Upgrade", "Socket"}, {"Max Speed", "Maximum speed"}, {"Current Speed", "Current speed"},
+                  {"External Clock", "External clock"}, {"Core Count", "Cores"}, {"Thread Count", "Threads"},
+                  {"Voltage", "Voltage"}});
+      serial_rows(r, g);
+      push(g);
+      break;
+    }
+    case 7: {
+      // all caches in one group: "L1 - Cache: 384 kB, 8-way Set-associative"
+      std::string name = r.get("Socket Designation");
+      std::string size = r.get("Installed Size");
+      if (dmi_junk(size) || size == "0 kB") break;
+      std::string v = dmi_join({size, r.get("Associativity"), r.get("Operational Mode")});
+      std::string sys = r.get("System Type");
+      if (!dmi_junk(sys) && sys != "Unified") v += ", " + sys;
+      Group *cg = nullptr;
+      for (auto &o : out)
+        if (o.title == "Caches") cg = &o;
+      if (!cg) { out.push_back({"Caches", {}}); cg = &out.back(); }
+      cg->rows.push_back({dmi_junk(name) ? "Cache" : name, v});
+      break;
+    }
+    case 9: {
+      std::string name = r.get("Designation");
+      std::string v = dmi_join({r.get("Type"), r.get("Current Usage")});
+      if (v.empty()) break;
+      Group *sg = nullptr;
+      for (auto &o : out)
+        if (o.title == "Expansion slots") sg = &o;
+      if (!sg) { out.push_back({"Expansion slots", {}}); sg = &out.back(); }
+      sg->rows.push_back({dmi_junk(name) ? "Slot" : name, v});
+      break;
+    }
+    case 16: {
+      // a memory array (system memory, not a cache or flash)
+      std::string use = r.get("Use");
+      if (!use.empty() && use != "System Memory") break;
+      g.title = "Memory";
+      rows(r, g, {{"Maximum Capacity", "Maximum capacity"}, {"Number Of Devices", "Slots"},
+                  {"Error Correction Type", "Error correction"}, {"Location", "Location"}});
+      push(g);
+      break;
+    }
+    case 17: {
+      std::string loc = dmi_join({r.get("Locator"), r.get("Bank Locator")}, " / ");
+      if (loc.empty()) loc = "Memory module";
+      std::string size = r.get("Size");
+      if (size == "No Module Installed" || size == "0" || dmi_junk(size)) {
+        // empty slots: one line each in the "Memory" group
+        Group *mg = nullptr;
+        for (auto &o : out)
+          if (o.title == "Memory") mg = &o;
+        if (!mg) { out.push_back({"Memory", {}}); mg = &out.back(); }
+        mg->rows.push_back({loc, "Empty"});
+        break;
+      }
+      g.title = "Memory module (" + loc + ")";
+      g.rows.push_back({"Size", size});
+      std::string type = dmi_join({r.get("Type"), r.get("Type Detail") == "None" ? "" : r.get("Type Detail")}, " ");
+      if (!type.empty()) g.rows.push_back({"Type", type});
+      rows(r, g, {{"Form Factor", "Form factor"}, {"Speed", "Speed"}, {"Configured Memory Speed", "Configured speed"},
+                  {"Manufacturer", "Manufacturer"}, {"Part Number", "Part number"}, {"Rank", "Rank"},
+                  {"Configured Voltage", "Voltage"}, {"Data Width", "Data width"}});
+      serial_rows(r, g);
+      push(g);
+      break;
+    }
+    default:
+      break;
+    }
+  }
+  return out;
+}
+
+void set_dmidecode_text(const std::string &text) {
+  std::lock_guard<std::mutex> l(g_dmi_mu);
+  g_dmi_text = text;
+}
+bool have_dmidecode_text() {
+  std::lock_guard<std::mutex> l(g_dmi_mu);
+  return !parse_dmidecode(g_dmi_text).empty();
+}
+void set_show_serials(bool on) { g_serials = on; }
+bool show_serials() { return g_serials; }
+
+Page firmware(const std::string &root) {
+  Page p{"dmi", "Hardware", "computer", {}};
+  std::string text;
+  {
+    std::lock_guard<std::mutex> l(g_dmi_mu);
+    // as root, dmidecode reads the tables itself (only for the real system)
+    if (g_dmi_text.empty() && !g_dmi_tried && root.empty() && geteuid() == 0) {
+      g_dmi_tried = true;
+      g_dmi_text = run_tool({"dmidecode"});
+    }
+    text = g_dmi_text;
+  }
+  p.groups = parse_dmidecode(text, g_serials);
+  if (!p.groups.empty()) return p;
+  // without dmidecode: what the kernel shows everyone
+  Group sys{"System", {}};
+  add(sys, "Manufacturer", dmi(root, "sys_vendor"));
+  add(sys, "Product", dmi(root, "product_name"));
+  add(sys, "Version", dmi(root, "product_version"));
+  add(sys, "Family", dmi(root, "product_family"));
+  add(sys, "SKU", dmi(root, "product_sku"));
+  add_group(p, sys);
+  Group board{"Mainboard", {}};
+  add(board, "Manufacturer", dmi(root, "board_vendor"));
+  add(board, "Product", dmi(root, "board_name"));
+  add(board, "Version", dmi(root, "board_version"));
+  add_group(p, board);
+  Group bios{"BIOS", {}};
+  add(bios, "Vendor", dmi(root, "bios_vendor"));
+  add(bios, "Version", dmi(root, "bios_version"));
+  add(bios, "Release date", dmi(root, "bios_date"));
+  add(bios, "Revision", dmi(root, "bios_release"));
+  add_group(p, bios);
+  Group ch{"Chassis", {}};
+  add(ch, "Manufacturer", dmi(root, "chassis_vendor"));
+  add(ch, "Version", dmi(root, "chassis_version"));
+  add_group(p, ch);
+  p.groups.push_back({"More details",
+                      {{"Memory slots, caches",
+                        "only the administrator can read them:\n“Read All Details…” above, or sudo fl-sysinfo --report"}}});
+  return p;
+}
+
 std::vector<std::string> page_ids() {
-  return {"overview", "processor", "memory", "graphics", "storage", "network", "devices", "power"};
+  return {"overview", "processor", "memory", "graphics", "storage", "network", "devices", "dmi", "power"};
 }
 
 Page page(const std::string &id, const std::string &root) {
@@ -1049,6 +1298,7 @@ Page page(const std::string &id, const std::string &root) {
   if (id == "storage") return storage(root);
   if (id == "network") return network(root);
   if (id == "devices") return devices(root);
+  if (id == "dmi") return firmware(root);
   if (id == "power") return power(root);
   return Page{id, id, "", {}};
 }

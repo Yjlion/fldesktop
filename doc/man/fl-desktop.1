@@ -7,5 +7,11 @@ fl-desktop \- wallpaper and desktop icons
 Draws the wallpaper and the files of the XDG desktop folder. Settings are kept in
 \fI~/.config/fldesktop/desktop.ini\fR, section [Desktop]: Wallpaper, WallpaperMode
 (fill, fit, stretch, center, tile), BackgroundColor and ShowIcons.
+.SH ENVIRONMENT
+.TP
+.B FLD_NO_LAYER_SHELL
+When set (not to 0), the desktop is an ordinary borderless window that
+\fBfl-wm\fR(1) recognises by its title, instead of a wlr-layer-shell surface
+(namespace \fIfldesktop.desktop\fR) on the background layer.
 .SH SEE ALSO
 \fBfl-wm\fR(1), \fBfl-session\fR(1), \fBfl-panel\fR(1)

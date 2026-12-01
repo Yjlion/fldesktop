@@ -282,6 +282,9 @@ void output_arrange(struct flwm_output *output) {
 		if (server->config.panel_top) output->usable_area.y += h;
 		output->usable_area.height -= h;
 	}
+	/* exclusive zones (a layer-shell fl-panel among them) shrink usable_area;
+	 * before the on-screen keyboard, which goes above a bottom panel */
+	layers_arrange(output);
 	/* a visible on-screen keyboard reserves its height above a bottom panel */
 	struct flwm_view *osk = view_find_role(server, FLWM_ROLE_OSK);
 	if (osk && osk->mapped && output == output_primary(server)) {
@@ -289,7 +292,6 @@ void output_arrange(struct flwm_output *output) {
 		flwm_xdg_geometry(osk->xdg_toplevel->base, &geo);
 		output->usable_area.height -= geo.height;
 	}
-	layers_arrange(output); /* shrinks usable_area further for exclusive zones */
 }
 
 /* ---- wlr-output-management (wlr-randr, kanshi, fl-settings Displays) ---- */

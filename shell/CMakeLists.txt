@@ -8,7 +8,7 @@ target_link_libraries(fl-applets-util PUBLIC fld)
 add_executable(fl-panel panel.cpp panel_quick.cpp panel_nightlight.cpp panel_clipboard.cpp panel_osd.cpp panel_actions.cpp
                panel_weather.cpp panel_sysmon.cpp panel_privacy.cpp applet_loader.cpp ${PANEL_PROTO})
 target_include_directories(fl-panel PRIVATE ${FLD_PROTO_OUT})
-target_link_libraries(fl-panel PRIVATE fld fl-cliphist-store fl-applets-util PkgConfig::WAYLAND_CLIENT ${CMAKE_DL_LIBS})
+target_link_libraries(fl-panel PRIVATE fld fld-layer fl-cliphist-store fl-applets-util PkgConfig::WAYLAND_CLIENT ${CMAKE_DL_LIBS})
 # applet plugins: <libdir>/fldesktop/applets, and the header for writing them
 target_compile_definitions(fl-panel PRIVATE FLD_LIBDIR="${CMAKE_INSTALL_FULL_LIBDIR}")
 install(FILES fld_applet.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fldesktop)
@@ -74,8 +74,13 @@ target_link_libraries(fl-launcher PRIVATE fld fl-launcher-providers)
 install(FILES ${CMAKE_SOURCE_DIR}/data/autostart/fl-launcher.desktop
         DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/xdg/autostart)
 
+# fl-fltk-run: FLTK's own programs (its games) in the desktop's look
+add_executable(fl-fltk-run fltk_run.cpp)
+target_link_libraries(fl-fltk-run PRIVATE fld)
+install(TARGETS fl-fltk-run RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 add_executable(fl-desktop desktop.cpp desktop_layout.cpp)
-target_link_libraries(fl-desktop PRIVATE fld)
+target_link_libraries(fl-desktop PRIVATE fld fld-layer)
 
 add_executable(fl-autostart autostart.cpp)
 target_link_libraries(fl-autostart PRIVATE fld)

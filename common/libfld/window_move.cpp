@@ -7,6 +7,7 @@
 #include <FL/platform.H>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #if defined(FLTK_USE_WAYLAND) && defined(FLD_HAVE_WINDOW_PROTO)
 #include <wayland-client.h>
@@ -21,9 +22,10 @@ namespace {
 fld_window_manager_v1 *g_mgr = nullptr;
 bool g_tried = false;
 
-void reg_global(void *, wl_registry *reg, uint32_t name, const char *iface, uint32_t) {
+void reg_global(void *, wl_registry *reg, uint32_t name, const char *iface, uint32_t version) {
   if (!strcmp(iface, fld_window_manager_v1_interface.name))
-    g_mgr = (fld_window_manager_v1 *)wl_registry_bind(reg, name, &fld_window_manager_v1_interface, 1);
+    g_mgr = (fld_window_manager_v1 *)wl_registry_bind(reg, name, &fld_window_manager_v1_interface,
+                                                      version < 2 ? version : 2);
 }
 void reg_remove(void *, wl_registry *, uint32_t) {}
 const wl_registry_listener kRegistry = {reg_global, reg_remove};
@@ -38,6 +40,24 @@ fld_window_manager_v1 *manager() {
   wl_display_roundtrip(dpy);
   return g_mgr;
 }
+
+struct Tracker {
+  Fl_Window *win;
+  wl_surface *surface;
+  fld_pointer_tracker_v1 *obj;
+  void (*cb)(double, double, void *);
+  void *data;
+};
+std::vector<Tracker *> g_trackers;
+
+void tracker_motion(void *data, fld_pointer_tracker_v1 *, wl_fixed_t x, wl_fixed_t y) {
+  Tracker *t = (Tracker *)data;
+  // the window was hidden (its surface is gone) or shown again (a new one)
+  if (!t->win->shown() || fl_wl_surface(fl_wl_xid(t->win)) != t->surface) return;
+  float f = Fl::screen_scale(t->win->screen_num());
+  t->cb(wl_fixed_to_double(x) / f, wl_fixed_to_double(y) / f, t->data);
+}
+const fld_pointer_tracker_v1_listener kTrackerListener = {tracker_motion};
 } // namespace
 #endif
 
@@ -55,6 +75,39 @@ bool begin_window_move(Fl_Window *win) {
   return true;
 #else
   return false;
+#endif
+}
+
+bool track_pointer(Fl_Window *win, void (*cb)(double, double, void *), void *data) {
+  if (!win || !cb || !win->shown()) return false;
+#ifdef FLD_WINDOW_WAYLAND
+  untrack_pointer(win);
+  fld_window_manager_v1 *m = manager();
+  if (!m || fld_window_manager_v1_get_version(m) < 2) return false;
+  wl_surface *s = fl_wl_surface(fl_wl_xid(win));
+  if (!s) return false;
+  Tracker *t = new Tracker{win, s, fld_window_manager_v1_track_pointer(m, s), cb, data};
+  fld_pointer_tracker_v1_add_listener(t->obj, &kTrackerListener, t);
+  g_trackers.push_back(t);
+  wl_display_flush(fl_wl_display());
+  return true;
+#else
+  (void)data;
+  return false;
+#endif
+}
+
+void untrack_pointer(Fl_Window *win) {
+#ifdef FLD_WINDOW_WAYLAND
+  for (size_t i = 0; i < g_trackers.size(); i++) {
+    if (g_trackers[i]->win != win) continue;
+    fld_pointer_tracker_v1_destroy(g_trackers[i]->obj);
+    delete g_trackers[i];
+    g_trackers.erase(g_trackers.begin() + i);
+    return;
+  }
+#else
+  (void)win;
 #endif
 }
 

@@ -47,8 +47,13 @@ directory or `FLD_BINDIR`.
   and the privileged globals are filtered).
 - `FLWM_TRUST_SHELL` in fl-wm's environment turns the check off (for development). It is read from fl-wm's
   own environment only; `fl-session` does not set it.
-- Roadmap 4 (layer-shell through FLTK) would let the shell use layer-shell, so fewer roles need the
-  executable check at all.
+- fl-panel and fl-desktop are now layer-shell surfaces (`fld-layer`). Layer-shell itself is open to any
+  unsandboxed client, so their position needs no role; fl-wm still checks the executable before it treats
+  the `fldesktop.panel` / `fldesktop.desktop` namespaces as the shell (primary output, panel popups, the
+  desktop's keyboard focus). Moving the remaining roles to layer-shell (roadmap 4) would shrink this list.
+- `fld_pointer_tracker_v1` (fldesktop-window-v1 v2) reports the pointer position anywhere on screen. fl-wm
+  sends it only to unsandboxed clients whose executable is one of fldesktop's programs in fl-wm's directory
+  or the install `bindir` (fl-eyes); anyone else gets a tracker that stays silent.
 
 ## 3. Privileged helpers (pkexec)
 

@@ -10,6 +10,14 @@ namespace fld {
 // button is held. False if it can't (X11, or another compositor).
 bool begin_window_move(Fl_Window *win);
 
+// Calls cb(x, y, data) with the pointer's position relative to win (FLTK
+// coordinates; outside the window too, possibly negative) whenever it moves
+// anywhere on screen, until untrack_pointer(win) or win is hidden. Only
+// fl-wm offers this, and only to fldesktop's own programs: false if it
+// can't, and then only FLTK's own events over the window tell.
+bool track_pointer(Fl_Window *win, void (*cb)(double x, double y, void *data), void *data);
+void untrack_pointer(Fl_Window *win);
+
 // For a widget's handle(): call it with the events its children did not
 // take on an empty area. A left press starts tracking; a drag past a few
 // pixels moves the window; a double click maximizes or restores it.

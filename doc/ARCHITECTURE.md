@@ -50,7 +50,8 @@ and exports its environment to D-Bus activation and systemd.
 | Channel | Who | What |
 |---------|-----|------|
 | Wayland, standard protocols | all clients | xdg-shell, layer-shell, foreign-toplevel, ext-workspace, screencopy, data-control, virtual keyboard, … |
-| `fldesktop-window-v1` | FLTK apps | start a window move from the app's own widgets |
+| `fldesktop-window-v1` | FLTK apps | start a window move from the app's own widgets; v2: follow the pointer anywhere (fldesktop's own programs only, for fl-eyes) |
+| wlr-layer-shell through `fld-layer` | fl-panel, fl-desktop | FLTK windows as layer surfaces (`fld/layer_shell.h`), so the shell also runs under other compositors |
 | Signals to `$FLWM_PID` | shell, Settings | `SIGHUP` reload wm.ini, `SIGUSR1` lock, `SIGUSR2` dump windows to the log |
 | `org.freedesktop.Notifications` | fl-notifyd | notifications; `org.fldesktop.Notifications` adds history and Do Not Disturb for the panel |
 | `org.freedesktop.impl.portal.desktop.fl` | xdg-desktop-portal-fl | portals; `org.fldesktop.GlobalShortcuts` passes shortcuts from fl-wm |
@@ -62,7 +63,7 @@ and exports its environment to D-Bus activation and systemd.
 ## Trust model (summary)
 
 fl-wm gives special roles (panel, desktop, launcher, OSD, notifications, OSK, snipping, lock) to clients
-that ask for them by app id or title **and** whose executable is the fldesktop program of that name in fl-wm's
+that ask for them by app id or title (or, for the panel and desktop, by layer-shell namespace) **and** whose executable is the fldesktop program of that name in fl-wm's
 own directory or the install `bindir`. The lock role also needs the process to be the locker fl-wm started
 itself. Clients sandboxed with security-context-v1 (Flatpak) do not see the privileged globals.
 Root actions go through pkexec helpers with polkit actions. Details and open issues: `doc/THREAT-MODEL.md`.

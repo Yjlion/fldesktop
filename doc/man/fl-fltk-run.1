@@ -1,0 +1,22 @@
+.TH FL-FLTK-RUN 1 "December 2026" "fldesktop 0.1.4" "fldesktop"
+.SH NAME
+fl-fltk-run \- start an FLTK program in the desktop's look
+.SH SYNOPSIS
+\fBfl-fltk-run\fR \fIPROGRAM\fR [\fIARGS\fR...]
+.SH DESCRIPTION
+Starts a program built with plain FLTK, such as FLTK's games
+\fBblocks\fR, \fBcheckers\fR and \fBsudoku\fR (the menu entries Blocks,
+Checkers and Sudoku use it), with the desktop's appearance: the widget style
+as one of FLTK's schemes (Flat becomes gleam, Rounded gtk+, Retro bevel
+base) and the background, entry background and text colours of the light,
+dark or high contrast theme. They are passed as FLTK's standard switches
+\fB\-scheme\fR, \fB\-bg\fR, \fB\-bg2\fR and \fB\-fg\fR before \fIARGS\fR,
+which can override them, and the scheme also as \fBFLTK_SCHEME\fR.
+.PP
+The switches reach programs that show their first window with
+\fIshow(argc, argv)\fR, as FLTK's games do. Colours a program draws itself,
+such as a game board, stay its own, and so do its fonts.
+.SH FILES
+\fI~/.config/fldesktop/desktop.ini\fR: the appearance, \fB[Appearance]\fR.
+.SH SEE ALSO
+\fBfl-settings\fR(1)

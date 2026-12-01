@@ -1,0 +1,5 @@
+# fl-eyes: a pair of eyes that follow the pointer (a toy; no menu entry)
+add_executable(fl-eyes main.cpp)
+target_include_directories(fl-eyes PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(fl-eyes PRIVATE fld)
+install(TARGETS fl-eyes RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

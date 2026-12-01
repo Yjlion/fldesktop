@@ -34,6 +34,8 @@ A lightweight Wayland desktop built with the [FLTK](https://www.fltk.org) 1.4 to
 | **fl-services** | Services of systemd or OpenRC: start, stop, restart, enable, disable (through polkit), state and status; systemd user services |
 | **fl-fonts** | Fonts: every family and style previewed with any text and size, monospace and own fonts filters, installing font files for yourself and removing them |
 | **fl-clock** | World clocks, alarms (repeat on days, snooze, ringing also when closed), a timer and a stopwatch with laps |
+| **Games** | FLTK's own Blocks, Checkers and Sudoku (from the `fltk` package) get menu entries and start through `fl-fltk-run`, which passes the desktop's colours and widget style as FLTK's `-scheme`/`-bg`/`-bg2`/`-fg` switches; the colours they draw themselves (boards, pieces) stay their own |
+| **fl-eyes** | A pair of eyes in the desktop's colours that follow the pointer, anywhere on screen under fl-wm; a toy with no menu entry (run `fl-eyes`) |
 | **fl-welcome** | First-login tour: light or dark, accent colour, wallpaper, panel position, keyboard layout and Flathub |
 | **fl-mixer** | PipeWire volume mixer: applications, devices, ports, card profiles, level meters |
 | **fl-network** | NetworkManager settings: wired and Wi-Fi devices, saved connections, IPv4/IPv6 editor, WireGuard and plugin VPNs (wg-quick / .ovpn import); VPN switch in the panel |
@@ -318,12 +320,22 @@ dialogs.
 
 ## How the shell works
 
-FLTK cannot create layer-shell surfaces, so the panel, desktop and launcher are
+FLTK cannot create layer-shell surfaces by itself. libfld's `fld-layer`
+library (`fld/layer_shell.h`) adds that: it intercepts the requests by which
+FLTK makes a borderless window an xdg_toplevel and makes it a
+`zwlr_layer_surface_v1` instead, with FLTK's menus and tooltips as its
+popups. fl-panel and fl-desktop use it, as the namespaces `fldesktop.panel`
+and `fldesktop.desktop`, so they also run under other wlroots compositors;
+`FLD_NO_LAYER_SHELL=1` turns it off.
+
+The other shell windows (launcher, OSD, on-screen keyboard, panel popups,
+notifications), and the panel and desktop when layer-shell is off, are
 ordinary borderless toplevels. fl-wm recognises them by their app id/title
 (`fldesktop.panel`, `fldesktop.desktop`, `fldesktop.launcher`, `fldesktop.osk`,
 `fldesktop.panel-popup`, `fldesktop.notification`) **and** checks
 that the client executable is the matching program installed next to `fl-wm`,
 then pins them to the right layer and position and reserves the panel's space.
+The same executable check applies to the two layer namespaces.
 The lock screen (`fldesktop.lock`) must moreover be the very `fl-lock`
 process fl-wm started; the session unlocks only when that process exits with
 status 0.

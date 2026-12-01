@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sudoku
+Comment=Fill the grid so every row, column and box holds 1 to 9
+Exec=fl-fltk-run sudoku
+TryExec=sudoku
+Icon=applications-games
+Categories=Game;LogicGame;
+Keywords=puzzle;numbers;
+StartupWMClass=sudoku

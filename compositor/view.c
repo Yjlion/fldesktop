@@ -167,7 +167,7 @@ static const struct {
 	{"fldesktop.snip", "fl-snip", FLWM_ROLE_SNIP},
 };
 
-static bool client_exe_is(struct flwm_server *server, struct wl_client *client, const char *exe) {
+bool flwm_client_exe_is(struct flwm_server *server, struct wl_client *client, const char *exe) {
 	if (getenv("FLWM_TRUST_SHELL")) return true;
 	pid_t pid;
 	uid_t uid;
@@ -179,7 +179,7 @@ static bool client_exe_is(struct flwm_server *server, struct wl_client *client, 
 	if (n <= 0) return false;
 	path[n] = 0;
 	char *slash = strrchr(path, '/');
-	if (!slash || strcmp(slash + 1, exe) != 0) return false;
+	if (!slash || (exe && strcmp(slash + 1, exe) != 0)) return false;
 	*slash = 0;
 	return !strcmp(path, server->exe_dir) || !strcmp(path, FLD_BINDIR);
 }
@@ -205,7 +205,7 @@ static void detect_role(struct flwm_view *view) {
 			continue;
 		}
 		struct wl_client *client = wl_resource_get_client(view->xdg_toplevel->resource);
-		if (!client_exe_is(view->server, client, shell_roles[i].exe)) {
+		if (!flwm_client_exe_is(view->server, client, shell_roles[i].exe)) {
 			wlr_log(WLR_INFO, "%s claimed by a foreign program; treating as normal", want);
 			return;
 		}
@@ -427,8 +427,25 @@ void view_focus_next_available(struct flwm_server *server) {
 	}
 	/* nothing left: give the desktop the keyboard, or clear focus */
 	struct flwm_view *desk = view_find_role(server, FLWM_ROLE_DESKTOP);
+	struct flwm_layer_surface *desk_layer = layer_find_shell(server, FLWM_ROLE_DESKTOP);
 	if (desk) view_focus(desk);
+	else if (desk_layer) layer_focus(desk_layer);
 	else wlr_seat_keyboard_notify_clear_focus(server->seat);
+}
+
+void view_unfocus_for_layer(struct flwm_server *server, struct flwm_layer_surface *ls) {
+	struct flwm_view *prev = view_focused(server);
+	if (!prev) return;
+	/* as when another window takes the focus: panel popups close, and the
+	 * launcher too unless the panel (its button toggles it) was clicked */
+	if (prev->role == FLWM_ROLE_POPUP ||
+			(prev->role == FLWM_ROLE_LAUNCHER && ls->shell_role != FLWM_ROLE_PANEL)) {
+		view_close(prev);
+		return;
+	}
+	view_set_activated(prev, false);
+	if (prev->ftl) wlr_foreign_toplevel_handle_v1_set_activated(prev->ftl, false);
+	decor_update(prev);
 }
 
 /* ---- window states ------------------------------------------------------- */
@@ -774,9 +791,17 @@ void view_reposition_shell(struct flwm_view *view) {
 				view_get_geometry(v, &pg);
 				if (server->cursor->x >= pg.x && server->cursor->x < pg.x + pg.width) panel = v;
 			}
+			struct flwm_layer_surface *pl = layer_find_shell(server, FLWM_ROLE_PANEL);
+			struct wlr_box pb;
 			if (panel) {
 				center = panel->x + (view->popup_x1 + view->popup_x2) / 2;
 				o = output_at(server, center, panel->y);
+			} else if (pl && view->xdg_toplevel &&
+					wl_resource_get_client(pl->layer_surface->resource) ==
+						wl_resource_get_client(view->xdg_toplevel->resource) &&
+					layer_box(pl, &pb)) {
+				center = pb.x + (view->popup_x1 + view->popup_x2) / 2;
+				o = output_at(server, center, pb.y);
 			}
 		}
 		if (!o) o = output_at(server, server->cursor->x, server->cursor->y);
@@ -821,10 +846,14 @@ void view_reposition_shell(struct flwm_view *view) {
 		if (!o) return;
 		int panel_h = 0;
 		struct flwm_view *panel = view_find_role(server, FLWM_ROLE_PANEL);
+		struct flwm_layer_surface *pl = layer_find_shell(server, FLWM_ROLE_PANEL);
+		struct wlr_box pg;
 		if (panel && !server->config.panel_top) {
-			struct wlr_box pg;
 			flwm_xdg_geometry(panel->xdg_toplevel->base, &pg);
 			panel_h = pg.height;
+		} else if (pl && pl->output == o && layer_box(pl, &pg) &&
+				pg.y + pg.height >= o->full_area.y + o->full_area.height) {
+			panel_h = pg.height; /* anchored at the bottom */
 		}
 		view_set_position(view, o->full_area.x + (o->full_area.width - geo.width) / 2,
 			o->full_area.y + o->full_area.height - panel_h - geo.height);
@@ -1305,13 +1334,25 @@ static void popup_unconstrain(struct flwm_popup *popup) {
 	/* find the toplevel at the root of the popup chain */
 	struct wlr_surface *parent = xdg_popup->parent;
 	struct wlr_xdg_toplevel *top = NULL;
+	struct wlr_layer_surface_v1 *layer = NULL;
 	while (parent) {
 		struct wlr_xdg_popup *pp = wlr_xdg_popup_try_from_wlr_surface(parent);
 		if (!pp) {
 			top = wlr_xdg_toplevel_try_from_wlr_surface(parent);
+			if (!top) layer = wlr_layer_surface_v1_try_from_wlr_surface(parent);
 			break;
 		}
 		parent = pp->parent;
+	}
+	if (layer) { /* a menu of fl-panel, fl-desktop or another layer surface: its output */
+		struct flwm_layer_surface *ls = layer->data;
+		struct wlr_box lb;
+		if (!ls || !ls->output || !layer_box(ls, &lb)) return;
+		struct wlr_box box = ls->output->full_area;
+		box.x -= lb.x;
+		box.y -= lb.y;
+		wlr_xdg_popup_unconstrain_from_box(xdg_popup, &box);
+		return;
 	}
 	if (!top || !top->base->data) return;
 	struct wlr_scene_tree *tree = top->base->data; /* the toplevel's surface tree */
@@ -1446,9 +1487,100 @@ static void fldwin_move(struct wl_client *client, struct wl_resource *resource,
 	view_begin_interactive(view, FLWM_CURSOR_MOVE, 0);
 }
 
+/* ---- fld_pointer_tracker_v1: the pointer anywhere, relative to a surface --- */
+
+struct flwm_pointer_tracker {
+	struct wl_list link; /* flwm_server.pointer_trackers */
+	struct wl_resource *resource;
+	struct wlr_surface *surface;
+	struct wl_listener surface_destroy;
+	bool allowed; /* one of fldesktop's own programs */
+	int last_x, last_y;
+};
+
+static bool find_surface_node(struct wlr_scene_node *node, struct wlr_surface *surface, int *x, int *y) {
+	if (!node->enabled) return false;
+	if (node->type == WLR_SCENE_NODE_BUFFER) {
+		struct wlr_scene_surface *ss = wlr_scene_surface_try_from_buffer(wlr_scene_buffer_from_node(node));
+		return ss && ss->surface == surface && wlr_scene_node_coords(node, x, y);
+	}
+	if (node->type != WLR_SCENE_NODE_TREE) return false;
+	struct wlr_scene_tree *tree = wlr_scene_tree_from_node(node);
+	struct wlr_scene_node *child;
+	wl_list_for_each(child, &tree->children, link)
+		if (find_surface_node(child, surface, x, y)) return true;
+	return false;
+}
+
+static void tracker_send(struct flwm_server *server, struct flwm_pointer_tracker *t, bool force) {
+	if (!t->allowed || !t->surface || !t->surface->mapped) return;
+	int sx, sy;
+	if (!find_surface_node(&server->scene->tree.node, t->surface, &sx, &sy)) return; /* hidden */
+	double x = server->cursor->x - sx, y = server->cursor->y - sy;
+	if (!force && (int)x == t->last_x && (int)y == t->last_y) return;
+	t->last_x = (int)x;
+	t->last_y = (int)y;
+	fld_pointer_tracker_v1_send_motion(t->resource, wl_fixed_from_double(x), wl_fixed_from_double(y));
+}
+
+void view_pointer_moved(struct flwm_server *server) {
+	struct flwm_pointer_tracker *t;
+	wl_list_for_each(t, &server->pointer_trackers, link) tracker_send(server, t, false);
+}
+
+static void tracker_surface_destroy(struct wl_listener *l, void *data) {
+	struct flwm_pointer_tracker *t = wl_container_of(l, t, surface_destroy);
+	t->surface = NULL;
+	wl_list_remove(&t->surface_destroy.link);
+	wl_list_init(&t->surface_destroy.link);
+}
+
+static void tracker_resource_destroy(struct wl_resource *resource) {
+	struct flwm_pointer_tracker *t = wl_resource_get_user_data(resource);
+	if (!t) return;
+	wl_list_remove(&t->link);
+	wl_list_remove(&t->surface_destroy.link);
+	free(t);
+}
+
+static void tracker_destroy(struct wl_client *client, struct wl_resource *resource) {
+	wl_resource_destroy(resource);
+}
+
+static const struct fld_pointer_tracker_v1_interface tracker_impl = {
+	.destroy = tracker_destroy,
+};
+
+static void fldwin_track_pointer(struct wl_client *client, struct wl_resource *resource, uint32_t id,
+		struct wl_resource *surface_resource) {
+	struct flwm_server *server = wl_resource_get_user_data(resource);
+	struct flwm_pointer_tracker *t = calloc(1, sizeof(*t));
+	if (!t) {
+		wl_client_post_no_memory(client);
+		return;
+	}
+	t->resource = wl_resource_create(client, &fld_pointer_tracker_v1_interface,
+		wl_resource_get_version(resource), id);
+	if (!t->resource) {
+		free(t);
+		wl_client_post_no_memory(client);
+		return;
+	}
+	wl_resource_set_implementation(t->resource, &tracker_impl, t, tracker_resource_destroy);
+	t->surface = wlr_surface_from_resource(surface_resource);
+	t->surface_destroy.notify = tracker_surface_destroy;
+	wl_signal_add(&t->surface->events.destroy, &t->surface_destroy);
+	/* the pointer position anywhere is no business of other programs */
+	t->allowed = !protocols_client_sandboxed(client) && flwm_client_exe_is(server, client, NULL);
+	if (!t->allowed) wlr_log(WLR_INFO, "pointer tracking refused to a foreign program");
+	wl_list_insert(&server->pointer_trackers, &t->link);
+	tracker_send(server, t, true);
+}
+
 static const struct fld_window_manager_v1_interface fldwin_impl = {
 	.destroy = fldwin_destroy,
 	.move = fldwin_move,
+	.track_pointer = fldwin_track_pointer,
 };
 
 static void fldwin_bind(struct wl_client *client, void *data, uint32_t version, uint32_t id) {
@@ -1473,7 +1605,8 @@ void view_init(struct flwm_server *server) {
 	wl_signal_add(&server->xdg_decoration_mgr->events.new_toplevel_decoration,
 		&server->new_toplevel_decoration);
 
-	wl_global_create(server->wl_display, &fld_window_manager_v1_interface, 1, server, fldwin_bind);
+	wl_list_init(&server->pointer_trackers);
+	wl_global_create(server->wl_display, &fld_window_manager_v1_interface, 2, server, fldwin_bind);
 
 	wl_list_init(&server->kde_decorations);
 	server->kde_deco_mgr = wlr_server_decoration_manager_create(server->wl_display);

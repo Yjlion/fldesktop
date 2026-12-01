@@ -2,7 +2,9 @@
 // order with shuffle and repeat), resume positions, track selection, speed,
 // frame stepping, screenshots, and the tags and cover art of music.
 #pragma once
+#include <atomic>
 #include <functional>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -49,7 +51,10 @@ public:
   bool save_playlist(const std::string &path, std::string &err) const; // .m3u or .pls
   void set_shuffle(bool s);
   bool shuffle() const { return shuffle_; }
-  void set_repeat(media::Repeat r) { repeat_ = r; }
+  void set_repeat(media::Repeat r) {
+    repeat_ = r;
+    prepare_gapless();
+  }
   media::Repeat repeat() const { return repeat_; }
   // the current item's tags (music), and a file with its cover art ("" if none)
   const std::string &artist() const { return tag_artist_; }
@@ -80,7 +85,15 @@ public:
 
   void set_rate(double r);
   double rate() const { return rate_; }
-  void set_loop(bool l) { repeat_ = l ? media::Repeat::One : media::Repeat::Off; }
+  void set_loop(bool l) { set_repeat(l ? media::Repeat::One : media::Repeat::Off); }
+  // the next local item is queued before this one ends: no gap between
+  // tracks (on by default)
+  void set_gapless(bool g) {
+    gapless_ = g;
+    prepare_gapless();
+  }
+  bool gapless() const { return gapless_; }
+  int gapless_switches() const { return gapless_switches_; } // items started without a gap
   bool loop() const { return repeat_ == media::Repeat::One; }
 
   // tracks
@@ -91,6 +104,22 @@ public:
     bool selected;
   };
   std::vector<Track> tracks() const;
+
+  // chapters of the current item (from its table of contents): start, title
+  struct Chapter {
+    double start;
+    std::string title;
+  };
+  const std::vector<Chapter> &chapters() const { return chapters_; }
+
+  // the sound: volume levelling from ReplayGain tags, and a 10-band
+  // equalizer (gains in dB, -24 .. +12; 31 Hz .. 16 kHz). The ReplayGain
+  // switch takes effect from the next item.
+  void set_replaygain(bool on);
+  bool replaygain() const { return replaygain_; }
+  bool has_equalizer() const { return eq_ != nullptr; }
+  void set_equalizer(const std::vector<double> &gains);
+  const std::vector<double> &equalizer() const { return eq_gains_; }
   void select_track(const std::string &type, int index);
   void cycle_track(const std::string &type);
   void subtitles_off();
@@ -119,6 +148,11 @@ public:
 
 private:
   GstElement *playbin_ = nullptr, *vsink_ = nullptr;
+  GstElement *eq_ = nullptr;            // in the audio filter bin
+  bool replaygain_ = false, filters_dirty_ = true;
+  std::vector<double> eq_gains_ = std::vector<double>(10, 0.0);
+  std::vector<Chapter> chapters_;
+  void build_filters(); // scaletempo ! [rgvolume !] equalizer-10bands, in READY or NULL
   fgst::FrameSlot slot_;
   std::string init_error_;
   std::vector<Item> list_;
@@ -146,4 +180,16 @@ private:
   void append(const Item &it);
   void set_cover(const std::string &bytes, const std::string &mime, bool from_tags);
   void find_folder_cover();
+
+  // gapless playback: the UI thread keeps the next item's URI ready, the
+  // streaming thread (about-to-finish) queues it, STREAM_START switches over
+  bool gapless_ = true;
+  std::mutex gapless_mu_;
+  std::string gapless_uri_;
+  int gapless_index_ = -1;
+  std::atomic<int> gapless_queued_{-1};
+  int gapless_switches_ = 0;
+  void prepare_gapless();
+  void gapless_started(int index);
+  static void about_to_finish(GstElement *, void *self);
 };

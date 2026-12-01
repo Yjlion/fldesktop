@@ -1,5 +1,7 @@
 // fl-settings: the fldesktop settings center
+#include "fld/i18n.h"
 #include <FL/Fl.H>
+#include <FL/Fl_Tabs.H>
 #include <FL/Fl_Browser_.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Hold_Browser.H>
@@ -24,6 +26,7 @@
 #include "fld/widgets.h"
 #include "fld/window_size.h"
 #include "settings_page.h"
+#include "settings_cli.h"
 #include "settings_search.h"
 
 static Fl_Double_Window *g_win;
@@ -49,7 +52,21 @@ struct Entry {
 static std::vector<Entry> g_entries;
 static std::vector<fld::DesktopEntry> g_external;
 
-static const char *kCategories[] = {"Personal", "Hardware", "Network", "System"};
+static const char *kCategories[] = {N_("Personal"), N_("Hardware"), N_("Network"), N_("System")};
+
+// the search index in the user's language: the generated table holds the
+// labels as they are in the source (the msgids)
+static const std::vector<settings_search::Item> &translated_index() {
+  static std::vector<settings_search::Item> items;
+  static std::vector<std::string> texts;
+  if (items.empty()) {
+    auto &src = settings_search::index();
+    texts.reserve(src.size());
+    for (auto &it : src) texts.push_back(settings_search::clean_label(_(it.label)));
+    for (size_t i = 0; i < src.size(); i++) items.push_back({src[i].page, texts[i].c_str()});
+  }
+  return items;
+}
 
 static bool matches(const std::string &text, const std::string &q) {
   return fld::lower(text).find(q) != std::string::npos;
@@ -70,9 +87,9 @@ static void rebuild_list() {
   for (const char *cat : kCategories) {
     bool any = false;
     for (auto &p : fld::all_pages()) {
-      if (p.category != cat) continue;
+      if (p.category != cat || !fld::page_in_sidebar(p)) continue;
       if (!q.empty() && !matches(p.title, q) && !matches(p.keywords, q) && !matches(p.id, q)) continue;
-      if (!any) { add_header(cat); any = true; }
+      if (!any) { add_header(_(cat)); any = true; }
       Entry e;
       e.page_id = p.id;
       e.label = p.title;
@@ -84,12 +101,12 @@ static void rebuild_list() {
   // single settings on all pages: "Tap to click — Mouse & Touchpad"
   if (!q.empty()) {
     bool first = true;
-    for (auto &h : settings_search::search(q, settings_search::index(), 12)) {
+    for (auto &h : settings_search::search(q, translated_index(), 12)) {
       const fld::PageInfo *pi = nullptr;
       for (auto &p : fld::all_pages())
         if (p.id == h.page) pi = &p;
       if (!pi) continue; // a page this build does not have
-      if (first) add_header("Settings");
+      if (first) add_header(_("Settings"));
       first = false;
       Entry e;
       e.page_id = h.page;
@@ -103,7 +120,7 @@ static void rebuild_list() {
   bool any = false;
   for (auto &d : g_external) {
     if (!q.empty() && !matches(d.name, q) && !matches(d.comment, q)) continue;
-    if (!any) { add_header("More"); any = true; }
+    if (!any) { add_header(_("More")); any = true; }
     Entry e;
     e.desktop_id = d.id;
     e.label = d.name;
@@ -220,10 +237,30 @@ static bool fills_window(Fl_Group *g) {
   return false;
 }
 
-static void show_page(const std::string &id) {
-  const fld::PageInfo *info = nullptr;
-  for (auto &p : fld::all_pages()) if (p.id == id) info = &p;
+// shows the tab of `w` in every Fl_Tabs it is in
+static void select_tabs_of(Fl_Widget *w) {
+  for (Fl_Widget *c = w; c && c->parent(); c = c->parent())
+    if (Fl_Tabs *t = dynamic_cast<Fl_Tabs *>(c->parent())) t->value(c);
+}
+
+// the tab labelled `title` in a page
+static Fl_Widget *find_tab(Fl_Group *g, const std::string &title) {
+  for (int i = 0; i < g->children(); i++) {
+    Fl_Widget *c = g->child(i);
+    if (dynamic_cast<Fl_Tabs *>(g) && c->label() && title == c->label()) return c;
+    if (Fl_Group *cg = c->as_group())
+      if (Fl_Widget *w = find_tab(cg, title)) return w;
+  }
+  return nullptr;
+}
+
+static void show_page(const std::string &asked) {
+  const fld::PageInfo *info = fld::resolve_page(asked);
   if (!info) return;
+  const std::string id = info->id;
+  std::string tab; // the merged page's tab
+  if (id != asked)
+    for (auto &p : fld::all_pages()) if (p.id == asked) tab = p.title;
   for (auto &kv : g_created) kv.second->hide();
   Fl_Group *g;
   auto it = g_created.find(id);
@@ -245,9 +282,11 @@ static void show_page(const std::string &id) {
     g = it->second;
   }
   g->show();
+  if (!tab.empty())
+    if (Fl_Widget *t = find_tab(g, tab)) select_tabs_of(t);
   g_content->place(g);
   g_current = id;
-  std::string title = info->title + " – Settings";
+  std::string title = fld::format(_("%s – Settings"), {info->title});
   g_win->copy_label(title.c_str());
   int line = g_list->value();
   bool on_result = line >= 1 && line <= (int)g_entries.size() && g_entries[(size_t)line - 1].page_id == id;
@@ -259,6 +298,20 @@ static void show_page(const std::string &id) {
       }
   g_win->redraw();
 }
+
+namespace fld {
+void reload_current_page() {
+  auto it = g_created.find(g_current);
+  if (it == g_created.end()) return;
+  Fl_Group *g = it->second;
+  g_content->remove(g);
+  g_page_min_h.erase(g);
+  g_page_min_w.erase(g);
+  g_created.erase(it);
+  Fl::delete_widget(g);
+  show_page(g_current);
+}
+} // namespace fld
 
 // ---- pointing at a setting found by the search ------------------------------------
 
@@ -292,11 +345,14 @@ static void flash_tick(void *) {
 
 // scrolls the page to the setting with that label, gives it the focus and
 // makes its label blink a few times
-static void point_at(const std::string &page, const std::string &label, bool focus = true) {
-  auto it = g_created.find(page);
+static void point_at(const std::string &asked, const std::string &label, bool focus = true) {
+  const fld::PageInfo *info = fld::resolve_page(asked);
+  if (!info) return;
+  auto it = g_created.find(info->id);
   if (it == g_created.end()) return;
   Fl_Widget *w = find_label(it->second, settings_search::normalize(label));
   if (!w) return;
+  select_tabs_of(w);
   if (g_flash) {
     Fl::remove_timeout(flash_tick);
     g_flash->labelcolor(g_flash_label);
@@ -333,15 +389,34 @@ static void list_cb(Fl_Widget *, void *) {
 }
 
 int main(int argc, char **argv) {
+  fld::i18n_init(); // the page titles are read before init_app()
+  if (argc > 1) {
+    int rc = settings_cli::run(argc - 1, argv + 1, fld::fld_config_dir());
+    if (rc >= 0) return rc;
+  }
   std::string start;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     if (a == "-h" || a == "--help") {
-      printf("Usage: fl-settings [PAGE]\n       fl-settings --list\n");
+      printf("Usage: fl-settings [PAGE]\n"
+             "       fl-settings --list\n"
+             "       fl-settings --get FILE.SECTION.KEY       (e.g. wm.behaviour.workspaces)\n"
+             "       fl-settings --set FILE.SECTION.KEY=VALUE\n"
+             "       fl-settings --unset FILE.SECTION.KEY\n"
+             "       fl-settings --export ARCHIVE.tar.gz      (all of ~/.config/fldesktop)\n"
+             "       fl-settings --import ARCHIVE.tar.gz\n");
       return 0;
     }
     if (a == "--list") {
-      for (auto &p : fld::all_pages()) printf("%-12s %s\n", p.id.c_str(), p.title.c_str());
+      for (auto &p : fld::all_pages()) {
+        const fld::PageInfo *shown = fld::resolve_page(p.id);
+        if (shown && shown->id != p.id)
+          printf("%-12s %s (a tab of %s)\n", p.id.c_str(), p.title.c_str(), shown->title.c_str());
+        else
+          printf("%-12s %s\n", p.id.c_str(), p.title.c_str());
+      }
+      for (auto &s : fld::skipped_pages())
+        printf("%-12s (not in this build: needs %s)\n", s.first.c_str(), s.second.c_str());
       return 0;
     }
     if (a[0] != '-') start = a;
@@ -349,19 +424,23 @@ int main(int argc, char **argv) {
   fld::init_app("fl-settings", argc, argv);
   Fl::lock(); // pages with background work (sound, network) report via Fl::awake
 
-  // other settings programs, not the apps of pages we have (fl-<page>.desktop,
-  // or named here)
-  std::set<std::string> ours{"fl-settings.desktop"};
-  for (auto &p : fld::all_pages()) {
-    ours.insert("fl-" + p.id + ".desktop");
-    if (p.id == "updates") ours.insert("fl-packages.desktop");
-    if (p.id == "sound") ours.insert("fl-mixer.desktop");
-  }
-  for (auto &d : fld::all_applications()) {
-    bool settings = std::find(d.categories.begin(), d.categories.end(), "Settings") != d.categories.end();
-    if (!settings || ours.count(d.id)) continue;
-    g_external.push_back(d);
-  }
+  // other settings programs ("More"): read after the window shows, as
+  // reading every desktop entry takes a moment
+  Fl::add_timeout(0.2, [](void *) {
+    // not the apps of pages we have (fl-<page>.desktop, or named here)
+    std::set<std::string> ours{"fl-settings.desktop"};
+    for (auto &p : fld::all_pages()) {
+      ours.insert("fl-" + p.id + ".desktop");
+      if (p.id == "updates") ours.insert("fl-packages.desktop");
+      if (p.id == "sound") ours.insert("fl-mixer.desktop");
+    }
+    for (auto &d : fld::all_applications()) {
+      bool settings = std::find(d.categories.begin(), d.categories.end(), "Settings") != d.categories.end();
+      if (!settings || ours.count(d.id)) continue;
+      g_external.push_back(d);
+    }
+    if (!g_external.empty()) rebuild_list();
+  });
 
   // fits small screens; the page area scrolls when it is shorter than a page
   int sx, sy, sw, sh;
@@ -376,8 +455,8 @@ int main(int argc, char **argv) {
   Fl_Group *side = new Fl_Group(0, 0, SIDE, H);
   side->box(FL_FLAT_BOX);
   side->color(p.bg);
-  g_search = new fld::SearchInput(10, 10, SIDE - 20, 30, "Search settings");
-  g_search->tooltip("Search settings");
+  g_search = new fld::SearchInput(10, 10, SIDE - 20, 30, _("Search settings"));
+  g_search->tooltip(_("Search settings"));
   g_search->when(FL_WHEN_CHANGED);
   g_search->callback([](Fl_Widget *, void *) {
     rebuild_list();

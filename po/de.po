@@ -1,0 +1,2860 @@
+# German translation of fldesktop.
+# Copyright (C) 2026 fldesktop contributors
+# This file is distributed under the same license as the fldesktop package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: fldesktop\n"
+"Report-Msgid-Bugs-To: https://github.com/Yjlion/fldesktop/issues\n"
+"POT-Creation-Date: 2026-11-26 13:06-0600\n"
+"PO-Revision-Date: 2026-11-25 12:00+0000\n"
+"Last-Translator: fldesktop contributors\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/fl-diskusage/main.cpp:87
+msgid "Choose a folder to see what takes its space."
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:87
+msgid "Scanning…"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:128
+#, c-format
+msgid "%s in %s files"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:133
+#, c-format
+msgid "Scanning… %s in %s files"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:161
+#, c-format
+msgid "Cannot read %s."
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:170
+msgid "Folder to Analyse"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:171
+msgid "Analyse"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:183 apps/fl-settings/pages/keyboard.cpp:165
+#: apps/fl-settings/pages/panel.cpp:145 apps/fl-settings/pages/privacy.cpp:85
+#: apps/fl-settings/pages/shortcuts.cpp:285
+#: apps/fl-settings/pages/shortcuts.cpp:357
+#: apps/fl-settings/pages/shortcuts.cpp:384
+#: apps/fl-settings/pages/startup.cpp:60 apps/fl-settings/pages/users.cpp:306
+#: apps/fl-settings/pages/users_dialogs.cpp:93
+#: apps/fl-settings/pages/users_dialogs.cpp:178
+#: apps/fl-settings/pages/users_dialogs.cpp:223
+#: apps/fl-settings/pages/users_dialogs.cpp:399
+#: apps/fl-settings/settings_common.cpp:107 common/libfld/file_dialog.cpp:202
+#: common/libfld/file_dialog.cpp:441 common/libfld/file_dialog.cpp:458
+#: common/libfld/fileops_ui.cpp:127 common/libfld/fileops_ui.cpp:145
+#: common/libfld/session.cpp:258 common/libfld/session.cpp:262
+#: common/libfld/session.cpp:266 common/libfld/widgets.cpp:355
+#: shell/desktop.cpp:503 shell/panel_printers.cpp:168
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: apps/fl-diskusage/main.cpp:183 apps/fl-recorder/main.cpp:269
+msgid "Move to Trash"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:184
+#, c-format
+msgid "Move %s (%s) to the trash?"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:227
+#, fuzzy
+msgid "Show This Folder"
+msgstr "In Dateien öffnen"
+
+#: apps/fl-diskusage/main.cpp:228 shell/launcher.cpp:298 shell/panel.cpp:839
+msgid "Open"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:229
+#, fuzzy
+msgid "Open the Folder in Files"
+msgstr "In Dateien öffnen"
+
+#: apps/fl-diskusage/main.cpp:231
+msgid "Move to Trash…"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:260
+msgid "Disk Usage"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:264
+msgid "Folder…"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:265
+msgid "Choose the folder to analyse (Ctrl+O)"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:268
+msgid "Home"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:270
+msgid "Whole Disk"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:271
+msgid "The system disk (/); folders you may not read are left out"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:273
+msgid "Up"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:274
+msgid "The folder above (Backspace)"
+msgstr ""
+
+#: apps/fl-diskusage/main.cpp:277
+msgid "Rescan"
+msgstr ""
+
+#: apps/fl-displays/main.cpp:30
+msgid ""
+"Usage: fl-displays\n"
+"Sets the resolution, scale, rotation and position of the screens\n"
+"(any compositor with wlr-output-management).\n"
+msgstr ""
+
+#: apps/fl-displays/main.cpp:38 apps/fl-settings/pages/displays.cpp:59
+#: apps/fl-settings/pages/displays.cpp:131
+msgid "Displays"
+msgstr "Bildschirme"
+
+#: apps/fl-displays/main.cpp:47
+msgid "fl-displays needs a Wayland session."
+msgstr ""
+
+#: apps/fl-displays/main.cpp:49
+msgid "This compositor does not let programs change the screens (wlr-output-management)."
+msgstr ""
+
+#: apps/fl-displays/main.cpp:51
+msgid "The arrangement lasts until the compositor restarts: keep it in its own configuration."
+msgstr ""
+
+#: apps/fl-notifyd/main.cpp:234
+msgid "Reply"
+msgstr ""
+
+#: apps/fl-notifyd/main.cpp:359
+#, c-format
+msgid "Reply to %s:"
+msgstr ""
+
+#: apps/fl-paint/main.cpp:351
+#, c-format
+msgid "%s is not an OpenRaster file."
+msgstr ""
+
+#: apps/fl-paint/main.cpp:363
+#, c-format
+msgid "%s has no layer list (stack.xml)."
+msgstr ""
+
+#: apps/fl-paint/main.cpp:374
+msgid "Layer"
+msgstr ""
+
+#: apps/fl-paint/main.cpp:382
+#, c-format
+msgid "%s has no layers fl-paint can read."
+msgstr ""
+
+#: apps/fl-paint/main.cpp:491
+msgid "Saved (the layers are merged in the PNG; OpenRaster .ora keeps them)."
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:93
+msgid "No recordings yet"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:98 apps/fl-recorder/main.cpp:239
+msgid "Record"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:98
+msgid "Stop"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:149
+#, c-format
+msgid "Recording failed: %s"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:176
+#, c-format
+msgid "Cannot record in this format: %s"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:181
+msgid "The microphone could not be opened."
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:207 shell/desktop.cpp:468
+msgid "New name:"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:213
+#, c-format
+msgid "%s exists already."
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:234
+msgid "Sound Recorder"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:243
+msgid "Start or stop recording (Space)"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:245
+msgid "Format:"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:255
+msgid "Recordings"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:267
+msgid "Play"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:268
+msgid "Rename…"
+msgstr ""
+
+#: apps/fl-recorder/main.cpp:270
+#, fuzzy
+msgid "Open the Folder"
+msgstr "In Dateien öffnen"
+
+#: apps/fl-recorder/main.cpp:272 common/libfld/file_dialog.cpp:217
+msgid "Open Folder"
+msgstr ""
+
+#: apps/fl-recorder/rec_util.cpp:11
+msgid "Opus (small, good quality)"
+msgstr ""
+
+#: apps/fl-recorder/rec_util.cpp:12
+msgid "FLAC (lossless)"
+msgstr ""
+
+#: apps/fl-recorder/rec_util.cpp:13
+msgid "WAV (uncompressed)"
+msgstr ""
+
+#: apps/fl-recorder/rec_util.cpp:14
+msgid "MP3 (plays everywhere)"
+msgstr ""
+
+#: apps/fl-settings/main.cpp:55
+msgid "Hardware"
+msgstr "Hardware"
+
+#: apps/fl-settings/main.cpp:55 apps/fl-settings/pages/network.cpp:24
+#: apps/fl-settings/pages/network.cpp:48
+msgid "Network"
+msgstr "Netzwerk"
+
+#: apps/fl-settings/main.cpp:55
+msgid "Personal"
+msgstr "Persönlich"
+
+#: apps/fl-settings/main.cpp:55
+msgid "System"
+msgstr "System"
+
+#: apps/fl-settings/main.cpp:109 shell/launcher.cpp:519
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: apps/fl-settings/main.cpp:123
+msgid "More"
+msgstr "Mehr"
+
+#: apps/fl-settings/main.cpp:289
+#, c-format
+msgid "%s – Settings"
+msgstr "%s – Einstellungen"
+
+#: apps/fl-settings/main.cpp:458 apps/fl-settings/main.cpp:459
+msgid "Search settings"
+msgstr "Einstellungen durchsuchen"
+
+#: apps/fl-settings/pages/about.cpp:77 apps/fl-settings/pages/about.cpp:146
+msgid "About"
+msgstr "Info"
+
+#: apps/fl-settings/pages/about.cpp:85
+msgid "A lightweight Wayland desktop built with FLTK"
+msgstr ""
+
+#: apps/fl-settings/pages/about.cpp:115
+msgid "Copy to Clipboard"
+msgstr "In die Zwischenablage kopieren"
+
+#: apps/fl-settings/pages/about.cpp:122
+msgid "System Information…"
+msgstr "Systeminformationen …"
+
+#: apps/fl-settings/pages/about.cpp:123
+msgid "Processor, memory, graphics, disks, devices, batteries and temperatures in detail"
+msgstr ""
+
+#: apps/fl-settings/pages/about.cpp:132
+#, c-format
+msgid "Not in this build (a library was missing when fl-settings was built): %s"
+msgstr ""
+
+#: apps/fl-settings/pages/about.cpp:146
+msgid "about system information version hardware cpu memory"
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:45
+#: apps/fl-settings/pages/accessibility.cpp:157
+msgid "Accessibility"
+msgstr "Barrierefreiheit"
+
+#: apps/fl-settings/pages/accessibility.cpp:51
+msgid "Seeing"
+msgstr "Sehen"
+
+#: apps/fl-settings/pages/accessibility.cpp:52
+msgid "High contrast"
+msgstr "Hoher Kontrast"
+
+#: apps/fl-settings/pages/accessibility.cpp:53
+msgid "Reduce motion"
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:54
+msgid "Windows appear at once instead of fading in"
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:55
+#: apps/fl-settings/pages/login.cpp:113
+msgid "Text size:"
+msgstr "Textgröße:"
+
+#: apps/fl-settings/pages/accessibility.cpp:57
+msgid "Default|Large (125%)|Larger (150%)|Largest (200%)"
+msgstr "Standard|Groß (125 %)|Größer (150 %)|Am größten (200 %)"
+
+#: apps/fl-settings/pages/accessibility.cpp:64
+msgid "Pointer size:"
+msgstr "Zeigergröße:"
+
+#: apps/fl-settings/pages/accessibility.cpp:66
+msgid "Default|Large|Larger|Largest"
+msgstr "Standard|Groß|Größer|Am größten"
+
+#: apps/fl-settings/pages/accessibility.cpp:72
+msgid "Programs that are open take the contrast and the text size when they start again."
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:73
+msgid "Zoom:"
+msgstr "Zoom:"
+
+#: apps/fl-settings/pages/accessibility.cpp:74
+msgid "Super+= zooms in, Super+- out, Super+0 back"
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:77
+msgid "Screen Reader"
+msgstr "Bildschirmleser"
+
+#: apps/fl-settings/pages/accessibility.cpp:79
+msgid "Read the screen aloud (Orca)"
+msgstr "Bildschirm vorlesen (Orca)"
+
+#: apps/fl-settings/pages/accessibility.cpp:82
+msgid "Install Orca for a screen reader. It reads the fldesktop programs (started after it) as well as GTK and Qt programs."
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:85
+msgid "Orca reads the fldesktop programs started after it, and GTK and Qt programs."
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:88
+msgid "Typing"
+msgstr "Tippen"
+
+#: apps/fl-settings/pages/accessibility.cpp:89
+msgid "Sticky keys: press Shift, Ctrl, Alt or Super, then the key"
+msgstr ""
+
+#: apps/fl-settings/pages/accessibility.cpp:158
+msgid "accessibility a11y contrast text size large font zoom magnifier screen reader orca sticky bounce keys pointer cursor size"
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:32
+#: apps/fl-settings/pages/advanced.cpp:86
+msgid "Advanced"
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:36
+msgid "These settings take effect at the next login."
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:39
+msgid "Graphics"
+msgstr "Grafik"
+
+#: apps/fl-settings/pages/advanced.cpp:40
+msgid "Drawing:"
+msgstr "Zeichnen:"
+
+#: apps/fl-settings/pages/advanced.cpp:42
+msgid "Automatic|Graphics card (OpenGL ES)|Graphics card (Vulkan, experimental)|Software (least memory)"
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:45
+#, fuzzy, c-format
+msgid "Now: %s."
+msgstr "Jetzt:"
+
+#: apps/fl-settings/pages/advanced.cpp:46
+msgid "Software drawing needs about 50 MB less memory on older graphics cards, but more processor time while windows move."
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:50
+msgid "X11 Programs"
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:53
+msgid "Run X11 programs (Xwayland)"
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:55
+msgid "Xwayland starts with the first X11 program. Off: only Wayland programs run."
+msgstr ""
+
+#: apps/fl-settings/pages/advanced.cpp:87
+msgid "advanced renderer drawing graphics card gpu opengl gles vulkan software pixman xwayland x11 xorg"
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:94
+#: apps/fl-settings/pages/appearance.cpp:337
+#: apps/fl-settings/pages/login.cpp:94
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+#: apps/fl-settings/pages/appearance.cpp:98
+msgid "Style"
+msgstr "Stil"
+
+#: apps/fl-settings/pages/appearance.cpp:99 apps/fl-settings/pages/login.cpp:95
+msgid "Style:"
+msgstr "Stil:"
+
+#: apps/fl-settings/pages/appearance.cpp:101
+#: apps/fl-settings/pages/appearance.cpp:168
+#: apps/fl-settings/pages/appearance.cpp:181
+#: apps/fl-settings/pages/login.cpp:97
+msgid "Light"
+msgstr "Hell"
+
+#: apps/fl-settings/pages/appearance.cpp:102
+#: apps/fl-settings/pages/appearance.cpp:167
+#: apps/fl-settings/pages/appearance.cpp:180
+#: apps/fl-settings/pages/login.cpp:98
+msgid "Dark"
+msgstr "Dunkel"
+
+#: apps/fl-settings/pages/appearance.cpp:105
+#: apps/fl-settings/pages/login.cpp:100
+msgid "Accent color:"
+msgstr "Akzentfarbe:"
+
+#: apps/fl-settings/pages/appearance.cpp:111
+msgid "Folder icons follow the accent color"
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:112
+msgid "Switches to the fldesktop icon theme in the accent color"
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:114
+msgid "GTK and Qt programs use these colors too"
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:115
+msgid ""
+"Writes the light or dark theme, the accent color, icons and font for GTK\n"
+"(gtk-3.0, gtk-4.0) and Qt (qt5ct, qt6ct) programs; they apply it when they start"
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:119
+msgid "Widget style:"
+msgstr "Bedienelement-Stil:"
+
+#: apps/fl-settings/pages/appearance.cpp:132
+msgid "How buttons, fields and frames are drawn"
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:134
+msgid "Corners:"
+msgstr "Ecken:"
+
+#: apps/fl-settings/pages/appearance.cpp:137
+msgid "Corner radius of the Rounded style"
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:139
+msgid "Preview:"
+msgstr "Vorschau:"
+
+#: apps/fl-settings/pages/appearance.cpp:142
+msgid "Button"
+msgstr "Knopf"
+
+#: apps/fl-settings/pages/appearance.cpp:143
+msgid "Pressed"
+msgstr "Gedrückt"
+
+#: apps/fl-settings/pages/appearance.cpp:149
+msgid "Sample text field"
+msgstr "Beispiel-Textfeld"
+
+#: apps/fl-settings/pages/appearance.cpp:150
+msgid "Check"
+msgstr "Ankreuzen"
+
+#: apps/fl-settings/pages/appearance.cpp:152
+msgid "Radio"
+msgstr "Auswahl"
+
+#: apps/fl-settings/pages/appearance.cpp:164
+msgid "Title bars:"
+msgstr "Titelleisten:"
+
+#: apps/fl-settings/pages/appearance.cpp:166
+#: apps/fl-settings/pages/appearance.cpp:179
+msgid "Match theme"
+msgstr "Wie das Thema"
+
+#: apps/fl-settings/pages/appearance.cpp:169
+msgid "Accent color"
+msgstr "Akzentfarbe"
+
+#: apps/fl-settings/pages/appearance.cpp:177
+msgid "Panel:"
+msgstr "Leiste:"
+
+#: apps/fl-settings/pages/appearance.cpp:186
+msgid "Fonts"
+msgstr "Schriften"
+
+#: apps/fl-settings/pages/appearance.cpp:188
+msgid "Interface:"
+msgstr "Oberfläche:"
+
+#: apps/fl-settings/pages/appearance.cpp:196
+msgid "Monospace:"
+msgstr "Festbreite:"
+
+#: apps/fl-settings/pages/appearance.cpp:205
+msgid "Icons and Cursor"
+msgstr "Symbole und Mauszeiger"
+
+#: apps/fl-settings/pages/appearance.cpp:207
+#: apps/fl-settings/pages/login.cpp:103
+msgid "Icon theme:"
+msgstr "Symbolthema:"
+
+#: apps/fl-settings/pages/appearance.cpp:224
+#: apps/fl-settings/pages/login.cpp:106
+msgid "Cursor:"
+msgstr "Mauszeiger:"
+
+#: apps/fl-settings/pages/appearance.cpp:235
+msgid "The panel and desktop change right away; other applications use the new style the next time they start."
+msgstr ""
+
+#: apps/fl-settings/pages/appearance.cpp:338
+msgid "theme dark light accent color style scheme widgets buttons rounded flat font icons cursor title bar panel taskbar"
+msgstr ""
+
+#: apps/fl-settings/pages/bluetooth.cpp:17
+#: apps/fl-settings/pages/bluetooth.cpp:32 shell/panel_bluetooth.cpp:81
+#: shell/panel_quick.cpp:69
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: apps/fl-settings/pages/bluetooth.cpp:33
+msgid "bluetooth pair headset headphones mouse keyboard speaker wireless"
+msgstr ""
+
+#: apps/fl-settings/pages/datetime.cpp:53
+#: apps/fl-settings/pages/datetime.cpp:189
+msgid "Date & Time"
+msgstr "Datum & Uhrzeit"
+
+#: apps/fl-settings/pages/datetime.cpp:57
+msgid "Now:"
+msgstr "Jetzt:"
+
+#: apps/fl-settings/pages/datetime.cpp:62
+msgid "Set the time automatically (network time)"
+msgstr "Uhrzeit automatisch stellen (Netzwerkzeit)"
+
+#: apps/fl-settings/pages/datetime.cpp:64
+msgid "Set manually:"
+msgstr "Von Hand stellen:"
+
+#: apps/fl-settings/pages/datetime.cpp:66
+msgid "YYYY-MM-DD HH:MM:SS"
+msgstr ""
+
+#: apps/fl-settings/pages/datetime.cpp:67
+msgid "Set"
+msgstr "Stellen"
+
+#: apps/fl-settings/pages/datetime.cpp:69
+msgid "Time Zone"
+msgstr "Zeitzone"
+
+#: apps/fl-settings/pages/datetime.cpp:70
+msgid "Current:"
+msgstr "Aktuell:"
+
+#: apps/fl-settings/pages/datetime.cpp:73
+msgid "Search:"
+msgstr "Suchen:"
+
+#: apps/fl-settings/pages/datetime.cpp:86
+msgid "Changing these settings needs administrator rights; you may be asked for a password."
+msgstr ""
+
+#: apps/fl-settings/pages/datetime.cpp:152
+#, c-format
+msgid "%s failed%s%s"
+msgstr ""
+
+#: apps/fl-settings/pages/datetime.cpp:161
+#, c-format
+msgid "%s needs timedatectl (systemd) or pkexec (polkit)."
+msgstr ""
+
+#: apps/fl-settings/pages/datetime.cpp:190
+msgid "date time clock timezone time zone ntp network time"
+msgstr ""
+
+#: apps/fl-settings/pages/default_apps.cpp:52
+#: apps/fl-settings/pages/default_apps.cpp:162
+msgid "Default Applications"
+msgstr "Standardanwendungen"
+
+#: apps/fl-settings/pages/default_apps.cpp:78
+msgid "(no application installed)"
+msgstr "(keine Anwendung installiert)"
+
+#: apps/fl-settings/pages/default_apps.cpp:84
+msgid "Terminal:"
+msgstr "Terminal:"
+
+#: apps/fl-settings/pages/default_apps.cpp:105
+msgid "GnuPG passphrases:"
+msgstr ""
+
+#: apps/fl-settings/pages/default_apps.cpp:111
+msgid "GnuPG's default"
+msgstr ""
+
+#: apps/fl-settings/pages/default_apps.cpp:129
+msgid "The window gpg-agent opens to ask for a passphrase (gpg-agent.conf: pinentry-program)"
+msgstr ""
+
+#: apps/fl-settings/pages/default_apps.cpp:163
+msgid "default applications browser mail email file manager terminal editor image viewer music video pdf open with"
+msgstr ""
+
+#: apps/fl-settings/pages/displays.cpp:72
+msgid "Rotate the built-in screen with the device"
+msgstr ""
+
+#: apps/fl-settings/pages/displays.cpp:73
+msgid "For convertibles and tablets with a rotation sensor (iio-sensor-proxy)"
+msgstr ""
+
+#: apps/fl-settings/pages/displays.cpp:89 shell/panel_power.cpp:168
+msgid "Brightness"
+msgstr "Helligkeit"
+
+#: apps/fl-settings/pages/displays.cpp:90
+msgid "Built-in screen:"
+msgstr "Eingebauter Bildschirm:"
+
+#: apps/fl-settings/pages/displays.cpp:101
+msgid "The brightness keys change it too."
+msgstr ""
+
+#: apps/fl-settings/pages/displays.cpp:107
+#, fuzzy
+msgid "Warmer colours at night: Night Light."
+msgstr "Wärmere Farben in der Nacht"
+
+#: apps/fl-settings/pages/displays.cpp:108
+msgid "How the screen is drawn (graphics card or software): Advanced."
+msgstr ""
+
+#: apps/fl-settings/pages/displays.cpp:132
+msgid "display monitor screen resolution scale hidpi rotation position output refresh brightness backlight"
+msgstr ""
+
+#: apps/fl-settings/pages/drives.cpp:24 apps/fl-settings/pages/drives.cpp:68
+msgid "Removable Drives"
+msgstr "Wechseldatenträger"
+
+#: apps/fl-settings/pages/drives.cpp:29
+msgid "When a Drive Is Plugged In"
+msgstr ""
+
+#: apps/fl-settings/pages/drives.cpp:31
+msgid "Mount it"
+msgstr "Einhängen"
+
+#: apps/fl-settings/pages/drives.cpp:35
+msgid "Open it in Files"
+msgstr "In Dateien öffnen"
+
+#: apps/fl-settings/pages/drives.cpp:38
+msgid "Otherwise a notification offers to open it. Encrypted drives ask for their passphrase in Files."
+msgstr ""
+
+#: apps/fl-settings/pages/drives.cpp:40
+msgid "Drives are listed in the sidebar of Files: click one to mount it, the eject button to remove it safely."
+msgstr ""
+
+#: apps/fl-settings/pages/drives.cpp:42
+msgid "Disks and Partitions"
+msgstr "Datenträger und Partitionen"
+
+#: apps/fl-settings/pages/drives.cpp:44
+msgid "Open Disks…"
+msgstr "Datenträger öffnen …"
+
+#: apps/fl-settings/pages/drives.cpp:45
+msgid "Partition, format and resize drives, back them up to images, check their health"
+msgstr ""
+
+#: apps/fl-settings/pages/drives.cpp:47
+msgid "Disks is an advanced tool: changing partitions can erase the data on a drive."
+msgstr ""
+
+#: apps/fl-settings/pages/drives.cpp:69
+msgid "usb stick drive disk mount automount removable media sd card eject"
+msgstr ""
+
+#: apps/fl-settings/pages/firewall.cpp:15
+#: apps/fl-settings/pages/firewall.cpp:30
+msgid "Firewall"
+msgstr "Firewall"
+
+#: apps/fl-settings/pages/firewall.cpp:31
+msgid "firewall firewalld zone port service security masquerade forwarding nat"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:33
+msgid "Switch layout with:"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:34
+#: apps/fl-settings/pages/keyboard.cpp:37
+msgid "(none)"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:35
+#: apps/fl-settings/pages/keyboard.cpp:38
+#: apps/fl-settings/pages/keyboard.cpp:40
+msgid "Caps Lock"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:36
+msgid "Compose key:"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:37
+msgid "Menu"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:37
+#, fuzzy
+msgid "Right Alt"
+msgstr "Nachtlicht"
+
+#: apps/fl-settings/pages/keyboard.cpp:37
+msgid "Right Super"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:38
+msgid "Right Ctrl"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:39
+msgid "Caps Lock key:"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:40
+msgid "Backspace"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:40
+msgid "Escape"
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:41
+#, fuzzy
+msgid "Disabled"
+msgstr "Aktiviert"
+
+#: apps/fl-settings/pages/keyboard.cpp:58
+#: apps/fl-settings/pages/keyboard.cpp:276
+msgid "Keyboard"
+msgstr "Tastatur"
+
+#: apps/fl-settings/pages/keyboard.cpp:64
+msgid "Layouts"
+msgstr "Belegungen"
+
+#: apps/fl-settings/pages/keyboard.cpp:68
+#: apps/fl-settings/pages/notifications.cpp:86
+#: apps/fl-settings/pages/panel.cpp:81 apps/fl-settings/pages/shortcuts.cpp:241
+#: apps/fl-settings/pages/startup.cpp:99
+msgid "Add…"
+msgstr "Hinzufügen …"
+
+#: apps/fl-settings/pages/keyboard.cpp:70
+#: apps/fl-settings/pages/notifications.cpp:88
+#: apps/fl-settings/pages/panel.cpp:83 apps/fl-settings/pages/shortcuts.cpp:241
+#: apps/fl-settings/pages/startup.cpp:101
+#: apps/fl-settings/pages/users_dialogs.cpp:224
+msgid "Remove"
+msgstr "Entfernen"
+
+#: apps/fl-settings/pages/keyboard.cpp:79 apps/fl-settings/pages/panel.cpp:92
+msgid "Move Up"
+msgstr "Nach oben"
+
+#: apps/fl-settings/pages/keyboard.cpp:90
+msgid "The first layout is used when the session starts."
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:92
+msgid "Keys"
+msgstr "Tasten"
+
+#: apps/fl-settings/pages/keyboard.cpp:106
+msgid "Repeat"
+msgstr "Wiederholen"
+
+#: apps/fl-settings/pages/keyboard.cpp:107
+msgid "Delay (ms):"
+msgstr "Verzögerung (ms):"
+
+#: apps/fl-settings/pages/keyboard.cpp:115
+msgid "Speed (per s):"
+msgstr "Geschwindigkeit (pro s):"
+
+#: apps/fl-settings/pages/keyboard.cpp:123
+msgid "Input Method"
+msgstr "Eingabemethode"
+
+#: apps/fl-settings/pages/keyboard.cpp:124
+msgid "Input method:"
+msgstr "Eingabemethode:"
+
+#: apps/fl-settings/pages/keyboard.cpp:139
+msgid "For Chinese, Japanese, Korean and other composed input. Takes effect at the next login."
+msgstr ""
+
+#: apps/fl-settings/pages/keyboard.cpp:140
+msgid "Test here:"
+msgstr "Hier testen:"
+
+#: apps/fl-settings/pages/keyboard.cpp:164
+msgid "Variant:"
+msgstr "Variante:"
+
+#: apps/fl-settings/pages/keyboard.cpp:166 apps/fl-settings/pages/panel.cpp:146
+#: apps/fl-settings/pages/startup.cpp:61
+#: apps/fl-settings/pages/users_dialogs.cpp:179
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: apps/fl-settings/pages/keyboard.cpp:185
+msgid "(default)"
+msgstr "(Standard)"
+
+#: apps/fl-settings/pages/keyboard.cpp:277
+msgid "keyboard layout language input xkb compose caps lock repeat delay rate switch input method ime fcitx ibus chinese japanese korean"
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:44
+#: apps/fl-settings/pages/language.cpp:133
+msgid "Language & Region"
+msgstr "Sprache & Region"
+
+#: apps/fl-settings/pages/language.cpp:57
+msgid "Language"
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:58
+msgid "Language:"
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:60
+msgid "Formats:"
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:73
+msgid "Formats are used for dates, times, numbers, currency and paper size."
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:74
+msgid "Preview"
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:79
+msgid "Changes take effect the next time you log in."
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:80
+msgid "No UTF-8 locales are installed (see locale-gen or the locales package)."
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:83
+msgid "Spell checking"
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:86
+msgid "No dictionaries are installed (hunspell-en-us, hunspell-de-de, ...)."
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:89
+msgid "Check in:"
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:96
+msgid "Words are checked in all the languages chosen."
+msgstr ""
+
+#: apps/fl-settings/pages/language.cpp:134
+msgid "language locale region formats date time currency numbers translation"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:27 apps/fl-settings/pages/lock.cpp:136
+msgid "Screen Lock"
+msgstr "Bildschirmsperre"
+
+#: apps/fl-settings/pages/lock.cpp:33
+msgid "Locking"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:36
+msgid "Lock the screen after"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:43 apps/fl-settings/pages/lock.cpp:55
+msgid "minutes of inactivity"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:48
+msgid "Turn the screen off after"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:57
+msgid "Programs playing a video or a presentation can hold the lock and the screen off."
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:59
+msgid "Lock the screen before the computer suspends"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:63
+msgid "Lock Now"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:65
+msgid "or press Super+L"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1090
+msgid "Lock Screen"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:71
+msgid "Show the clock"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:74 apps/fl-settings/pages/login.cpp:156
+msgid "24-hour clock"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:78
+msgid "Offer the on-screen keyboard"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:81 apps/fl-settings/pages/login.cpp:117
+msgid "Background:"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:83
+msgid "The desktop wallpaper"
+msgstr ""
+
+#: apps/fl-settings/pages/lock.cpp:137
+msgid "lock screen locker idle timeout suspend password privacy blank screen off dpms power saving"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:83 apps/fl-settings/pages/login.cpp:360
+msgid "Login Screen"
+msgstr "Anmeldebildschirm"
+
+#: apps/fl-settings/pages/login.cpp:129 apps/fl-settings/pages/wallpaper.cpp:45
+msgid "Other Image…"
+msgstr "Anderes Bild …"
+
+#: apps/fl-settings/pages/login.cpp:130
+msgid "The image is copied to /etc/fldesktop so the login screen can read it"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:133 apps/fl-settings/pages/users.cpp:75
+#: apps/fl-settings/pages/users.cpp:392 apps/fl-settings/users_app.cpp:94
+msgid "Users"
+msgstr "Benutzer"
+
+#: apps/fl-settings/pages/login.cpp:135
+msgid "Preselect the user who logged in last"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:138
+msgid "Show user pictures"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:139
+msgid "The pictures set in Settings > Users; without them the login card is smaller"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:141
+msgid "Lowest user ID:"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:149 common/libfld/file_dialog.cpp:169
+msgid "Show:"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:154 shell/panel_notify.cpp:237
+msgid "Other"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:158
+msgid "Restart and Shut Down buttons"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:160
+msgid "On-screen keyboard:"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:162
+msgid "Button to show it"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:163
+msgid "Always shown"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:164 apps/fl-settings/pages/panel.cpp:68
+msgid "Never"
+msgstr "Nie"
+
+#: apps/fl-settings/pages/login.cpp:176 apps/fl-settings/pages/users.cpp:145
+msgid "Apply…"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:177
+msgid "Saving the login screen settings needs an administrator password"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:179 apps/fl-settings/pages/users.cpp:148
+#: common/displays/displays_ui.cpp:219
+msgid "Revert"
+msgstr "Zurücksetzen"
+
+#: apps/fl-settings/pages/login.cpp:308
+msgid "pkexec (polkit) is needed to change the login screen."
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:315 apps/fl-settings/pages/users.cpp:368
+#, c-format
+msgid "Cannot write %s"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:321
+msgid "Saving… (polkit asks for an administrator password)"
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:349
+msgid "Not saved: the authentication was cancelled or failed."
+msgstr ""
+
+#: apps/fl-settings/pages/login.cpp:361
+msgid "login screen greeter greetd fl-greet users background display manager"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:35
+msgid "Open the launcher"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:35 apps/fl-settings/pages/windows.cpp:30
+msgid "Show the desktop"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:36 apps/fl-settings/pages/shortcuts.cpp:55
+#: apps/fl-settings/pages/windows.cpp:31
+#, fuzzy
+msgid "Next workspace"
+msgstr "Netzwerk"
+
+#: apps/fl-settings/pages/mouse.cpp:36 apps/fl-settings/pages/shortcuts.cpp:56
+msgid "Previous workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:37 apps/fl-settings/pages/windows.cpp:29
+msgid "Nothing"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:55 apps/fl-settings/pages/mouse.cpp:136
+msgid "Mouse & Touchpad"
+msgstr "Maus & Touchpad"
+
+#: apps/fl-settings/pages/mouse.cpp:60
+msgid "Pointer"
+msgstr "Zeiger"
+
+#: apps/fl-settings/pages/mouse.cpp:61
+msgid "Speed:"
+msgstr "Geschwindigkeit:"
+
+#: apps/fl-settings/pages/mouse.cpp:69
+msgid "Left-handed (swap buttons)"
+msgstr "Linkshändig (Tasten tauschen)"
+
+#: apps/fl-settings/pages/mouse.cpp:70
+msgid "Middle click by pressing left and right together"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:71
+msgid "Scrolling"
+msgstr "Rollen"
+
+#: apps/fl-settings/pages/mouse.cpp:72
+msgid "Natural scrolling (content follows the fingers)"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:73
+msgid "Touchpad scrolling:"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:75
+msgid "Device default"
+msgstr "Gerätestandard"
+
+#: apps/fl-settings/pages/mouse.cpp:76
+msgid "Two fingers"
+msgstr "Zwei Finger"
+
+#: apps/fl-settings/pages/mouse.cpp:77
+msgid "Edge"
+msgstr "Rand"
+
+#: apps/fl-settings/pages/mouse.cpp:78
+msgid "Off"
+msgstr "Aus"
+
+#: apps/fl-settings/pages/mouse.cpp:82
+msgid "Touchpad"
+msgstr "Touchpad"
+
+#: apps/fl-settings/pages/mouse.cpp:83
+msgid "Tap to click"
+msgstr "Tippen zum Klicken"
+
+#: apps/fl-settings/pages/mouse.cpp:84
+msgid "Disable while typing"
+msgstr "Beim Tippen ausschalten"
+
+#: apps/fl-settings/pages/mouse.cpp:85
+msgid "Touchpad Gestures"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:87
+msgid "Swipe gestures (workspaces and the actions below)"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:88
+msgid "Fingers:"
+msgstr "Finger:"
+
+#: apps/fl-settings/pages/mouse.cpp:90
+msgid "Three fingers|Four fingers"
+msgstr "Drei Finger|Vier Finger"
+
+#: apps/fl-settings/pages/mouse.cpp:93
+msgid "Workspaces follow the fingers"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:94
+msgid "Swipe up:"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:95
+msgid "Swipe down:"
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:96
+msgid "Other gestures, such as pinching to zoom, go to the program under the pointer."
+msgstr ""
+
+#: apps/fl-settings/pages/mouse.cpp:97
+#, fuzzy
+msgid "Focus follows the mouse: Windows & Workspaces."
+msgstr "Fokus folgt der Maus"
+
+#: apps/fl-settings/pages/mouse.cpp:137
+msgid "mouse touchpad pointer speed acceleration tap click scroll natural left handed gestures swipe fingers"
+msgstr ""
+
+#: apps/fl-settings/pages/network.cpp:31
+msgid "Connections"
+msgstr ""
+
+#: apps/fl-settings/pages/network.cpp:33 apps/fl-settings/pages/proxy.cpp:53
+#: apps/fl-settings/pages/proxy.cpp:206
+msgid "Proxy"
+msgstr "Proxy"
+
+#: apps/fl-settings/pages/network.cpp:49
+msgid "network wifi wi-fi wireless ethernet wired ip address dns gateway vpn networkmanager proxy"
+msgstr ""
+
+#: apps/fl-settings/pages/nightlight.cpp:33
+#: apps/fl-settings/pages/nightlight.cpp:132 shell/panel_quick.cpp:78
+msgid "Night Light"
+msgstr "Nachtlicht"
+
+#: apps/fl-settings/pages/nightlight.cpp:41
+msgid "Warmer colours at night"
+msgstr "Wärmere Farben in der Nacht"
+
+#: apps/fl-settings/pages/nightlight.cpp:44
+msgid "When:"
+msgstr "Wann:"
+
+#: apps/fl-settings/pages/nightlight.cpp:46
+msgid "Sunset to sunrise|Custom hours|All the time"
+msgstr "Sonnenuntergang bis -aufgang|Eigene Zeiten|Immer"
+
+#: apps/fl-settings/pages/nightlight.cpp:50
+msgid "From:"
+msgstr "Von:"
+
+#: apps/fl-settings/pages/nightlight.cpp:53
+msgid "to"
+msgstr ""
+
+#: apps/fl-settings/pages/nightlight.cpp:61
+msgid "Warmth:"
+msgstr "Wärme:"
+
+#: apps/fl-settings/pages/nightlight.cpp:70
+msgid "Sunset and sunrise are worked out from the time zone (Date & Time)."
+msgstr ""
+
+#: apps/fl-settings/pages/nightlight.cpp:133
+msgid "night light warm colour color temperature blue light evening sunset sunrise redshift"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:34
+#: apps/fl-settings/pages/notifications.cpp:140 shell/panel_notify.cpp:283
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: apps/fl-settings/pages/notifications.cpp:38
+msgid "Popups"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:40 shell/panel_notify.cpp:287
+msgid "Do not disturb"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:43
+msgid "Only critical notifications pop up; the others go to the history."
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:44
+msgid "Show popups for:"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:52
+msgid "Programs may ask for another time. Critical notifications stay until closed."
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:55
+msgid "Send a Test Notification"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:66
+msgid "History"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:67
+msgid "Keep the last:"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:76 shell/panel_clipboard.cpp:195
+msgid "Clear History"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:79
+msgid "Muted applications"
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:80
+msgid "Notifications of these applications do not pop up (critical ones still do)."
+msgstr ""
+
+#: apps/fl-settings/pages/notifications.cpp:141
+msgid "notifications popups do not disturb dnd history mute alerts"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:39 apps/fl-settings/pages/panel.cpp:190
+msgid "Panel & Desktop"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:43
+msgid "Panel"
+msgstr "Leiste"
+
+#: apps/fl-settings/pages/panel.cpp:44 common/displays/displays_ui.cpp:113
+msgid "Position:"
+msgstr "Position:"
+
+#: apps/fl-settings/pages/panel.cpp:46
+msgid "Bottom"
+msgstr "Unten"
+
+#: apps/fl-settings/pages/panel.cpp:47
+msgid "Top"
+msgstr "Oben"
+
+#: apps/fl-settings/pages/panel.cpp:50
+msgid "Clock:"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:64
+msgid "Keyboard button:"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:66
+msgid "When there is no keyboard"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:67
+msgid "Always"
+msgstr "Immer"
+
+#: apps/fl-settings/pages/panel.cpp:73
+msgid "Quick settings button (Wi-Fi, Bluetooth, Do Not Disturb, …)"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:77
+msgid "Quick launch:"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:94
+msgid "Move Down"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:101
+msgid "Desktop"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:103
+msgid "Show icons on the desktop"
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:106
+msgid "The wallpaper is set on the Wallpaper page."
+msgstr ""
+
+#: apps/fl-settings/pages/panel.cpp:191
+msgid "taskbar panel clock quick launch desktop icons position top bottom"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:42 apps/fl-settings/pages/power.cpp:194
+msgid "Power"
+msgstr "Energie"
+
+#: apps/fl-settings/pages/power.cpp:48
+msgid "Battery"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:60
+msgid "Show the battery percentage in the panel"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:64 shell/panel_power.cpp:186
+#: shell/panel_quick.cpp:85
+msgid "Power Mode"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:73
+#, c-format
+msgid ""
+"Could not change the power mode:\n"
+"%s"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:79
+msgid "Low Battery"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:80
+msgid "Warn at:"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:86
+msgid "Critical at:"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:92
+msgid "When the battery is empty:"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:94
+msgid "Do nothing|Suspend|Hibernate|Shut down"
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:107
+msgid "The panel warns once at each level and waits 30 seconds before acting."
+msgstr ""
+
+#: apps/fl-settings/pages/power.cpp:195
+msgid "power battery charge suspend hibernate profile performance saver energy laptop"
+msgstr ""
+
+#: apps/fl-settings/pages/printers.cpp:14
+#: apps/fl-settings/pages/printers.cpp:28
+msgid "Printers"
+msgstr "Drucker"
+
+#: apps/fl-settings/pages/printers.cpp:29
+msgid "printers printing cups queue jobs paper scanner driver ipp default printer"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:63 apps/fl-settings/pages/privacy.cpp:144
+msgid "Privacy"
+msgstr "Datenschutz"
+
+#: apps/fl-settings/pages/privacy.cpp:69
+msgid "Recent Files"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:71
+msgid "Remember the files I open"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:74
+msgid "Keep them for:"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:83
+msgid "Clear Recent Files"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:85 shell/panel_clipboard.cpp:146
+msgid "Clear"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:85
+msgid "Forget the list of recently used files?"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:87
+msgid "Programs show the files you opened recently in their menus and file dialogs. The files themselves are not touched."
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:90
+msgid "Camera and Microphone"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:92
+msgid "Show in the panel when the camera or microphone is in use"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:95
+msgid "Camera in use by:"
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:98
+msgid "The panel's indicator also names the programs recording from a microphone. Sound > Recording shows them with their volume."
+msgstr ""
+
+#: apps/fl-settings/pages/privacy.cpp:145
+msgid "privacy recent files history recently used camera webcam microphone mic indicator"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:61
+msgid "Connection"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:63
+msgid "Use the proxy settings the session started with"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:79
+msgid "No proxy"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:82
+msgid "Manual proxy configuration"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:88
+msgid "Manual Proxies"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:100
+msgid "host:port, e.g. proxy.example.com:3128"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:102
+msgid "Use this proxy for HTTPS and FTP too"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:112
+msgid "host:port of a SOCKS 5 proxy (all_proxy)"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:114
+msgid "Comma separated hosts and domains that are reached directly (no_proxy)"
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:116 apps/fl-settings/pages/sharing.cpp:82
+#: common/displays/displays_ui.cpp:122
+msgid "Apply"
+msgstr "Anwenden"
+
+#: apps/fl-settings/pages/proxy.cpp:121
+msgid "Programs started from now on use the new settings; running programs keep theirs until they restart."
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:162
+#, c-format
+msgid "\"%s\" is not a proxy address. Use host:port, for example proxy.example.com:3128."
+msgstr ""
+
+#: apps/fl-settings/pages/proxy.cpp:207
+msgid "proxy http https socks ftp no_proxy environment internet connection"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:67 apps/fl-settings/pages/sharing.cpp:174
+msgid "Sharing"
+msgstr "Freigabe"
+
+#: apps/fl-settings/pages/sharing.cpp:71
+msgid "This computer"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:72
+msgid "Computer name:"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:75
+msgid "Letters, digits and '-' (and '.' for a full name): how other computers and devices see this one"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:89
+msgid "Network discovery"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:91
+msgid "Find printers, shares and computers, and be found (mDNS)"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:92
+msgid "The Avahi daemon: names like computer.local, and the services of the network"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:94
+msgid "Avahi (avahi-daemon) is not installed."
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:96
+msgid "Announce on the network"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:103
+msgid ""
+"Others see these services in their file managers and remote desktop programs.\n"
+"Announcing a service does not start it, and the firewall may still block it."
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:140
+#, c-format
+msgid "%s needs pkexec (polkit)."
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:150
+#, c-format
+msgid ""
+"%s failed:\n"
+"%s"
+msgstr ""
+
+#: apps/fl-settings/pages/sharing.cpp:175
+msgid "sharing computer name hostname mdns avahi bonjour zeroconf discovery local ssh sftp vnc samba announce"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:37
+msgid "Run a command"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:38
+msgid "Open the application menu"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:39
+msgid "Close window"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:40
+msgid "Maximize / restore"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:41
+msgid "Minimize"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:42
+#, fuzzy
+msgid "Fullscreen"
+msgstr "Eingebauter Bildschirm:"
+
+#: apps/fl-settings/pages/shortcuts.cpp:43
+msgid "Snap to the left"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:44
+msgid "Snap to the right"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:45
+msgid "Snap up (quarter, maximize)"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:46
+msgid "Snap down (quarter, restore, minimize)"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:47
+msgid "Snap to the left third"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:48
+msgid "Snap to the right third"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:49
+#: apps/fl-settings/pages/windows.cpp:29
+msgid "Overview of the windows"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:50
+msgid "Resize with the keyboard"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:51
+msgid "Next window"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:52
+msgid "Previous window"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:53
+msgid "Show desktop"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:54
+msgid "Go to workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:57
+msgid "Move window to workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:58
+msgid "Move window to the next workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:59
+msgid "Move window to the previous workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:60
+msgid "Show window on all workspaces"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:61
+msgid "Tile or stack the windows of the workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:62
+msgid "Zoom in (magnifier)"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:63
+#, fuzzy
+msgid "Zoom out"
+msgstr "Zoom:"
+
+#: apps/fl-settings/pages/shortcuts.cpp:64
+msgid "End the zoom"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:65
+#: apps/fl-settings/pages/windows.cpp:31
+msgid "Lock the screen"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:66
+msgid "Reload configuration"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:67
+msgid "Log out (quit fl-wm)"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:191
+msgid "No application has asked for shortcuts."
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:228
+#: apps/fl-settings/pages/shortcuts.cpp:411
+msgid "Shortcuts"
+msgstr "Tastenkürzel"
+
+#: apps/fl-settings/pages/shortcuts.cpp:232
+msgid "Alt+Tab, snapping, moving windows and hot corners: Windows & Workspaces"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:241
+msgid "Edit…"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:242
+msgid "Application Shortcuts…"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:242
+#: apps/fl-settings/settings_common.cpp:100
+msgid "Reset to Defaults"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:278
+msgid "Global shortcuts that applications asked for (through the desktop portal)"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:285
+msgid "Replace all shortcuts with the defaults?"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:285
+#: apps/fl-settings/settings_common.cpp:107
+msgid "Reset"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:330
+msgid "Keys:"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:332
+msgid "Action:"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:334
+#: apps/fl-settings/pages/startup.cpp:49
+msgid "Command:"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:358
+msgid "OK"
+msgstr "OK"
+
+#: apps/fl-settings/pages/shortcuts.cpp:376
+msgid "The workspace is a number from 1 to 9."
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:384
+#, c-format
+msgid "%s is already used for \"%s\". Replace it?"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:384 common/libfld/file_dialog.cpp:441
+#: common/libfld/file_dialog.cpp:459 common/libfld/fileops_ui.cpp:127
+msgid "Replace"
+msgstr ""
+
+#: apps/fl-settings/pages/shortcuts.cpp:412
+msgid "keyboard shortcuts hotkeys bindings keys super launcher"
+msgstr ""
+
+#: apps/fl-settings/pages/sound.cpp:26 apps/fl-settings/pages/sound.cpp:52
+msgid "Sound"
+msgstr "Klang"
+
+#: apps/fl-settings/pages/sound.cpp:38
+msgid "Open Volume Mixer"
+msgstr ""
+
+#: apps/fl-settings/pages/sound.cpp:53
+msgid "sound audio volume speakers headphones microphone input output pipewire mute"
+msgstr ""
+
+#: apps/fl-settings/pages/startup.cpp:42
+msgid "Add a Startup Program"
+msgstr ""
+
+#: apps/fl-settings/pages/startup.cpp:44
+#, fuzzy
+msgid "Application:"
+msgstr "Standardanwendungen"
+
+#: apps/fl-settings/pages/startup.cpp:45
+msgid "Other command"
+msgstr ""
+
+#: apps/fl-settings/pages/startup.cpp:48 common/libfld/file_dialog.cpp:160
+msgid "Name:"
+msgstr ""
+
+#: apps/fl-settings/pages/startup.cpp:50
+msgid "The program and its arguments, as in a desktop entry's Exec="
+msgstr ""
+
+#: apps/fl-settings/pages/startup.cpp:87 apps/fl-settings/pages/startup.cpp:151
+#, fuzzy
+msgid "Startup Applications"
+msgstr "Standardanwendungen"
+
+#: apps/fl-settings/pages/startup.cpp:90
+msgid "Programs that start when you log in. Unticked ones stay installed but do not start."
+msgstr ""
+
+#: apps/fl-settings/pages/startup.cpp:102
+msgid "Programs installed for everyone are turned off instead"
+msgstr ""
+
+#: apps/fl-settings/pages/startup.cpp:152
+msgid "startup applications autostart login start programs session"
+msgstr ""
+
+#: apps/fl-settings/pages/tablet.cpp:41 apps/fl-settings/pages/tablet.cpp:89
+msgid "Tablet & Pen"
+msgstr ""
+
+#: apps/fl-settings/pages/tablet.cpp:45
+msgid "The tablet covers:"
+msgstr ""
+
+#: apps/fl-settings/pages/tablet.cpp:49
+msgid "Left-handed (the tablet is turned around)"
+msgstr ""
+
+#: apps/fl-settings/pages/tablet.cpp:51
+msgid "Programs that know tablets get the pen's pressure and tilt; for the others the pen moves the pointer."
+msgstr ""
+
+#: apps/fl-settings/pages/tablet.cpp:65
+#, fuzzy
+msgid "All screens"
+msgstr "Eingebauter Bildschirm:"
+
+#: apps/fl-settings/pages/tablet.cpp:90
+msgid "tablet pen stylus wacom drawing graphics tablet left handed screen map pressure"
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:28 apps/fl-settings/pages/updates.cpp:72
+msgid "Software Updates"
+msgstr "Softwareaktualisierungen"
+
+#: apps/fl-settings/pages/updates.cpp:32
+msgid "Automatic checks"
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:33
+msgid "Check for updates:"
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:43
+msgid "Notify when updates are available"
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:46
+msgid "Updates are never installed without asking. Security updates are marked in the notification."
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:47
+msgid "Software"
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:49
+msgid "Open Software Packages"
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:53
+msgid "fl-packages (PackageKit) is not installed."
+msgstr ""
+
+#: apps/fl-settings/pages/updates.cpp:73
+msgid "updates software packages upgrade security packagekit automatic check"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:84
+msgid "Add User…"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:86
+msgid "Remove…"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:89
+msgid "Account"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:90
+msgid "Picture:"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:92
+msgid "Choose…"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:94
+msgid "No Picture"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:96
+msgid "User name:"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:99
+msgid "Full name:"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:103
+msgid "Account type:"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:105
+#: apps/fl-settings/pages/users_dialogs.cpp:166
+msgid "Standard"
+msgstr "Standard"
+
+#: apps/fl-settings/pages/users.cpp:106
+#: apps/fl-settings/pages/users_dialogs.cpp:167
+msgid "Administrator"
+msgstr "Administrator"
+
+#: apps/fl-settings/pages/users.cpp:108
+msgid "Administrators can install software, change system settings and manage users."
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:109
+msgid "Password:"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:110
+msgid "Change Password…"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:115
+msgid "Fingerprints…"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:123
+msgid "Log in automatically when the computer starts"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:138
+msgid "Groups:"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:142
+msgid "Groups give access to devices and services, e.g. printers (lp), serial ports (uucp, dialout) or docker."
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:146
+msgid "Changing a user account needs an administrator password"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:218
+msgid "Automatic login needs greetd (/etc/greetd/config.toml)"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:246
+msgid "pkexec (polkit) is needed to change user accounts."
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:289
+#, c-format
+msgid "%s is the only administrator. Make someone else an administrator first."
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:304
+#, c-format
+msgid ""
+"Log %s in automatically, without a password, when the computer starts?\n"
+"\n"
+"Anyone who switches the computer on can then use the account."
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:306
+msgid "Log In Automatically"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:330
+#, c-format
+msgid "%s is the only administrator and cannot be removed."
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:362
+#, c-format
+msgid "Cannot read %s"
+msgstr ""
+
+#: apps/fl-settings/pages/users.cpp:393
+msgid "users accounts user password administrator admin add remove delete groups picture avatar face autologin automatic login"
+msgstr ""
+
+#: apps/fl-settings/pages/users_dialogs.cpp:86
+msgid "New password:"
+msgstr ""
+
+#: apps/fl-settings/pages/users_dialogs.cpp:89
+msgid "Again:"
+msgstr ""
+
+#: apps/fl-settings/pages/users_dialogs.cpp:94
+msgid "Change"
+msgstr ""
+
+#: apps/fl-settings/pages/users_dialogs.cpp:163
+msgid "Lower case letters, digits, - and _. It cannot be changed later."
+msgstr ""
+
+#: apps/fl-settings/pages/users_dialogs.cpp:372
+msgid "@iNone yet"
+msgstr ""
+
+#: apps/fl-settings/pages/users_dialogs.cpp:399 common/libfld/menus.cpp:172
+#: common/libfld/menus.cpp:197
+msgid "Delete"
+msgstr "Löschen"
+
+#: apps/fl-settings/pages/users_dialogs.cpp:399
+#, c-format
+msgid "Delete all fingerprints of %s?"
+msgstr ""
+
+#: apps/fl-settings/pages/users_dialogs.cpp:401
+#, c-format
+msgid "The fingerprints were not deleted: %s"
+msgstr ""
+
+#: apps/fl-settings/pages/wallpaper.cpp:20
+#, fuzzy
+msgid "Center"
+msgstr "Zeiger"
+
+#: apps/fl-settings/pages/wallpaper.cpp:20
+#, fuzzy
+msgid "Fill the screen"
+msgstr "Eingebauter Bildschirm:"
+
+#: apps/fl-settings/pages/wallpaper.cpp:20
+msgid "Fit (whole picture)"
+msgstr ""
+
+#: apps/fl-settings/pages/wallpaper.cpp:20
+msgid "Stretch"
+msgstr ""
+
+#: apps/fl-settings/pages/wallpaper.cpp:21
+msgid "Tile"
+msgstr ""
+
+#: apps/fl-settings/pages/wallpaper.cpp:32
+#: apps/fl-settings/pages/wallpaper.cpp:98
+msgid "Wallpaper"
+msgstr "Hintergrundbild"
+
+#: apps/fl-settings/pages/wallpaper.cpp:47
+msgid "Fit:"
+msgstr "Einpassen:"
+
+#: apps/fl-settings/pages/wallpaper.cpp:51
+msgid "Pictures from fldesktop, /usr/share/backgrounds, ~/.local/share/backgrounds and Pictures/Wallpapers; the desktop changes right away."
+msgstr ""
+
+#: apps/fl-settings/pages/wallpaper.cpp:74
+#, fuzzy
+msgid "Choose Wallpaper"
+msgstr "Hintergrundbild"
+
+#: apps/fl-settings/pages/wallpaper.cpp:99
+msgid "wallpaper background desktop picture image fill fit stretch center tile"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:26
+msgid "Bottom left corner:"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:26
+msgid "Top left corner:"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:26
+msgid "Top right corner:"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:27
+msgid "Bottom right corner:"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:30
+#, fuzzy
+msgid "Applications"
+msgstr "Standardanwendungen"
+
+#: apps/fl-settings/pages/windows.cpp:47 apps/fl-settings/pages/windows.cpp:178
+msgid "Windows & Workspaces"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:53
+msgid "Focus"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:54
+msgid "Focus follows the mouse"
+msgstr "Fokus folgt der Maus"
+
+#: apps/fl-settings/pages/windows.cpp:55
+msgid "Alt+Tab shows a list of the windows"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:56
+msgid "Off: each Alt+Tab raises the next window directly"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:58
+#, fuzzy
+msgid "Workspaces"
+msgstr "Netzwerk"
+
+#: apps/fl-settings/pages/windows.cpp:59
+#, fuzzy
+msgid "Number of workspaces:"
+msgstr "Netzwerk"
+
+#: apps/fl-settings/pages/windows.cpp:66
+msgid "Each screen switches its own workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:67
+msgid "Off: all screens switch workspaces together"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:68
+msgid "Reopen the windows of the last session at login"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:69
+msgid "The programs start again and their windows go back to their workspace, place and size"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:71
+msgid "Snapping and Moving"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:72
+msgid "Tile the windows (the oldest on the left, the others beside it)"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:73
+msgid "Super+Shift+T tiles or stacks the windows of one workspace"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:74
+msgid "Snap windows dragged to an edge or a corner of the screen"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:75
+msgid "Snap assist: after snapping a window to a side, offer the others for the rest"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:76
+msgid "Move windows with:"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:78
+msgid "Super+drag|Alt+drag|Super or Alt+drag|Only the title bar"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:79
+msgid "Hold this key and drag with the left button to move a window, with the right button to resize it"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:82
+#, fuzzy
+msgid "Hot Corners"
+msgstr "Ecken:"
+
+#: apps/fl-settings/pages/windows.cpp:90
+msgid "Title Bars and Shadows"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:91
+#, fuzzy
+msgid "Title bar height:"
+msgstr "Titelleisten:"
+
+#: apps/fl-settings/pages/windows.cpp:98
+msgid "The active window's border has the accent color"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:99
+msgid "Shadows under windows"
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:100
+msgid "Title bar colors follow the theme (Appearance)."
+msgstr ""
+
+#: apps/fl-settings/pages/windows.cpp:179
+msgid "windows workspaces virtual desktops focus follows mouse snap snapping tiling assist drag move modifier super alt hot corners title bar height shadows border alt tab switcher session restore reopen"
+msgstr ""
+
+#: apps/fl-settings/settings_common.cpp:103
+msgid "Use the default values for the settings on this page"
+msgstr ""
+
+#: apps/fl-settings/settings_common.cpp:107
+msgid "Use the default values for the settings on this page?"
+msgstr ""
+
+#: apps/fl-settings/users_app.cpp:86
+msgid ""
+"Usage: fl-users [users|login]\n"
+"Adds, removes and changes user accounts and sets up the login screen.\n"
+msgstr ""
+
+#: apps/fl-snip/capture.cpp:246
+msgid "Click a pixel to copy its colour · Esc cancels"
+msgstr ""
+
+#: apps/fl-snip/capture.cpp:247
+msgid "Drag to measure · Enter copies · Esc closes"
+msgstr ""
+
+#: common/displays/displays_ui.cpp:28
+msgid "Normal"
+msgstr ""
+
+#: common/displays/displays_ui.cpp:96
+msgid "Enabled"
+msgstr "Aktiviert"
+
+#: common/displays/displays_ui.cpp:99
+msgid "Resolution:"
+msgstr "Auflösung:"
+
+#: common/displays/displays_ui.cpp:103
+msgid "Scale:"
+msgstr "Skalierung:"
+
+#: common/displays/displays_ui.cpp:108
+msgid "Rotation:"
+msgstr "Drehung:"
+
+#: common/displays/displays_ui.cpp:131
+msgid "The compositor does not support output management (wlr-output-management)."
+msgstr ""
+
+#: common/displays/displays_ui.cpp:165
+msgid " (off)"
+msgstr ""
+
+#: common/displays/displays_ui.cpp:216
+msgid "Keep Display Settings?"
+msgstr ""
+
+#: common/displays/displays_ui.cpp:220
+msgid "Keep"
+msgstr "Behalten"
+
+#: common/displays/displays_ui.cpp:225
+#, c-format
+msgid "Do you want to keep these display settings? They are reverted in %s s."
+msgstr ""
+
+#: common/displays/displays_ui.cpp:252
+msgid "At least one display must stay enabled."
+msgstr ""
+
+#: common/displays/displays_ui.cpp:256
+msgid "The display configuration could not be applied."
+msgstr ""
+
+#: common/displays/displays_ui.cpp:263
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: common/displays/displays_ui.cpp:266
+msgid "Reverted."
+msgstr "Zurückgesetzt."
+
+#: common/libfld/file_dialog.cpp:120
+msgid "Parent folder (Alt+Up)"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:128 common/libfld/file_dialog.cpp:415
+msgid "New Folder"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:130
+msgid "Hidden"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:131
+msgid "Show hidden files (Ctrl+H)"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:219 common/libfld/pickers.cpp:223
+msgid "Copy Path"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:303
+#, c-format
+msgid "The folder \"%s\" does not exist."
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:307
+#, c-format
+msgid "You do not have permission to open \"%s\"."
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:411
+#, c-format
+msgid "\"%s\" was not found."
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:415
+msgid "Name of the new folder:"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:419
+#, c-format
+msgid "Could not create the folder: %s"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:441
+#, c-format
+msgid ""
+"\"%s\" already exists.\n"
+"Do you want to replace it?"
+msgstr ""
+
+#: common/libfld/file_dialog.cpp:458
+#, c-format
+msgid ""
+"%d of the files already exist in this folder (%s).\n"
+"Do you want to replace them?"
+msgstr ""
+
+#: common/libfld/fileops_ui.cpp:127
+#, c-format
+msgid "%d item%s already exist%s in the destination."
+msgstr ""
+
+#: common/libfld/fileops_ui.cpp:127
+msgid "Keep Both"
+msgstr ""
+
+#: common/libfld/menus.cpp:160 common/libfld/menus.cpp:190
+msgid "Undo"
+msgstr ""
+
+#: common/libfld/menus.cpp:161 common/libfld/menus.cpp:191
+msgid "Redo"
+msgstr ""
+
+#: common/libfld/menus.cpp:163 common/libfld/menus.cpp:194
+msgid "Cut"
+msgstr ""
+
+#: common/libfld/menus.cpp:169 common/libfld/menus.cpp:195
+#: common/libfld/menus.cpp:201
+msgid "Copy"
+msgstr ""
+
+#: common/libfld/menus.cpp:171 common/libfld/menus.cpp:196
+msgid "Paste"
+msgstr ""
+
+#: common/libfld/menus.cpp:178 common/libfld/menus.cpp:199
+#: common/libfld/menus.cpp:206
+msgid "Select All"
+msgstr ""
+
+#: common/libfld/pickers.cpp:217
+#, fuzzy
+msgid "Set as Wallpaper"
+msgstr "Hintergrundbild"
+
+#: common/libfld/pickers.cpp:221
+msgid "Open in Image Viewer"
+msgstr ""
+
+#: common/libfld/pickers.cpp:222
+#, fuzzy
+msgid "Show in Files"
+msgstr "In Dateien öffnen"
+
+#: common/libfld/session.cpp:68
+#, c-format
+msgid ""
+"Could not %s the computer.\n"
+"\n"
+"%s"
+msgstr ""
+
+#: common/libfld/session.cpp:258
+msgid "Log Out"
+msgstr "Abmelden"
+
+#: common/libfld/session.cpp:258
+msgid "Log out of this session?"
+msgstr ""
+
+#: common/libfld/session.cpp:262
+msgid "Restart"
+msgstr "Neu starten"
+
+#: common/libfld/session.cpp:262
+msgid "Restart the computer?"
+msgstr ""
+
+#: common/libfld/session.cpp:266
+msgid "Shut Down"
+msgstr "Ausschalten"
+
+#: common/libfld/session.cpp:266
+msgid "Shut down the computer?"
+msgstr ""
+
+#: common/libfld/widgets.cpp:333
+msgid "Close"
+msgstr "Schließen"
+
+#: shell/desktop.cpp:461
+#, c-format
+msgid ""
+"Could not move to trash:\n"
+"%s"
+msgstr ""
+
+#: shell/desktop.cpp:471
+#, c-format
+msgid "\"%s\" already exists."
+msgstr ""
+
+#: shell/desktop.cpp:472
+#, c-format
+msgid "Rename failed: %s"
+msgstr ""
+
+#: shell/desktop.cpp:503
+msgid "Empty Trash"
+msgstr ""
+
+#: shell/desktop.cpp:503
+msgid "Permanently delete all items in the Trash?"
+msgstr ""
+
+#: shell/launcher.cpp:147
+msgid "Run in a terminal"
+msgstr ""
+
+#: shell/launcher.cpp:149
+msgid "Enter copies the result"
+msgstr ""
+
+#: shell/launcher.cpp:284
+#, c-format
+msgid "Could not copy the launcher to %s."
+msgstr ""
+
+#: shell/launcher.cpp:307 shell/panel.cpp:855
+msgid "Remove from Quick Launch"
+msgstr ""
+
+#: shell/launcher.cpp:313
+msgid "Add to Quick Launch"
+msgstr ""
+
+#: shell/launcher.cpp:318
+msgid "Add to Desktop"
+msgstr ""
+
+#: shell/launcher.cpp:320
+msgid "Remove from Recent"
+msgstr ""
+
+#: shell/launcher.cpp:325
+msgid "Show Desktop File"
+msgstr ""
+
+#: shell/launcher.cpp:523
+msgid "Open Settings"
+msgstr ""
+
+#: shell/launcher.cpp:634
+msgid "Search applications"
+msgstr ""
+
+#: shell/launcher.cpp:638
+msgid ""
+"Type to search applications and files, Enter to start, Esc to close.\n"
+"Also: 2*(3+4) calculates, 10 km in mi converts, >command runs in a terminal."
+msgstr ""
+
+#: shell/panel.cpp:717 shell/panel_privacy.cpp:126
+#, fuzzy
+msgid "Sound Settings…"
+msgstr "Einstellungen"
+
+#: shell/panel.cpp:718
+msgid "Volume Mixer…"
+msgstr ""
+
+#: shell/panel.cpp:778
+msgid "Mute"
+msgstr ""
+
+#: shell/panel.cpp:784
+msgid "On the icon: scroll to adjust, middle-click to mute"
+msgstr ""
+
+#: shell/panel.cpp:786
+msgid "Sound Settings"
+msgstr ""
+
+#: shell/panel.cpp:792
+msgid "Volume Mixer"
+msgstr ""
+
+#: shell/panel.cpp:845
+#, fuzzy
+msgid "Move Left"
+msgstr "Nach oben"
+
+#: shell/panel.cpp:850
+msgid "Move Right"
+msgstr ""
+
+#: shell/panel.cpp:871
+msgid "Copy Date"
+msgstr ""
+
+#: shell/panel.cpp:872
+msgid "Copy Time"
+msgstr ""
+
+#: shell/panel.cpp:873
+#, fuzzy
+msgid "Copy Date and Time"
+msgstr "Datum & Uhrzeit"
+
+#: shell/panel.cpp:874
+#, fuzzy
+msgid "Date && Time Settings…"
+msgstr "Datum & Uhrzeit"
+
+#: shell/panel.cpp:875
+msgid "Clock Format…"
+msgstr ""
+
+#: shell/panel.cpp:1082
+#, fuzzy
+msgid "Panel Settings…"
+msgstr "Einstellungen"
+
+#: shell/panel.cpp:1088 shell/panel.cpp:1289 shell/panel_sysmon.cpp:80
+msgid "Task Manager…"
+msgstr ""
+
+#: shell/panel.cpp:1089
+#, fuzzy
+msgid "Applications…"
+msgstr "Standardanwendungen"
+
+#: shell/panel.cpp:1097
+msgid "Show a System Monitor"
+msgstr ""
+
+#: shell/panel.cpp:1105 shell/panel.cpp:1290
+#, fuzzy
+msgid "Settings…"
+msgstr "Einstellungen"
+
+#: shell/panel.cpp:1282
+msgid "Apps"
+msgstr ""
+
+#: shell/panel.cpp:1288
+#, fuzzy
+msgid "Open Applications"
+msgstr "Standardanwendungen"
+
+#: shell/panel.cpp:1329
+msgid "Show On-screen Keyboard"
+msgstr ""
+
+#: shell/panel.cpp:1330
+#, fuzzy
+msgid "Keyboard Settings…"
+msgstr "Einstellungen durchsuchen"
+
+#: shell/panel.cpp:1381 shell/panel_power.cpp:247
+#, fuzzy
+msgid "Power Settings…"
+msgstr "Einstellungen"
+
+#: shell/panel_bluetooth.cpp:131
+msgid "No paired devices"
+msgstr ""
+
+#: shell/panel_bluetooth.cpp:136
+msgid "Bluetooth Settings"
+msgstr ""
+
+#: shell/panel_bluetooth.cpp:158
+#, fuzzy
+msgid "Bluetooth Devices…"
+msgstr "Bluetooth"
+
+#: shell/panel_bluetooth.cpp:159
+#, fuzzy
+msgid "Bluetooth Settings…"
+msgstr "Bluetooth"
+
+#: shell/panel_clipboard.cpp:142
+msgid "Clipboard"
+msgstr ""
+
+#: shell/panel_clipboard.cpp:148
+msgid "Remove everything except the pinned entries"
+msgstr ""
+
+#: shell/panel_clipboard.cpp:184
+msgid "Clipboard history"
+msgstr ""
+
+#: shell/panel_network.cpp:306 shell/panel_quick.cpp:60
+msgid "Wi-Fi"
+msgstr ""
+
+#: shell/panel_network.cpp:312
+msgid "Wi-Fi is turned off by a hardware switch"
+msgstr ""
+
+#: shell/panel_network.cpp:325
+msgid "Networking is off"
+msgstr ""
+
+#: shell/panel_network.cpp:328
+msgid "Turn On"
+msgstr ""
+
+#: shell/panel_network.cpp:365
+msgid "Available networks"
+msgstr ""
+
+#: shell/panel_network.cpp:401
+msgid "Hidden Network…"
+msgstr ""
+
+#: shell/panel_network.cpp:404
+msgid "Join a network that does not show its name (in Network Settings)"
+msgstr ""
+
+#: shell/panel_network.cpp:410
+msgid "Network Settings"
+msgstr ""
+
+#: shell/panel_network.cpp:525
+msgid "Network Settings…"
+msgstr ""
+
+#: shell/panel_nightlight.cpp:64
+msgid "Night light is on. Click to turn it off."
+msgstr ""
+
+#: shell/panel_nightlight.cpp:68
+#, fuzzy
+msgid "Night Light Settings…"
+msgstr "Nachtlicht"
+
+#: shell/panel_notify.cpp:291
+msgid "Clear all"
+msgstr ""
+
+#: shell/panel_notify.cpp:305
+msgid "No notifications"
+msgstr ""
+
+#: shell/panel_notify.cpp:336
+msgid "Do Not Disturb for 1 Hour"
+msgstr ""
+
+#: shell/panel_notify.cpp:337
+msgid "Do Not Disturb Until Tomorrow"
+msgstr ""
+
+#: shell/panel_notify.cpp:349
+msgid "Clear All"
+msgstr ""
+
+#: shell/panel_notify.cpp:354
+#, fuzzy
+msgid "Notification Settings…"
+msgstr "Benachrichtigungen"
+
+#: shell/panel_pager.cpp:184
+#, fuzzy
+msgid "Workspace Settings…"
+msgstr "Netzwerk"
+
+#: shell/panel_power.cpp:219
+msgid "Power Settings"
+msgstr ""
+
+#: shell/panel_printers.cpp:150
+msgid "Printing"
+msgstr ""
+
+#: shell/panel_printers.cpp:178
+msgid "Nothing is printing."
+msgstr ""
+
+#: shell/panel_printers.cpp:182
+msgid "Printer Settings"
+msgstr ""
+
+#: shell/panel_printers.cpp:197
+#, fuzzy
+msgid "Printers…"
+msgstr "Drucker"
+
+#: shell/panel_printers.cpp:198
+msgid "Printer Settings…"
+msgstr ""
+
+#: shell/panel_privacy.cpp:125
+msgid "Privacy Settings…"
+msgstr ""
+
+#: shell/panel_quick.cpp:55
+#, fuzzy
+msgid "Quick Settings"
+msgstr "Einstellungen"
+
+#: shell/panel_quick.cpp:75
+msgid "Do Not Disturb"
+msgstr ""
+
+#: shell/panel_quick.cpp:102
+msgid "Volume"
+msgstr ""
+
+#: shell/panel_quick.cpp:111
+#, fuzzy
+msgid "All Settings…"
+msgstr "Einstellungen"
+
+#: shell/panel_quick.cpp:126
+#, fuzzy
+msgid "Quick settings"
+msgstr "Einstellungen durchsuchen"
+
+#: shell/panel_sysmon.cpp:81
+msgid "Hide the System Monitor"
+msgstr ""
+
+#: shell/panel_weather.cpp:96
+msgid "Weather for which place?"
+msgstr ""
+
+#: shell/panel_weather.cpp:103
+#, c-format
+msgid "No place called \"%s\" was found (or there is no network)."
+msgstr ""
+
+#: shell/panel_weather.cpp:184
+msgid "Weather data by Open-Meteo"
+msgstr ""
+
+#: shell/panel_weather.cpp:188 shell/panel_weather.cpp:216
+msgid "Change Place…"
+msgstr ""
+
+#: shell/panel_weather.cpp:201
+msgid "Show the Weather…"
+msgstr ""
+
+#: shell/panel_weather.cpp:215
+msgid "Update Now"
+msgstr ""
+
+#: shell/panel_weather.cpp:217
+msgid "Hide the Weather"
+msgstr ""
+
+#~ msgid "Windows"
+#~ msgstr "Fenster"

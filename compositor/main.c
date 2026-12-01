@@ -39,6 +39,7 @@ bool wlr_renderer_is_vk(struct wlr_renderer *wlr_renderer);
 #endif
 #include <wlr/util/log.h>
 
+#include "anim.h"
 #include "server.h"
 
 void flwm_spawn(struct flwm_server *server, const char *cmd) {
@@ -312,6 +313,7 @@ int main(int argc, char *argv[]) {
 	server.layer_background = wlr_scene_tree_create(&server.scene->tree);
 	server.layer_bottom = wlr_scene_tree_create(&server.scene->tree);
 	server.layer_views = wlr_scene_tree_create(&server.scene->tree);
+	server.layer_above = wlr_scene_tree_create(&server.scene->tree);
 	server.layer_top = wlr_scene_tree_create(&server.scene->tree);
 	server.layer_xunmanaged = wlr_scene_tree_create(&server.scene->tree);
 	server.layer_overlay = wlr_scene_tree_create(&server.scene->tree);
@@ -330,14 +332,16 @@ int main(int argc, char *argv[]) {
 	protocols_init(&server);
 	xwayland_init(&server); /* sets DISPLAY for the programs we start */
 
+	/* On these early failures fl-wm just exits: destroying the backend now
+	 * would trip wlroots' assertion that no listeners remain on it. */
 	const char *socket = wl_display_add_socket_auto(server.wl_display);
 	if (!socket) {
-		wlr_backend_destroy(server.backend);
+		wlr_log(WLR_ERROR, "cannot create the Wayland socket in XDG_RUNTIME_DIR (%s)",
+			getenv("XDG_RUNTIME_DIR") ? getenv("XDG_RUNTIME_DIR") : "unset");
 		return 1;
 	}
 	if (!wlr_backend_start(server.backend)) {
-		wlr_backend_destroy(server.backend);
-		wl_display_destroy(server.wl_display);
+		wlr_log(WLR_ERROR, "cannot start the backend");
 		return 1;
 	}
 	setenv("WAYLAND_DISPLAY", socket, true);
@@ -358,17 +362,28 @@ int main(int argc, char *argv[]) {
 		  "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP "
 		  "XDG_SESSION_TYPE FLWM_PID FLWM_RENDERER 2>/dev/null");
 
+	for (int i = 0; i < FLWM_MAX_WORKSPACES; i++) server.tiled[i] = server.config.tiling;
+	/* the last session's windows, for the programs fl-autostart reopens */
+	if (server.config.restore_session && !startup_cmd) {
+		char sp[1024];
+		session_path(sp, sizeof sp);
+		server.nlast_session = session_read(sp, server.last_session, FLWM_MAX_SESSION);
+		server.session_until = time(NULL) + 180;
+	}
 	if (startup_cmd) flwm_spawn(&server, startup_cmd);
 	else if (autostart)
 		for (int i = 0; i < server.config.nautostart; i++) flwm_spawn(&server, server.config.autostart[i]);
 
 	wl_display_run(server.wl_display);
+	/* logging out: remember the windows (or forget them) */
+	if (!startup_cmd) view_save_session(&server);
 
 	wl_event_source_remove(sig_int);
 	wl_event_source_remove(sig_term);
 	wl_event_source_remove(sig_hup);
 	wl_event_source_remove(sig_usr1);
 	wl_event_source_remove(sig_usr2);
+	anim_finish(&server);
 	lock_finish(&server);
 	xwayland_finish(&server);
 	workspace_finish(&server);

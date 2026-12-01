@@ -1,4 +1,5 @@
 // Bluetooth: the BlueZ view of fl-bluetooth
+#include "fld/i18n.h"
 #include <algorithm>
 
 #include "bt_ui.h"
@@ -13,7 +14,7 @@ class BluetoothPage : public Fl_Group {
 public:
   BluetoothPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, "Bluetooth", cy);
+    Fl_Group *g = page_group(X, Y, W, H, N_("Bluetooth"), cy);
     resizable(g);
     bt::BluetoothView *v = new bt::BluetoothView(X + 24, cy, std::min(W - 48, 720), H - (cy - Y) - 12);
     g->resizable(v);
@@ -28,8 +29,8 @@ Fl_Group *create(int x, int y, int w, int h) { return new BluetoothPage(x, y, w,
 } // namespace
 
 PageInfo page_bluetooth() {
-  return {"bluetooth", "Bluetooth", "bluetooth-active", "Hardware",
-          "bluetooth pair headset headphones mouse keyboard speaker wireless", create};
+  return {"bluetooth", _("Bluetooth"), "bluetooth-active", "Hardware",
+          _("bluetooth pair headset headphones mouse keyboard speaker wireless"), create};
 }
 
 } // namespace fld

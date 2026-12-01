@@ -147,6 +147,7 @@ static bool signal_resident_launcher(void) {
 }
 
 bool input_run_action(struct flwm_server *server, enum flwm_action_type action, const char *arg) {
+	workspace_sync(server); /* the output the user is on decides the workspace */
 	struct flwm_view *v = focused_normal(server);
 	switch (action) {
 	case FLWM_ACTION_EXEC:
@@ -253,7 +254,15 @@ bool input_run_action(struct flwm_server *server, enum flwm_action_type action, 
 	}
 	case FLWM_ACTION_STICKY:
 		if (v) view_set_sticky(v, !v->sticky);
+		view_tile_arrange(server);
 		return true;
+	case FLWM_ACTION_TOGGLE_TILING: {
+		bool *t = &server->tiled[server->cur_workspace];
+		*t = !*t;
+		wlr_log(WLR_INFO, "workspace %d: %s", server->cur_workspace + 1, *t ? "tiled" : "stacked");
+		view_tile_arrange(server);
+		return true;
+	}
 	case FLWM_ACTION_ZOOM_IN:
 		zoom_step(server, 1);
 		return true;
@@ -575,9 +584,23 @@ static void server_new_keyboard(struct flwm_server *server, struct wlr_input_dev
 /* ---- pointer devices ----------------------------------------------------- */
 
 static void pointer_apply_config(struct flwm_server *server, struct wlr_input_device *device) {
+	if (device->type == WLR_INPUT_DEVICE_TABLET) {
+		/* the whole tablet maps to one output, or to all of them */
+		struct wlr_output *to = NULL;
+		struct flwm_output *o;
+		if (server->config.tablet_output)
+			wl_list_for_each(o, &server->outputs, link)
+				if (!strcmp(o->wlr_output->name, server->config.tablet_output)) to = o->wlr_output;
+		wlr_cursor_map_input_to_output(server->cursor, device, to);
+	}
 	if (!wlr_input_device_is_libinput(device)) return;
 	struct libinput_device *li = wlr_libinput_get_device_handle(device);
 	struct flwm_config *c = &server->config;
+	if (device->type == WLR_INPUT_DEVICE_TABLET) {
+		if (libinput_device_config_left_handed_is_available(li))
+			libinput_device_config_left_handed_set(li, c->tablet_left_handed);
+		return;
+	}
 	if (libinput_device_config_tap_get_finger_count(li) > 0)
 		libinput_device_config_tap_set_enabled(li, c->tap_to_click
 			? LIBINPUT_CONFIG_TAP_ENABLED : LIBINPUT_CONFIG_TAP_DISABLED);
@@ -794,6 +817,7 @@ static void update_snap_preview(struct flwm_server *server) {
 
 void input_reset_cursor_mode(struct flwm_server *server) {
 	if (server->snap_preview) wlr_scene_node_set_enabled(&server->snap_preview->node, false);
+	if (server->cursor_mode == FLWM_CURSOR_MOVE && server->grabbed_view) workspace_view_moved(server->grabbed_view);
 	if (server->cursor_mode == FLWM_CURSOR_RESIZE && server->grabbed_view &&
 			server->grabbed_view->type == FLWM_VIEW_XDG)
 		wlr_xdg_toplevel_set_resizing(server->grabbed_view->xdg_toplevel, false);

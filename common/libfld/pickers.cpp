@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fld/pickers.h"
 #include "fld/menus.h"
 #include "fld/accents.h"
@@ -213,13 +214,13 @@ public:
           WallpaperGallery *g = gal;
           std::string p = path;
           Menu m;
-          m.item("Set as Wallpaper", [g, p] {
+          m.item(_("Set as Wallpaper"), [g, p] {
             g->value(p);
             g->do_callback();
           });
-          m.item("Open in Image Viewer", [p] { spawn({"fl-view", p}); });
-          m.item("Show in Files", [p] { spawn({"fl-files", dirname(p)}); });
-          m.item("Copy Path", [p] { Fl::copy(p.c_str(), (int)p.size(), 1); });
+          m.item(_("Open in Image Viewer"), [p] { spawn({"fl-view", p}); });
+          m.item(_("Show in Files"), [p] { spawn({"fl-files", dirname(p)}); });
+          m.item(_("Copy Path"), [p] { Fl::copy(p.c_str(), (int)p.size(), 1); });
           m.popup();
         }
         return 1;
@@ -247,6 +248,9 @@ WallpaperGallery::~WallpaperGallery() = default;
 
 std::vector<std::string> WallpaperGallery::default_dirs() {
   std::vector<std::string> d{data_home() + "/backgrounds", fld_data_dir() + "/backgrounds"};
+  // the distribution's wallpapers and the user's own folder of them
+  for (std::string extra : {std::string("/usr/share/backgrounds"), user_dir("PICTURES") + "/Wallpapers"})
+    if (is_dir(extra)) d.push_back(extra);
   return d;
 }
 

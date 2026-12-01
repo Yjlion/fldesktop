@@ -3,11 +3,13 @@
 set(FLD_SETTINGS_PAGE_IDS)
 set(FLD_SETTINGS_PAGE_SRCS)
 set(FLD_SETTINGS_PAGE_LIBS)
+set(FLD_SETTINGS_SKIPPED) # "id:target" of pages left out
 function(fld_settings_page id file)
   cmake_parse_arguments(P "" "" "REQUIRES" ${ARGN})
   foreach(t ${P_REQUIRES})
     if(NOT TARGET ${t})
       message(STATUS "fl-settings: page '${id}' skipped (needs ${t})")
+      set(FLD_SETTINGS_SKIPPED ${FLD_SETTINGS_SKIPPED} "${id}:${t}" PARENT_SCOPE)
       return()
     endif()
   endforeach()
@@ -17,17 +19,21 @@ function(fld_settings_page id file)
 endfunction()
 
 fld_settings_page(appearance pages/appearance.cpp)
+fld_settings_page(wallpaper  pages/wallpaper.cpp)
 fld_settings_page(lock       pages/lock.cpp)
 fld_settings_page(privacy    pages/privacy.cpp REQUIRES fl-applets-util)
 fld_settings_page(panel      pages/panel.cpp)
 fld_settings_page(notifications pages/notifications.cpp REQUIRES fld-glib)
 fld_settings_page(language   pages/language.cpp)
 fld_settings_page(accessibility pages/accessibility.cpp)
+fld_settings_page(windows    pages/windows.cpp)
 fld_settings_page(defaultapps pages/default_apps.cpp)
 fld_settings_page(keyboard   pages/keyboard.cpp)
 fld_settings_page(shortcuts  pages/shortcuts.cpp)
 fld_settings_page(mouse      pages/mouse.cpp)
-fld_settings_page(displays   pages/displays.cpp)
+fld_settings_page(tablet     pages/tablet.cpp)
+fld_settings_page(displays   pages/displays.cpp REQUIRES fld-displays)
+fld_settings_page(nightlight pages/nightlight.cpp)
 fld_settings_page(sound      pages/sound.cpp REQUIRES fld-audio-ui)
 fld_settings_page(network    pages/network.cpp REQUIRES fld-nm-ui)
 fld_settings_page(proxy      pages/proxy.cpp)
@@ -39,13 +45,20 @@ fld_settings_page(power      pages/power.cpp REQUIRES fld-power)
 fld_settings_page(drives     pages/drives.cpp)
 fld_settings_page(datetime   pages/datetime.cpp)
 fld_settings_page(updates    pages/updates.cpp)
+fld_settings_page(startup    pages/startup.cpp)
 fld_settings_page(users      pages/users.cpp)
 fld_settings_page(login      pages/login.cpp)
+fld_settings_page(advanced   pages/advanced.cpp)
 fld_settings_page(about      pages/about.cpp)
 
 # generate the registry (explicit list: no static constructors to lose)
 set(_decl "")
 set(_list "")
+set(_skipped "")
+foreach(s ${FLD_SETTINGS_SKIPPED})
+  string(REPLACE ":" "\", \"" s "${s}")
+  string(APPEND _skipped "      {\"${s}\"},\n")
+endforeach()
 foreach(id ${FLD_SETTINGS_PAGE_IDS})
   string(APPEND _decl "PageInfo page_${id}();\n")
   string(APPEND _list "      page_${id}(),\n")
@@ -60,20 +73,23 @@ const std::vector<PageInfo> &all_pages() {
 ${_list}  };
   return pages;
 }
+const std::vector<std::pair<std::string, std::string>> &skipped_pages() {
+  static const std::vector<std::pair<std::string, std::string>> pages = {
+${_skipped}  };
+  return pages;
+}
 } // namespace fld
 ")
 configure_file(${CMAKE_CURRENT_BINARY_DIR}/pages_registry.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/pages_registry.cpp COPYONLY)
 
-set(DISPLAYS_PROTO)
-fld_wayland_protocol(DISPLAYS_PROTO ${CMAKE_SOURCE_DIR}/protocols/wlr-output-management-unstable-v1.xml client)
 
-add_library(fl-settings-xkb STATIC xkb_rules.cpp locale_env.cpp proxy_env.cpp greeter_config.cpp users_model.cpp datetime_sys.cpp
-            settings_search.cpp sharing_util.cpp gnupg_conf.cpp)
+add_library(fl-settings-xkb STATIC xkb_rules.cpp locale_env.cpp proxy_env.cpp greeter_config.cpp users_model.cpp autostart_model.cpp settings_cli.cpp datetime_sys.cpp
+            settings_search.cpp sharing_util.cpp gnupg_conf.cpp helper_args.cpp)
 target_include_directories(fl-settings-xkb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(fl-settings-xkb PUBLIC fld)
 
-add_executable(fl-settings main.cpp settings_common.cpp ${FLD_SETTINGS_PAGE_SRCS}
-               ${CMAKE_CURRENT_BINARY_DIR}/pages_registry.cpp ${DISPLAYS_PROTO})
+add_executable(fl-settings main.cpp settings_common.cpp pages/users_dialogs.cpp ${FLD_SETTINGS_PAGE_SRCS}
+               ${CMAKE_CURRENT_BINARY_DIR}/pages_registry.cpp)
 target_include_directories(fl-settings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${FLD_PROTO_OUT})
 target_link_libraries(fl-settings PRIVATE fld fl-settings-xkb PkgConfig::WAYLAND_CLIENT ${FLD_SETTINGS_PAGE_LIBS})
 target_compile_definitions(fl-settings PRIVATE FLD_LIBEXECDIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/fldesktop")
@@ -91,12 +107,22 @@ if(TARGET fld-backlight)
 endif()
 install(TARGETS fl-settings RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-# the root part of the Login Screen page, run through pkexec
-add_executable(fl-settings-helper helper.cpp helper_util.cpp)
+# everything Settings does as root (Login Screen, Date & Time, Sharing, Users),
+# run through pkexec; helper_args.cpp is the list of commands it accepts
+add_executable(fl-settings-helper helper.cpp helper_users.cpp helper_util.cpp)
 target_link_libraries(fl-settings-helper PRIVATE fl-settings-xkb fld)
-# the root part of the Users page (useradd, usermod, ...), run through pkexec
-add_executable(fl-users-helper users_helper.cpp helper_util.cpp)
-target_link_libraries(fl-users-helper PRIVATE fl-settings-xkb fld)
-install(TARGETS fl-settings-helper fl-users-helper RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/fldesktop)
+install(TARGETS fl-settings-helper RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/fldesktop)
+
+# fl-users: the Users and Login Screen pages as a program of their own
+if(FLD_BUILD_USERS)
+  add_executable(fl-users users_app.cpp settings_common.cpp pages/users.cpp pages/users_dialogs.cpp pages/login.cpp)
+  target_link_libraries(fl-users PRIVATE fld fl-settings-xkb)
+  target_compile_definitions(fl-users PRIVATE FLD_LIBEXECDIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/fldesktop")
+  if(TARGET fld-fprint)
+    target_link_libraries(fl-users PRIVATE fld-fprint)
+    target_compile_definitions(fl-users PRIVATE FLD_HAVE_FPRINT=1)
+  endif()
+  install(TARGETS fl-users RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
 configure_file(org.fldesktop.settings.policy.in ${CMAKE_CURRENT_BINARY_DIR}/org.fldesktop.settings.policy @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.fldesktop.settings.policy DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)

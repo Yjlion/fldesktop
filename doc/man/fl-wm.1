@@ -39,6 +39,34 @@ screen (arrows and Enter or a click choose, Escape or Super leaves it;
 Super+drag or Alt+drag moves a window from anywhere in it, Super or Alt with
 the right button resizes it (\fBdrag_modifier=\fR super, alt, super+alt or
 none; Alt+Shift and other combinations still reach the application).
+.SH WINDOW RULES
+Sections named
+.B [rule:\fIname\fB]
+in wm.ini set where and how windows open. A rule matches by
+.B app_id
+and/or
+.B title
+(globs, case-insensitive) and can set
+.BR workspace " (1-based), " output ", " size " (WxH), " position " (center or X,Y), "
+.BR maximized ", " fullscreen ", " sticky ", " always_on_top " and " opacity " (0.1 to 1)."
+Rules apply in file order when a window first maps; a later rule overrides an earlier one.
+See wm.ini.example.
+.SH TILING
+\fBSuper+Shift+T\fR (the action \fBtoggle\-tiling\fR) tiles the windows of the current
+workspace: the oldest window takes the left part of each output (\fBtile_ratio\fR, 0.55), the
+others share the right part one above the other, with \fBtile_gap\fR pixels between them.
+New windows join, closed ones leave room for the others; dialogs, windows of a fixed size,
+fullscreen, minimized and sticky windows float. The same key stacks them again.
+\fBtiling=true\fR in [behaviour] tiles every workspace from the start.
+.SH SESSIONS
+With \fBrestore_session=true\fR in [behaviour] (Settings > Windows & Workspaces), fl-wm writes
+the open windows to \fI$XDG_STATE_HOME/fldesktop/session.ini\fR when the session ends;
+\fBfl-autostart\fR(1) starts their programs at the next login and fl-wm puts each window back on
+its workspace, output, place and size (in the first three minutes of the session).
+.SH PEN TABLETS
+\fB[tablet]\fR in wm.ini (Settings > Tablet & Pen): \fBoutput\fR maps the whole tablet to one
+output (by its connector name, such as HDMI-A-1; all outputs when not set) and
+\fBleft_handed=true\fR turns it around.
 .SH TABLET MODE
 When a convertible is folded into a tablet (libinput's tablet mode switch),
 the on-screen keyboard (\fBfl-osk\fR(1)) comes up when a text field gets the
@@ -54,7 +82,10 @@ lock. The touchpad swipes (\fB[gestures]\fR swipe_up, swipe_down) can be set to
 \fBoverview\fR as well.
 .SH WORKSPACES
 There are four workspaces by default (\fBworkspaces=\fR1 to 9 in the \fB[behaviour]\fR section of
-\fIwm.ini\fR); all outputs switch together. Super+1 to Super+9 go to a workspace and
+\fIwm.ini\fR); all outputs switch together, or with \fBworkspaces_per_output=true\fR each output
+has its own current workspace: switching changes the output of the focused window (or the one
+switched last, or the one under the pointer), and a window dragged to another output joins that
+output's workspace. Super+1 to Super+9 go to a workspace and
 Super+Ctrl+Left/Right to the previous or next one; Super+Shift+1 to Super+Shift+9 send the focused
 window to a workspace, Super+Ctrl+Shift+Left/Right take it along to the previous or next one. The
 \fBsticky\fR action (unbound by default) shows a window on every workspace. New windows open on the
@@ -126,6 +157,10 @@ modifier (Shift, Ctrl, Alt, Super) pressed and released on its own apply to the 
 shortcuts can be typed one key at a time; pressed twice it stays on until pressed once more.
 \fBbounce_keys=\fR\fIMS\fR ignores a key pressed again within \fIMS\fR milliseconds of its
 release.
+.PP
+Windows that open rise a little and fade in, and the windows a workspace switch shows fade in
+(160 ms). \fBanimations=false\fR in \fB[appearance]\fR (Settings > Accessibility > Reduce
+motion) turns that off.
 .SH X11 PROGRAMS
 X11 programs (Steam, games, Wine, older Electron and Java programs) run through
 \fBXwayland\fR, which fl-wm starts when the first one connects; \fBDISPLAY\fR is

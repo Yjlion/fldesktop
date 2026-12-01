@@ -1,4 +1,5 @@
 // Mouse & Touchpad
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Choice.H>
@@ -17,7 +18,7 @@ class MousePage : public Fl_Group {
 public:
   ConfigFile wm{wm_ini_path()};
   Fl_Value_Slider *speed;
-  Fl_Check_Button *left, *natural, *tap, *dwt, *middle, *ffm, *gestures, *gnatural;
+  Fl_Check_Button *left, *natural, *tap, *dwt, *middle, *gestures, *gnatural;
   Fl_Choice *scroll, *fingers, *gup, *gdown;
 
   Fl_Check_Button *check(Form &f, const char *label, bool v) {
@@ -31,9 +32,9 @@ public:
 
   // actions a vertical swipe can run (value written to wm.ini, label)
   static constexpr const char *kActions[][2] = {
-      {"launcher", "Open the launcher"}, {"show-desktop", "Show the desktop"},
-      {"workspace-prev", "Previous workspace"}, {"workspace-next", "Next workspace"},
-      {"none", "Nothing"}};
+      {"launcher", N_("Open the launcher")}, {"show-desktop", N_("Show the desktop")},
+      {"workspace-prev", N_("Previous workspace")}, {"workspace-next", N_("Next workspace")},
+      {"none", N_("Nothing")}};
 
   Fl_Choice *action_choice(Form &f, const char *label, const std::string &cur) {
     int wx, wy, ww;
@@ -41,7 +42,7 @@ public:
     Fl_Choice *c = new Fl_Choice(wx, wy, 220, 28);
     int sel = 0;
     for (size_t i = 0; i < sizeof kActions / sizeof kActions[0]; i++) {
-      c->add(kActions[i][1]);
+      c->add(_(kActions[i][1]));
       if (cur == kActions[i][0]) sel = (int)i;
     }
     c->value(sel);
@@ -51,13 +52,13 @@ public:
 
   MousePage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, "Mouse & Touchpad", cy);
+    Fl_Group *g = page_group(X, Y, W, H, N_("Mouse & Touchpad"), cy);
     resizable(g);
     Form f(g, X + 24, cy, std::min(W - 48, 640));
     int wx, wy, ww;
     const std::string P = "pointer";
-    f.heading("Pointer");
-    f.row("Speed:", 26, wx, wy, ww);
+    f.heading(_("Pointer"));
+    f.row(_("Speed:"), 26, wx, wy, ww);
     speed = new Fl_Value_Slider(wx, wy, ww, 26);
     speed->type(FL_HOR_NICE_SLIDER);
     speed->bounds(-1, 1);
@@ -65,36 +66,40 @@ public:
     speed->value(wm.ini.get_double(P, "accel", 0));
     speed->when(FL_WHEN_RELEASE);
     speed->callback([](Fl_Widget *, void *d) { ((MousePage *)d)->save(); }, this);
-    left = check(f, "Left-handed (swap buttons)", wm.ini.get_bool(P, "left_handed", false));
-    middle = check(f, "Middle click by pressing left and right together", wm.ini.get_bool(P, "middle_emulation", false));
-    f.heading("Scrolling");
-    natural = check(f, "Natural scrolling (content follows the fingers)", wm.ini.get_bool(P, "natural_scroll", false));
-    f.row("Touchpad scrolling:", 28, wx, wy, ww);
+    left = check(f, _("Left-handed (swap buttons)"), wm.ini.get_bool(P, "left_handed", false));
+    middle = check(f, _("Middle click by pressing left and right together"), wm.ini.get_bool(P, "middle_emulation", false));
+    f.heading(_("Scrolling"));
+    natural = check(f, _("Natural scrolling (content follows the fingers)"), wm.ini.get_bool(P, "natural_scroll", false));
+    f.row(_("Touchpad scrolling:"), 28, wx, wy, ww);
     scroll = new Fl_Choice(wx, wy, 220, 28);
-    scroll->add("Device default");
-    scroll->add("Two fingers");
-    scroll->add("Edge");
-    scroll->add("Off");
+    scroll->add(_("Device default"));
+    scroll->add(_("Two fingers"));
+    scroll->add(_("Edge"));
+    scroll->add(_("Off"));
     std::string sm = wm.ini.get(P, "scroll_method", "");
     scroll->value(sm == "two-finger" ? 1 : sm == "edge" ? 2 : sm == "none" ? 3 : 0);
     scroll->callback([](Fl_Widget *, void *d) { ((MousePage *)d)->save(); }, this);
-    f.heading("Touchpad");
-    tap = check(f, "Tap to click", wm.ini.get_bool(P, "tap_to_click", true));
-    dwt = check(f, "Disable while typing", wm.ini.get_bool(P, "disable_while_typing", true));
-    f.heading("Touchpad Gestures");
+    f.heading(_("Touchpad"));
+    tap = check(f, _("Tap to click"), wm.ini.get_bool(P, "tap_to_click", true));
+    dwt = check(f, _("Disable while typing"), wm.ini.get_bool(P, "disable_while_typing", true));
+    f.heading(_("Touchpad Gestures"));
     const std::string G = "gestures";
-    gestures = check(f, "Swipe gestures (workspaces and the actions below)", wm.ini.get_bool(G, "enabled", true));
-    f.row("Fingers:", 28, wx, wy, ww);
+    gestures = check(f, _("Swipe gestures (workspaces and the actions below)"), wm.ini.get_bool(G, "enabled", true));
+    f.row(_("Fingers:"), 28, wx, wy, ww);
     fingers = new Fl_Choice(wx, wy, 220, 28);
-    fingers->add("Three fingers|Four fingers");
+    fingers->add(_("Three fingers|Four fingers"));
     fingers->value(wm.ini.get_int(G, "fingers", 3) == 4 ? 1 : 0);
     fingers->callback([](Fl_Widget *, void *d) { ((MousePage *)d)->save(); }, this);
-    gnatural = check(f, "Workspaces follow the fingers", wm.ini.get_bool(G, "natural", true));
-    gup = action_choice(f, "Swipe up:", wm.ini.get(G, "swipe_up", "launcher"));
-    gdown = action_choice(f, "Swipe down:", wm.ini.get(G, "swipe_down", "show-desktop"));
-    f.note("Other gestures, such as pinching to zoom, go to the program under the pointer.", 2);
-    f.heading("Windows");
-    ffm = check(f, "Focus follows the mouse", wm.ini.get_bool("behaviour", "focus_follows_mouse", false));
+    gnatural = check(f, _("Workspaces follow the fingers"), wm.ini.get_bool(G, "natural", true));
+    gup = action_choice(f, _("Swipe up:"), wm.ini.get(G, "swipe_up", "launcher"));
+    gdown = action_choice(f, _("Swipe down:"), wm.ini.get(G, "swipe_down", "show-desktop"));
+    f.note(_("Other gestures, such as pinching to zoom, go to the program under the pointer."), 2);
+    f.note(_("Focus follows the mouse: Windows & Workspaces."));
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{wm_ini_path(), {{"pointer", "accel"}, {"pointer", "left_handed"}, {"pointer", "middle_emulation"},
+                                         {"pointer", "natural_scroll"}, {"pointer", "scroll_method"}, {"pointer", "tap_to_click"},
+                                         {"pointer", "disable_while_typing"}, {"gestures", "enabled"}, {"gestures", "fingers"},
+                                         {"gestures", "natural"}, {"gestures", "swipe_up"}, {"gestures", "swipe_down"}}}});
     g->end();
     end();
   }
@@ -113,7 +118,6 @@ public:
     else wm.ini.set(P, "scroll_method", sm[scroll->value()]);
     wm.ini.set_bool(P, "tap_to_click", tap->value());
     wm.ini.set_bool(P, "disable_while_typing", dwt->value());
-    wm.ini.set_bool("behaviour", "focus_follows_mouse", ffm->value());
     const std::string G = "gestures";
     wm.ini.set_bool(G, "enabled", gestures->value());
     wm.ini.set(G, "fingers", fingers->value() == 1 ? "4" : "3");
@@ -129,8 +133,8 @@ Fl_Group *create(int x, int y, int w, int h) { return new MousePage(x, y, w, h);
 } // namespace
 
 PageInfo page_mouse() {
-  return {"mouse", "Mouse & Touchpad", "input-mouse", "Hardware",
-          "mouse touchpad pointer speed acceleration tap click scroll natural left handed focus gestures swipe fingers", create};
+  return {"mouse", _("Mouse & Touchpad"), "input-mouse", "Hardware",
+          _("mouse touchpad pointer speed acceleration tap click scroll natural left handed gestures swipe fingers"), create};
 }
 
 } // namespace fld

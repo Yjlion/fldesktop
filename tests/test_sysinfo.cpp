@@ -180,7 +180,7 @@ static void test_pages() {
   CHECK(rep.find("Overview\n========\n") != std::string::npos);
   CHECK(rep.find("  Operating system  Test OS 1.0\n") != std::string::npos);
   CHECK_EQ(sysinfo::page("nothing", g_root).groups.size(), (size_t)0);
-  CHECK_EQ(sysinfo::page_ids().size(), (size_t)8);
+  CHECK_EQ(sysinfo::page_ids().size(), (size_t)9);
   std::string cmd = "rm -rf '" + g_root + "'";
   if (system(cmd.c_str()) != 0) fprintf(stderr, "could not remove %s\n", g_root.c_str());
 }
@@ -237,9 +237,209 @@ static void test_graphics_tools() {
   CHECK_EQ(sysinfo::describe_renderer("pixman"), std::string("Software (processor)"));
 }
 
+static const char *kDmidecode =
+    "# dmidecode 3.6\n"
+    "Getting SMBIOS data from sysfs.\n"
+    "SMBIOS 3.3.0 present.\n"
+    "\n"
+    "Handle 0x0000, DMI type 0, 26 bytes\n"
+    "BIOS Information\n"
+    "\tVendor: American Megatrends Inc.\n"
+    "\tVersion: 1.20\n"
+    "\tRelease Date: 07/16/2021\n"
+    "\tROM Size: 16 MB\n"
+    "\tCharacteristics:\n"
+    "\t\tPCI is supported\n"
+    "\t\tBIOS is upgradeable\n"
+    "\tBIOS Revision: 5.17\n"
+    "\n"
+    "Handle 0x0001, DMI type 1, 27 bytes\n"
+    "System Information\n"
+    "\tManufacturer: Micro-Star International Co., Ltd.\n"
+    "\tProduct Name: MS-7C56\n"
+    "\tVersion: To Be Filled By O.E.M.\n"
+    "\tSerial Number: SN-12345\n"
+    "\tUUID: 03000200-0400-0500-0006-000700080009\n"
+    "\tWake-up Type: Power Switch\n"
+    "\tSKU Number: Default string\n"
+    "\n"
+    "Handle 0x0002, DMI type 2, 15 bytes\n"
+    "Base Board Information\n"
+    "\tManufacturer: Micro-Star International Co., Ltd.\n"
+    "\tProduct Name: B550-A PRO (MS-7C56)\n"
+    "\tVersion: 2.0\n"
+    "\tSerial Number: BOARD-SN\n"
+    "\n"
+    "Handle 0x0003, DMI type 3, 22 bytes\n"
+    "Chassis Information\n"
+    "\tManufacturer: Micro-Star International Co., Ltd.\n"
+    "\tType: Desktop\n"
+    "\tAsset Tag: To Be Filled By O.E.M.\n"
+    "\n"
+    "Handle 0x0010, DMI type 4, 48 bytes\n"
+    "Processor Information\n"
+    "\tSocket Designation: AM4\n"
+    "\tVersion: AMD Ryzen 7 5800X 8-Core Processor            \n"
+    "\tMax Speed: 4850 MHz\n"
+    "\tCore Count: 8\n"
+    "\tThread Count: 16\n"
+    "\tStatus: Populated, Enabled\n"
+    "\tUpgrade: Socket AM4\n"
+    "\n"
+    "Handle 0x0011, DMI type 4, 48 bytes\n"
+    "Processor Information\n"
+    "\tSocket Designation: CPU2\n"
+    "\tStatus: Unpopulated\n"
+    "\n"
+    "Handle 0x0012, DMI type 7, 27 bytes\n"
+    "Cache Information\n"
+    "\tSocket Designation: L2 - Cache\n"
+    "\tOperational Mode: Write Back\n"
+    "\tInstalled Size: 4 MB\n"
+    "\tSystem Type: Unified\n"
+    "\tAssociativity: 8-way Set-associative\n"
+    "\n"
+    "Handle 0x0013, DMI type 7, 27 bytes\n"
+    "Cache Information\n"
+    "\tSocket Designation: L1 - Cache\n"
+    "\tInstalled Size: 512 kB\n"
+    "\tSystem Type: Data\n"
+    "\tAssociativity: 8-way Set-associative\n"
+    "\n"
+    "Handle 0x0020, DMI type 9, 17 bytes\n"
+    "System Slot Information\n"
+    "\tDesignation: PCIE1\n"
+    "\tType: x16 PCI Express 4 x16\n"
+    "\tCurrent Usage: In Use\n"
+    "\n"
+    "Handle 0x0030, DMI type 16, 23 bytes\n"
+    "Physical Memory Array\n"
+    "\tLocation: System Board Or Motherboard\n"
+    "\tUse: System Memory\n"
+    "\tError Correction Type: None\n"
+    "\tMaximum Capacity: 128 GB\n"
+    "\tNumber Of Devices: 4\n"
+    "\n"
+    "Handle 0x0031, DMI type 16, 23 bytes\n"
+    "Physical Memory Array\n"
+    "\tUse: Flash Memory\n"
+    "\tMaximum Capacity: 16 MB\n"
+    "\n"
+    "Handle 0x0040, DMI type 17, 92 bytes\n"
+    "Memory Device\r\n"
+    "\tSize: 16 GB\n"
+    "\tForm Factor: DIMM\n"
+    "\tLocator: DIMM 1\n"
+    "\tBank Locator: P0 CHANNEL A\n"
+    "\tType: DDR4\n"
+    "\tType Detail: Synchronous Unbuffered (Unregistered)\n"
+    "\tSpeed: 3200 MT/s\n"
+    "\tManufacturer: Unknown\n"
+    "\tSerial Number: 00000000\n"
+    "\tPart Number: F4-3200C16-16GVK     \n"
+    "\tConfigured Memory Speed: 3200 MT/s\n"
+    "\n"
+    "Handle 0x0041, DMI type 17, 92 bytes\n"
+    "Memory Device\n"
+    "\tSize: No Module Installed\n"
+    "\tLocator: DIMM 2\n"
+    "\tBank Locator: P0 CHANNEL A\n"
+    "\n";
+
+static const sysinfo::Group *group(const std::vector<sysinfo::Group> &gs, const std::string &title) {
+  for (auto &g : gs)
+    if (g.title == title) return &g;
+  return nullptr;
+}
+static std::string gval(const std::vector<sysinfo::Group> &gs, const std::string &title, const std::string &key) {
+  const sysinfo::Group *g = group(gs, title);
+  if (!g) return "<no group>";
+  for (auto &r : g->rows)
+    if (r.key == key) return r.value;
+  return "<none>";
+}
+
+static void test_dmidecode() {
+  auto gs = sysinfo::parse_dmidecode(kDmidecode);
+  CHECK_EQ(gval(gs, "BIOS", "Vendor"), std::string("American Megatrends Inc."));
+  CHECK_EQ(gval(gs, "BIOS", "Revision"), std::string("5.17"));
+  CHECK_EQ(gval(gs, "BIOS", "PCI is supported"), std::string("<none>")); // list items are left out
+  CHECK_EQ(gval(gs, "System", "Product"), std::string("MS-7C56"));
+  CHECK_EQ(gval(gs, "System", "Version"), std::string("<none>")); // placeholder
+  CHECK_EQ(gval(gs, "System", "SKU"), std::string("<none>"));
+  CHECK_EQ(gval(gs, "System", "Serial number"), std::string("<none>")); // hidden by default
+  CHECK_EQ(gval(gs, "System", "UUID"), std::string("<none>"));
+  CHECK_EQ(gval(gs, "Mainboard", "Product"), std::string("B550-A PRO (MS-7C56)"));
+  CHECK_EQ(gval(gs, "Chassis", "Type"), std::string("Desktop"));
+  CHECK_EQ(gval(gs, "Processor (AM4)", "Model"), std::string("AMD Ryzen 7 5800X 8-Core Processor"));
+  CHECK_EQ(gval(gs, "Processor (AM4)", "Threads"), std::string("16"));
+  CHECK_EQ(gval(gs, "Processor (CPU2)", "Status"), std::string("Empty socket"));
+  CHECK_EQ(gval(gs, "Caches", "L2 - Cache"), std::string("4 MB, 8-way Set-associative, Write Back"));
+  CHECK_EQ(gval(gs, "Caches", "L1 - Cache"), std::string("512 kB, 8-way Set-associative, Data"));
+  CHECK_EQ(gval(gs, "Expansion slots", "PCIE1"), std::string("x16 PCI Express 4 x16, In Use"));
+  // the system memory array, not the flash one; the empty slot joins it
+  CHECK_EQ(gval(gs, "Memory", "Maximum capacity"), std::string("128 GB"));
+  CHECK_EQ(gval(gs, "Memory", "Slots"), std::string("4"));
+  CHECK_EQ(gval(gs, "Memory", "Error correction"), std::string("<none>"));
+  CHECK_EQ(gval(gs, "Memory", "DIMM 2 / P0 CHANNEL A"), std::string("Empty"));
+  const std::string m = "Memory module (DIMM 1 / P0 CHANNEL A)";
+  CHECK_EQ(gval(gs, m, "Size"), std::string("16 GB"));
+  CHECK_EQ(gval(gs, m, "Type"), std::string("DDR4 Synchronous Unbuffered (Unregistered)"));
+  CHECK_EQ(gval(gs, m, "Part number"), std::string("F4-3200C16-16GVK"));
+  CHECK_EQ(gval(gs, m, "Manufacturer"), std::string("<none>"));
+  CHECK(!group(gs, "Memory module (DIMM 2 / P0 CHANNEL A)"));
+  int mem_groups = 0;
+  for (auto &g : gs) mem_groups += g.title == "Memory";
+  CHECK_EQ(mem_groups, 1);
+
+  // serial numbers on request (placeholders still left out)
+  auto ss = sysinfo::parse_dmidecode(kDmidecode, true);
+  CHECK_EQ(gval(ss, "System", "Serial number"), std::string("SN-12345"));
+  CHECK_EQ(gval(ss, "System", "UUID"), std::string("03000200-0400-0500-0006-000700080009"));
+  CHECK_EQ(gval(ss, "Mainboard", "Serial number"), std::string("BOARD-SN"));
+  CHECK_EQ(gval(ss, "Chassis", "Asset tag"), std::string("<none>"));
+  CHECK_EQ(gval(ss, m, "Serial number"), std::string("<none>"));
+
+  // nothing usable: no groups (dmidecode's message when it may not read the tables)
+  CHECK(sysinfo::parse_dmidecode("# dmidecode 3.6\n/sys/firmware/dmi/tables/smbios_entry_point: Permission denied\n")
+            .empty());
+  CHECK(sysinfo::parse_dmidecode("").empty());
+
+  // the page: /sys/class/dmi/id until dmidecode's text is there
+  char tmpl[] = "/tmp/fl-sysinfo-dmi.XXXXXX";
+  g_root = mkdtemp(tmpl);
+  put("/sys/class/dmi/id/board_vendor", "Board Maker\n");
+  put("/sys/class/dmi/id/board_name", "X1\n");
+  put("/sys/class/dmi/id/bios_version", "Default string\n");
+  sysinfo::Page p = sysinfo::page("dmi", g_root);
+  CHECK_EQ(p.id, std::string("dmi"));
+  CHECK_EQ(val(p, "Mainboard", "Manufacturer"), std::string("Board Maker"));
+  CHECK_EQ(val(p, "Mainboard", "Product"), std::string("X1"));
+  CHECK(!row(p, "BIOS", "Version"));
+  CHECK(row(p, "More details", "Memory slots, caches") != nullptr);
+  CHECK(!sysinfo::have_dmidecode_text());
+  sysinfo::set_dmidecode_text(kDmidecode);
+  CHECK(sysinfo::have_dmidecode_text());
+  p = sysinfo::page("dmi", g_root);
+  CHECK_EQ(val(p, "Memory", "Slots"), std::string("4"));
+  CHECK(!row(p, "More details", "Memory slots, caches"));
+  CHECK_EQ(val(p, "System", "Serial number"), std::string("<none>"));
+  sysinfo::set_show_serials(true);
+  p = sysinfo::page("dmi", g_root);
+  CHECK_EQ(val(p, "System", "Serial number"), std::string("SN-12345"));
+  sysinfo::set_show_serials(false);
+  sysinfo::set_dmidecode_text("");
+  std::string ids;
+  for (auto &id : sysinfo::page_ids()) ids += id + " ";
+  CHECK(ids.find("dmi") != std::string::npos);
+  std::string cmd = "rm -rf '" + g_root + "'";
+  CHECK_EQ(system(cmd.c_str()), 0);
+}
+
 int main() {
   test_parsers();
   test_pages();
   test_graphics_tools();
+  test_dmidecode();
   return test_result("sysinfo");
 }

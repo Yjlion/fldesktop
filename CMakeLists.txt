@@ -199,7 +199,7 @@ if(FLD_NEED_FLTK)
   if(FLD_BUILD_FIREWALL OR FLD_BUILD_SETTINGS)
     add_subdirectory(common/firewall)
   endif()
-  if(FLD_BUILD_MEDIA_PLAYER OR FLD_BUILD_WEBCAM OR FLD_BUILD_RECORDER)
+  if(FLD_BUILD_MEDIA_PLAYER OR FLD_BUILD_WEBCAM OR FLD_BUILD_RECORDER OR FLD_BUILD_FILES) # fl-files: fl-thumbnailer
     add_subdirectory(common/gst)
   endif()
   if(FLD_BUILD_FILES OR FLD_BUILD_SHELL)

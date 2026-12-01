@@ -10,6 +10,8 @@
 #include <FL/fl_draw.H>
 
 #include <cstdio>
+#include <memory>
+#include <thread>
 #include <unistd.h>
 #include <string>
 #include <vector>
@@ -28,6 +30,8 @@ Fl_Hold_Browser *g_pages;
 class InfoView;
 InfoView *g_info;
 Fl_Box *g_status;
+fld::FlatButton *g_details_btn;
+bool g_details_running = false;
 std::vector<std::string> g_ids;
 int g_page = 0;
 
@@ -163,7 +167,65 @@ void show_page(int i, bool keep_scroll = false) {
   g_pages->value(i + 1);
   g_info->set_page(sysinfo::page(g_ids[(size_t)i]), same);
   g_win->copy_label((g_info->page.title + " – System Information").c_str());
-  g_status->copy_label(i == (int)g_ids.size() - 1 ? "Updated every 2 seconds" : "");
+  g_status->copy_label(g_ids[(size_t)i] == "power" ? "Updated every 2 seconds" : "");
+  if (g_details_btn) {
+    if (g_ids[(size_t)i] == "dmi" && !sysinfo::have_dmidecode_text() && !g_details_running) g_details_btn->show();
+    else g_details_btn->hide();
+  }
+}
+
+int page_index(const std::string &id) {
+  for (size_t i = 0; i < g_ids.size(); i++)
+    if (g_ids[i] == id) return (int)i;
+  return 0;
+}
+
+// dmidecode, the program that reads the firmware tables, wherever it is
+// (/usr/sbin is not on every user's PATH)
+std::string dmidecode_path() {
+  std::string p = fld::which("dmidecode");
+  for (const char *d : {"/usr/sbin/dmidecode", "/sbin/dmidecode", "/usr/bin/dmidecode"})
+    if (p.empty() && access(d, X_OK) == 0) p = d;
+  return p;
+}
+
+// The memory slots, caches and sockets come from tables only root can read:
+// pkexec dmidecode (read only; polkit asks for the administrator password).
+void read_all_details() {
+  if (g_details_running) return;
+  std::string dmi = dmidecode_path();
+  if (dmi.empty()) {
+    fl_alert("Reading the firmware tables needs dmidecode.\nInstall the dmidecode package.");
+    return;
+  }
+  if (fld::which("pkexec").empty()) {
+    fl_alert("Reading the firmware tables needs administrator rights through pkexec.\nInstall polkit.");
+    return;
+  }
+  g_details_running = true;
+  g_details_btn->hide();
+  g_status->copy_label("Waiting for the administrator password…");
+  Fl::lock(); // Fl::awake() from the thread
+  Fl::unlock();
+  std::thread([dmi] {
+    std::string out;
+    int rc = fld::run_capture({"pkexec", dmi}, out);
+    auto *res = new std::pair<int, std::string>(rc, std::move(out));
+    Fl::awake([](void *d) {
+      std::unique_ptr<std::pair<int, std::string>> r((std::pair<int, std::string> *)d);
+      g_details_running = false;
+      if (r->first == 0 && !sysinfo::parse_dmidecode(r->second).empty()) {
+        sysinfo::set_dmidecode_text(r->second);
+        show_page(page_index("dmi"));
+        g_status->copy_label("Read the firmware tables");
+      } else {
+        // 126/127: the password dialog was dismissed or not authorized
+        show_page(g_page, true);
+        g_status->copy_label(r->first == 126 || r->first == 127 ? "Not authorized"
+                                                                : "dmidecode could not read the firmware tables");
+      }
+    }, res);
+  }).detach();
 }
 
 // the batteries and sensors change: their page is read again while shown
@@ -208,6 +270,10 @@ void info_menu(fld::Menu &m) {
   m.item("Copy &All", [] { copy_all(); }, FL_MENU_DIVIDER);
   m.item("&Save Report…", [] { save_report(); }, 0, FL_CTRL + 's');
   m.item("&Refresh", [] { show_page(g_page, true); }, 0, FL_F + 5);
+  m.toggle("Show Serial &Numbers", sysinfo::show_serials(), [] {
+    sysinfo::set_show_serials(!sysinfo::show_serials());
+    show_page(g_page, true);
+  });
 }
 
 int keys(int e) {
@@ -230,13 +296,15 @@ int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     if (a == "-h" || a == "--help") {
-      printf("Usage: fl-sysinfo [--page ID] [--report]\n  pages: %s\n  --report prints the report and quits\n",
+      printf("Usage: fl-sysinfo [--page ID] [--report] [--serials]\n  pages: %s\n  --report prints the report and quits"
+             "\n  --serials shows serial numbers and UUIDs\n",
              fld::join(g_ids, ", ").c_str());
       return 0;
     }
     if ((a == "--page" || a == "-p") && i + 1 < argc) start = argv[++i];
     else if (fld::starts_with(a, "--page=")) start = a.substr(7);
     else if (a == "--report") print = true;
+    else if (a == "--serials") sysinfo::set_show_serials(true);
   }
   if (print) {
     fputs((sysinfo::wait_graphics_probe(), sysinfo::report(sysinfo::all_pages())).c_str(), stdout);
@@ -254,6 +322,8 @@ int main(int argc, char **argv) {
   bar->add_button("edit-copy", "Copy the whole report", [](Fl_Widget *, void *) { copy_all(); }, nullptr, "Copy All");
   bar->add_button("document-save", "Save the whole report as a text file (Ctrl+S)",
                   [](Fl_Widget *, void *) { save_report(); }, nullptr, "Save Report…");
+  g_details_btn = bar->add_button("dialog-password", "Read the memory slots, caches and sockets (administrator)",
+                                  [](Fl_Widget *, void *) { read_all_details(); }, nullptr, "Read All Details…");
   Fl_Box *fill = new Fl_Box(bar->next_x(), 0, 10, TB);
   bar->add(fill);
   bar->resizable(fill);
@@ -266,17 +336,28 @@ int main(int argc, char **argv) {
   g_pages->textsize(14);
   g_pages->selection_color(p.accent);
   g_pages->clear_visible_focus();
-  static const char *fallback[] = {"computer", "cpu", "media-flash", "video-display", "drive-harddisk", "network-wired",
-                                   "input-keyboard", "battery"};
-  static const char *titles[] = {"Overview", "Processor", "Memory", "Graphics", "Storage", "Network", "Devices",
-                                 "Power & Sensors"};
-  for (size_t i = 0; i < g_ids.size(); i++) {
-    g_pages->add((std::string("  ") + fld::escape_at(i < 8 ? titles[i] : g_ids[i])).c_str());
+  struct PageLook {
+    const char *id, *title;
     std::vector<std::string> icons;
-    if (g_ids[i] == "processor") icons = {"cpu", "computer"};
-    else if (g_ids[i] == "memory") icons = {"media-flash", "drive-removable-media"};
-    else if (g_ids[i] == "devices") icons = {"preferences-desktop-peripherals", "input-keyboard", "computer"};
-    else icons = {i < 8 ? fallback[i] : "computer", "computer"};
+  };
+  static const PageLook looks[] = {
+      {"overview", "Overview", {"computer"}},
+      {"processor", "Processor", {"cpu", "computer"}},
+      {"memory", "Memory", {"media-flash", "drive-removable-media"}},
+      {"graphics", "Graphics", {"video-display"}},
+      {"storage", "Storage", {"drive-harddisk"}},
+      {"network", "Network", {"network-wired"}},
+      {"devices", "Devices", {"preferences-desktop-peripherals", "input-keyboard", "computer"}},
+      {"dmi", "Hardware", {"application-x-firmware", "system-run", "computer"}},
+      {"power", "Power & Sensors", {"battery"}},
+  };
+  for (size_t i = 0; i < g_ids.size(); i++) {
+    std::string title = g_ids[i];
+    std::vector<std::string> icons;
+    for (auto &l : looks)
+      if (g_ids[i] == l.id) { title = l.title; icons = l.icons; }
+    g_pages->add((std::string("  ") + fld::escape_at(title)).c_str());
+    icons.push_back("computer");
     g_pages->icon(g_pages->size(), fld::icon_first(icons, 22));
   }
   g_pages->callback([](Fl_Widget *w, void *) {

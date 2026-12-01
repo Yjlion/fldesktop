@@ -205,7 +205,7 @@ package_fldesktop-l10n() {
 
 package_fldesktop-term()  { pkgdesc="fldesktop terminal emulator"; depends=(fltk libvterm); optdepends=("openssh: SSH connections" "sshfs: browse remote files"); _app term; }
 package_fldesktop-taskmgr() { pkgdesc="fldesktop task manager"; depends=(fltk); optdepends=("polkit: manage other users' processes"); _app taskmgr; }
-package_fldesktop-sysinfo() { pkgdesc="fldesktop system information"; depends=(fltk); optdepends=("hwdata: names of PCI and USB devices"); _app sysinfo; }
+package_fldesktop-sysinfo() { pkgdesc="fldesktop system information"; depends=(fltk); optdepends=("hwdata: names of PCI and USB devices" "dmidecode: memory slots, caches and sockets" "polkit: reading them as the administrator"); _app sysinfo; }
 package_fldesktop-disks() {
   pkgdesc="fldesktop disk and partition manager (parted)"
   depends=(fltk glib2 parted util-linux udisks2 polkit)
@@ -324,12 +324,16 @@ package_fldesktop-calc()  { pkgdesc="fldesktop calculator"; depends=(fltk); _app
 package_fldesktop-view()  { pkgdesc="fldesktop image viewer"; depends=(fltk); _app view; }
 package_fldesktop-files() {
   pkgdesc="fldesktop file manager"
-  depends=(fltk glib2 shared-mime-info avahi)
+  depends=(fltk glib2 shared-mime-info avahi gstreamer gst-plugins-base-libs gst-plugins-base)
   optdepends=('udisks2: list, mount and eject drives'
               'gvfs: network locations, phones and cameras (with gvfs-fuse)'
               'gvfs-smb: Windows shares' 'gvfs-mtp: phones' 'gvfs-gphoto2: cameras'
-              'gvfs-nfs: NFS shares' 'gvfs-dnssd: finding servers on the network')
+              'gvfs-nfs: NFS shares' 'gvfs-dnssd: finding servers on the network'
+              'gst-plugins-good: video thumbnails (VP8, VP9, Matroska, MP4)'
+              'gst-libav: video thumbnails of H.264, H.265 and other formats'
+              'ffmpegthumbnailer: video thumbnails (used instead of fl-thumbnailer)')
   _app files
+  _install_files usr/bin/fl-thumbnailer usr/share/thumbnailers/fl-thumbnailer.thumbnailer usr/share/man/man1/fl-thumbnailer.1
 }
 package_fldesktop-edit()  {
   pkgdesc="fldesktop text editor"

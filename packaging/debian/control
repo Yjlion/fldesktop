@@ -157,6 +157,9 @@ Description: fldesktop panel, launcher and desktop
  application menu), fl-desktop (wallpaper and desktop icons), XDG
  autostart support, fl-snip (screenshots of an area, a window or the whole
  screen, with an editor to mark them up) and the wayland-sessions entry.
+ Also menu entries that start FLTK's games (Blocks, Checkers, Sudoku), when
+ installed, in the desktop's look (fl-fltk-run), and fl-eyes, a pair of eyes
+ that follow the pointer.
 
 Package: fldesktop-greeter
 Architecture: any

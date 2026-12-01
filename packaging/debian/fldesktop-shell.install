@@ -29,3 +29,10 @@ usr/share/man/man1/fl-screenshot.1
 usr/share/man/man1/fl-snip.1
 usr/share/man/man1/fl-nightlight.1
 usr/share/man/man1/fl-cliphist.1
+usr/bin/fl-fltk-run
+usr/bin/fl-eyes
+usr/share/applications/fl-blocks.desktop
+usr/share/applications/fl-checkers.desktop
+usr/share/applications/fl-sudoku.desktop
+usr/share/man/man1/fl-fltk-run.1
+usr/share/man/man1/fl-eyes.1

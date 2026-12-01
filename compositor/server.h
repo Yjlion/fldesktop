@@ -313,6 +313,7 @@ struct flwm_server {
 	int hot_corner_fired; /* the corner whose action ran, -1 none */
 
 	struct flwm_layer_surface *focused_layer; /* exclusive keyboard focus */
+	struct wl_list pointer_trackers; /* view.c: fld_pointer_tracker_v1 */
 
 	struct wlr_scene_tree *drag_icon;
 	/* dragging a window to a screen edge: where it will snap */
@@ -479,8 +480,11 @@ struct flwm_layer_surface {
 	struct flwm_output *output;
 	struct wlr_layer_surface_v1 *layer_surface;
 	struct wlr_scene_layer_surface_v1 *scene;
-	struct wlr_scene_tree *popup_tree;
+	struct wlr_scene_tree *popup_tree; /* its popups, in layer_popups above the windows */
 	struct flwm_node_desc desc;
+	/* FLWM_ROLE_PANEL / _DESKTOP for fl-panel's and fl-desktop's own layer
+	 * surfaces (namespace and executable checked), else FLWM_ROLE_NORMAL */
+	enum flwm_role shell_role;
 	bool mapped;
 	struct wl_listener map;
 	struct wl_listener unmap;
@@ -589,6 +593,13 @@ void view_resize_to(struct flwm_view *view, int w, int h);
 void view_set_geometry(struct flwm_view *view, const struct wlr_box *content);
 void view_begin_interactive(struct flwm_view *view, enum flwm_cursor_mode mode, uint32_t edges);
 struct flwm_view *view_focused(struct flwm_server *server);
+/* the pointer moved: tell fld_pointer_tracker_v1 clients (fl-eyes) */
+void view_pointer_moved(struct flwm_server *server);
+/* the focused window lets go of the keyboard for a layer surface */
+void view_unfocus_for_layer(struct flwm_server *server, struct flwm_layer_surface *ls);
+/* whether a client runs fl-wm's own executable `exe` (or any of fldesktop's
+ * programs when exe is NULL), from fl-wm's directory or the install bindir */
+bool flwm_client_exe_is(struct flwm_server *server, struct wl_client *client, const char *exe);
 struct flwm_view *view_find_role(struct flwm_server *server, enum flwm_role role);
 void view_focus_next_available(struct flwm_server *server);
 void view_reposition_shell(struct flwm_view *view);
@@ -677,6 +688,12 @@ void layer_init(struct flwm_server *server);
 void layers_arrange(struct flwm_output *output);
 void layer_focus_none(struct flwm_server *server);
 void layer_clicked(struct flwm_layer_surface *ls);
+/* fl-panel's or fl-desktop's layer surface when they run as one */
+struct flwm_layer_surface *layer_find_shell(struct flwm_server *server, enum flwm_role role);
+/* the layer surface's box in layout coordinates */
+bool layer_box(struct flwm_layer_surface *ls, struct wlr_box *box);
+/* gives the keyboard to an on-demand layer surface (fl-desktop when no window is left) */
+void layer_focus(struct flwm_layer_surface *ls);
 
 /* input.c */
 /* lock.c */

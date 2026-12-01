@@ -62,6 +62,30 @@ if(FLD_LIBFLD_WP_DIR AND FLD_LIBFLD_SCANNER)
   configure_file(${_ps_out}/fldesktop-window-v1-protocol.c.tmp ${_ps_out}/fldesktop-window-v1-protocol.c COPYONLY)
   target_sources(fld PRIVATE ${_ps_out}/fldesktop-window-v1-protocol.c)
   target_compile_definitions(fld PRIVATE FLD_HAVE_WINDOW_PROTO=1)
+
+  # fld-layer: FLTK windows as wlr-layer-shell surfaces (fld/layer_shell.h).
+  # A library of its own: it defines wl_proxy_marshal_flags, which only the
+  # programs that use it should get, and they must export it so libfltk's
+  # calls reach it.
+  set(_ly_out ${CMAKE_CURRENT_BINARY_DIR}/proto-layer)
+  file(MAKE_DIRECTORY ${_ly_out})
+  set(_ly_srcs)
+  foreach(_xml ${CMAKE_SOURCE_DIR}/protocols/wlr-layer-shell-unstable-v1.xml
+               ${FLD_LIBFLD_WP_DIR}/stable/xdg-shell/xdg-shell.xml)
+    get_filename_component(_n ${_xml} NAME_WE)
+    set_property(DIRECTORY ${CMAKE_SOURCE_DIR} APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_xml})
+    execute_process(COMMAND ${FLD_LIBFLD_SCANNER} client-header ${_xml}
+                    ${_ly_out}/${_n}-client-protocol.h.tmp COMMAND_ERROR_IS_FATAL ANY)
+    configure_file(${_ly_out}/${_n}-client-protocol.h.tmp ${_ly_out}/${_n}-client-protocol.h COPYONLY)
+    execute_process(COMMAND ${FLD_LIBFLD_SCANNER} private-code ${_xml}
+                    ${_ly_out}/${_n}-protocol.c.tmp COMMAND_ERROR_IS_FATAL ANY)
+    configure_file(${_ly_out}/${_n}-protocol.c.tmp ${_ly_out}/${_n}-protocol.c COPYONLY)
+    list(APPEND _ly_srcs ${_ly_out}/${_n}-protocol.c)
+  endforeach()
+  add_library(fld-layer STATIC layer_shell.cpp ${_ly_srcs})
+  target_include_directories(fld-layer PRIVATE ${_ly_out})
+  target_link_libraries(fld-layer PUBLIC fld ${CMAKE_DL_LIBS})
+  target_link_options(fld-layer INTERFACE "LINKER:--export-dynamic-symbol=wl_proxy_marshal_flags")
 endif()
 target_sources(fld PRIVATE window_move.cpp)
 

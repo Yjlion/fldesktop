@@ -26,6 +26,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "fld/layer_shell.h"
 #include "fld/config_watch.h"
 #include "fld/desktop_entry.h"
 #include "fld/drag.h"
@@ -829,10 +830,21 @@ int main(int argc, char **argv) {
   static fld::ConfigWatcher config_watch(fld::desktop_config_path(), config_changed);
   static fld::ConfigWatcher wm_watch(fld::wm_config_path(), config_changed); // panel position
   win->size(Fl::w(), Fl::h());
-  Fl::add_handler([](int e) -> int {
-    if (e == FL_SCREEN_CONFIGURATION_CHANGED && g_view->window()) g_view->window()->size(Fl::w(), Fl::h());
-    return 0;
-  });
-  win->show(); // not show(argc, argv): it resets the theme colors
+  // The background layer of the whole output, under the panel's reserved
+  // zone too; without layer-shell an ordinary borderless window that fl-wm
+  // knows by its title and that follows the screen size itself.
+  fld::LayerConfig layer;
+  layer.layer = fld::LayerConfig::Background;
+  layer.anchor = fld::LayerConfig::AnchorAll;
+  layer.exclusive_zone = -1;
+  layer.keyboard = fld::LayerConfig::KeyboardOnDemand;
+  layer.ns = "fldesktop.desktop";
+  if (!fld::show_as_layer(win, layer)) { // not show(argc, argv): it resets the theme colors
+    Fl::add_handler([](int e) -> int {
+      if (e == FL_SCREEN_CONFIGURATION_CHANGED && g_view->window()) g_view->window()->size(Fl::w(), Fl::h());
+      return 0;
+    });
+    win->show();
+  }
   return Fl::run();
 }

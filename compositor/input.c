@@ -914,6 +914,7 @@ static void hot_corners(struct flwm_server *server) {
 
 static void process_cursor_motion(struct flwm_server *server, uint32_t time) {
 	zoom_cursor_moved(server);
+	view_pointer_moved(server);
 	if (server->drag_icon)
 		wlr_scene_node_set_position(&server->drag_icon->node, server->cursor->x, server->cursor->y);
 	switch (server->cursor_mode) {

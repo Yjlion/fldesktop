@@ -33,6 +33,7 @@
 #include "fld/desktop_entry.h"
 #include "fld/icons.h"
 #include "fld/ini.h"
+#include "fld/layer_shell.h"
 #include "fld/theme.h"
 #include "fld/util.h"
 #include "fld/widgets.h"
@@ -1346,14 +1347,25 @@ int main(int argc, char **argv) {
   Fl::lock();
   panel_actions_listen(cfg.get_bool("Panel", "OSD", true));
 
-  // fl-wm also asks for the full width, but FLTK ignores configure sizes for
-  // borderless windows, so follow the screen size ourselves.
+  // A layer surface along the screen edge that reserves its height; the
+  // compositor gives it the output's width. Without layer-shell it is an
+  // ordinary borderless window fl-wm knows by its title, and follows the
+  // screen size itself (FLTK ignores configure sizes for those).
   P.win->size(Fl::w(), PANEL_H);
-  Fl::add_handler([](int e) -> int {
-    if (e == FL_SCREEN_CONFIGURATION_CHANGED) P.win->size(Fl::w(), PANEL_H);
-    return 0;
-  });
-  P.win->show(); // not show(argc, argv): it resets the theme colors
+  fld::LayerConfig layer;
+  layer.layer = fld::LayerConfig::Top;
+  layer.anchor = fld::LayerConfig::AnchorLeft | fld::LayerConfig::AnchorRight |
+                 (P.top ? fld::LayerConfig::AnchorTop : fld::LayerConfig::AnchorBottom);
+  layer.exclusive_zone = PANEL_H;
+  layer.keyboard = fld::LayerConfig::KeyboardOnDemand;
+  layer.ns = "fldesktop.panel";
+  if (!fld::show_as_layer(P.win, layer)) { // not show(argc, argv): it resets the theme colors
+    Fl::add_handler([](int e) -> int {
+      if (e == FL_SCREEN_CONFIGURATION_CHANGED) P.win->size(Fl::w(), PANEL_H);
+      return 0;
+    });
+    P.win->show();
+  }
   wl_display *dpy = fl_wl_display();
   if (dpy) {
     wl_registry *reg = wl_display_get_registry(dpy);

@@ -88,8 +88,9 @@ Changes:
 - Rounded corners as an option.
 
 ### 4. Shell & session
-- **Layer-shell through FLTK.** Add a `libfld` shim that uses wlr-layer-shell through FLTK's Wayland handle, so the
-  panel and desktop no longer have to be recognized by name and executable path, and also work under other compositors.
+- **Layer-shell for the rest of the shell.** fl-panel and fl-desktop are layer surfaces through `fld-layer`
+  (`fld/layer_shell.h`). Move the launcher, OSD, notifications and on-screen keyboard too, so fl-wm's name roles
+  can go and they also work under other compositors.
 - A **quick settings** popup with Wi-Fi, Bluetooth, DND, night light, power mode and volume.
 - Notifications grouped by app, with inline reply.
 - Launcher providers: a calculator, unit conversion, file search and commands.

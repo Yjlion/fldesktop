@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Blocks
+Comment=Drop the falling blocks to clear rows
+Exec=fl-fltk-run blocks
+TryExec=blocks
+Icon=applications-games
+Categories=Game;BlocksGame;
+Keywords=puzzle;blocks;tetromino;
+StartupWMClass=blocks

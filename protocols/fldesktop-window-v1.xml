@@ -9,7 +9,7 @@
     xdg_toplevel.move does, for toolkits that don't expose their
     xdg_toplevel object (FLTK).
   </description>
-  <interface name="fld_window_manager_v1" version="1">
+  <interface name="fld_window_manager_v1" version="2">
     <request name="destroy" type="destructor"/>
     <request name="move">
       <description summary="start an interactive move">
@@ -19,5 +19,32 @@
       </description>
       <arg name="surface" type="object" interface="wl_surface"/>
     </request>
+
+    <request name="track_pointer" since="2">
+      <description summary="follow the pointer over the whole screen">
+        Creates a tracker that reports where the pointer is relative to the
+        surface, also while it is outside the surface (a pair of eyes that
+        follow it). The compositor only sends motion to its own desktop's
+        programs; for any other client the tracker stays silent.
+      </description>
+      <arg name="id" type="new_id" interface="fld_pointer_tracker_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="fld_pointer_tracker_v1" version="2">
+    <description summary="the pointer's position relative to a surface">
+      Created by fld_window_manager_v1.track_pointer.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <event name="motion">
+      <description summary="the pointer moved">
+        The pointer's position in surface-local coordinates; it may be
+        outside the surface, and negative. Sent when the tracker is made,
+        then whenever the pointer moves while the surface is mapped.
+      </description>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+    </event>
   </interface>
 </protocol>

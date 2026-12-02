@@ -60,6 +60,9 @@ std::string icon_for(double percentage, int state, bool on_battery); // battery-
 std::string format_time(long long seconds);                          // "2 h 05 min", "35 min"
 std::string summary(const State &s);                                 // "85 %, 2 h 05 min left"
 std::string profile_label(const std::string &profile);               // "Power Saver", ...
+// Vendor and model as some batteries report them, "0x53 0x75 0x6E ...":
+// decoded to their text ("Sunwoda"); other strings are kept
+std::string decode_hex_string(const std::string &s);
 
 // Low battery handling: the level for a percentage (and what was announced),
 // so the panel warns once per level while discharging.

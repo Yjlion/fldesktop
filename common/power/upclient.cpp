@@ -13,6 +13,32 @@
 
 namespace up {
 
+std::string decode_hex_string(const std::string &s) {
+  auto hex = [](char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+  };
+  std::string out;
+  size_t i = 0, n = s.size(), tokens = 0;
+  while (i < n) {
+    if (s[i] == ' ') {
+      i++;
+      continue;
+    }
+    // exactly "0x" and two hex digits, then a space or the end
+    if (i + 4 > n || s[i] != '0' || (s[i + 1] != 'x' && s[i + 1] != 'X') || hex(s[i + 2]) < 0 || hex(s[i + 3]) < 0 ||
+        (i + 4 < n && s[i + 4] != ' '))
+      return s;
+    int c = hex(s[i + 2]) * 16 + hex(s[i + 3]);
+    if (c >= 0x20 && c < 0x7f) out += (char)c; // padding and control bytes go
+    tokens++;
+    i += 4;
+  }
+  return tokens ? fld::trim(out) : s;
+}
+
 std::string Device::name() const {
   std::string n = fld::trim(vendor + " " + model);
   switch (type) {
@@ -97,8 +123,8 @@ Device read_device(const std::string &path) {
   dv.path = path;
   GVariant *d = get_all(kBus, path.c_str(), kDevice);
   if (!d) return dv;
-  dv.model = d_string(d, "Model");
-  dv.vendor = d_string(d, "Vendor");
+  dv.model = decode_hex_string(d_string(d, "Model"));
+  dv.vendor = decode_hex_string(d_string(d, "Vendor"));
   dv.native_path = d_string(d, "NativePath");
   dv.icon = d_string(d, "IconName");
   dv.type = d_uint(d, "Type");

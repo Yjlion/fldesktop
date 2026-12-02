@@ -273,8 +273,9 @@ void View::layout_children() {
   int sb = Fl::scrollbar_size();
   // a bar only where the page is larger than the view. The page is laid out
   // for the width less a vertical bar (nsfl_view_get_dimensions) and comes
-  // out a pixel or two larger than asked: that is no reason to scroll.
-  const int slack = 2;
+  // out a few pixels larger than asked (CSS pixel rounding: 559 for 554):
+  // that is no reason to scroll.
+  const int slack = 8;
   bool hz = extent_w > w() - sb + slack;
   bool v = extent_h > h() - (hz ? sb : 0) + slack;
   int cw = w() - (v ? sb : 0), ch = h() - (hz ? sb : 0);

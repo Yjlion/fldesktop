@@ -77,7 +77,7 @@ Select All, and the lists, tables and pictures of the programs have the commands
 | ![file manager tabs and menu bar](screenshots/files-tabs.png) | ![connect to server](screenshots/files-connect.png) |
 | ![system information: devices](screenshots/sysinfo-devices.png) | ![GTK menus in the accent color](screenshots/gtk-menus.png) |
 | ![input settings: keyboard, shortcuts, mouse and touchpad, tablet](screenshots/settings-input.png) | ![displays and night light](screenshots/settings-displays.png) |
-| ![Dillo (optional package)](screenshots/dillo.png) | |
+| ![Dillo (optional package)](screenshots/dillo.png) | ![NetSurf (optional package)](screenshots/netsurf.png) |
 | ![package files](screenshots/packages-files.png) | ![flatpak runtimes](screenshots/flatpak-runtimes.png) |
 
 ### GTK and Qt programs

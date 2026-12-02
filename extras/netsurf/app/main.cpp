@@ -99,6 +99,7 @@ public:
                              [](Fl_Widget *, void *d) { ((Win *)d)->load(home_page()); }, this);
     int ux = bar->next_x() + 4;
     url = new UrlInput(ux, TAB_H + 7, W - ux - 48, 28);
+    url->selection_color(p.selection); // the desktop's, not FLTK's navy
     url->when(FL_WHEN_ENTER_KEY_ALWAYS);
     url->callback([](Fl_Widget *, void *d) { ((Win *)d)->url_entered(); }, this);
     url->on_escape = [this] {
@@ -119,6 +120,7 @@ public:
     findbar->box(FL_FLAT_BOX);
     findbar->color(p.bg2);
     find_input = new fld::SearchInput(8, H - STATUS_H - FIND_H + 5, 260, 26, "Find in page");
+    find_input->selection_color(p.selection);
     find_input->when(FL_WHEN_CHANGED | FL_WHEN_ENTER_KEY_ALWAYS);
     find_input->callback([](Fl_Widget *, void *d) {
       Win *w = (Win *)d;

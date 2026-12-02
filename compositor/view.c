@@ -428,6 +428,7 @@ void view_focus(struct flwm_view *view) {
 }
 
 void view_focus_next_available(struct flwm_server *server) {
+	if (server->quitting) return; /* the windows are being destroyed */
 	struct flwm_view *v;
 	wl_list_for_each(v, &server->views, link) {
 		if (view_is_cyclable(v) && !v->minimized) {

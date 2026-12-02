@@ -64,6 +64,16 @@ static void output_request_state(struct wl_listener *listener, void *data) {
 static void output_destroy(struct wl_listener *listener, void *data) {
 	struct flwm_output *output = wl_container_of(listener, output, destroy);
 	struct flwm_server *server = output->server;
+	if (server->quitting) {
+		/* wlr_backend_destroy at exit: the scene, the workspaces and the
+		 * renderer are gone already; nothing may be arranged again */
+		wl_list_remove(&output->frame.link);
+		wl_list_remove(&output->request_state.link);
+		wl_list_remove(&output->destroy.link);
+		wl_list_remove(&output->link);
+		free(output);
+		return;
+	}
 	switcher_output_gone(server, output);
 	zoom_output_gone(output);
 	for (int i = 0; i < 4; i++) {
@@ -365,6 +375,7 @@ void output_finish(struct flwm_server *server) {
 }
 
 void arrange_all(struct flwm_server *server) {
+	if (server->quitting) return; /* tearing down: the clients go one by one */
 	struct flwm_output *output;
 	wl_list_for_each(output, &server->outputs, link) output_arrange(output);
 	struct flwm_view *view;

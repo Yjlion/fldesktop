@@ -762,6 +762,7 @@ static void seat_request_start_drag(struct wl_listener *listener, void *data) {
 static void drag_destroy(struct wl_listener *listener, void *data) {
 	struct flwm_server *server = wl_container_of(listener, server, drag_destroy);
 	wl_list_remove(&server->drag_destroy.link);
+	wl_list_init(&server->drag_destroy.link);
 	if (server->drag_icon) wlr_scene_node_destroy(&server->drag_icon->node);
 	server->drag_icon = NULL;
 }
@@ -1217,6 +1218,7 @@ void input_init(struct flwm_server *server) {
 	server->request_start_drag.notify = seat_request_start_drag;
 	wl_signal_add(&server->seat->events.request_start_drag, &server->request_start_drag);
 	server->start_drag.notify = seat_start_drag;
+	wl_list_init(&server->drag_destroy.link);
 	wl_signal_add(&server->seat->events.start_drag, &server->start_drag);
 
 	server->virtual_keyboard_mgr = wlr_virtual_keyboard_manager_v1_create(server->wl_display);
@@ -1234,6 +1236,10 @@ void input_init(struct flwm_server *server) {
 }
 
 void input_finish(struct flwm_server *server) {
+	/* a drag still going at exit: its end comes after the scene is gone */
+	wl_list_remove(&server->drag_destroy.link);
+	wl_list_init(&server->drag_destroy.link);
+	server->drag_icon = NULL;
 	wlr_seat_set_keyboard(server->seat, NULL);
 	wlr_keyboard_finish(&server->fallback_keyboard);
 }

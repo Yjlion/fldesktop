@@ -382,6 +382,8 @@ void protocols_init(struct flwm_server *server) {
 }
 
 void protocols_finish(struct flwm_server *server) {
+	if (osk_hide_timer) wl_event_source_remove(osk_hide_timer);
+	osk_hide_timer = NULL;
 	wl_list_remove(&P.tool_axis.link);
 	wl_list_remove(&P.tool_proximity.link);
 	wl_list_remove(&P.tool_tip.link);

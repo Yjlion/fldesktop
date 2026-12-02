@@ -2,6 +2,7 @@
  * automated UI tests in a headless fl-wm session.
  *
  *   fl-vptr [-s WxH] click X Y [button]   move to X,Y (layout coordinates) and click
+ *   fl-vptr [-s WxH] dblclick X Y         a double click with the left button
  *   fl-vptr [-s WxH] move X Y
  *   fl-vptr [-s WxH] drag X1 Y1 X2 Y2 [MS]   (MS: hold the button at X2,Y2 that long)
  *   fl-vptr scroll DY
@@ -52,7 +53,7 @@ static void button(int b, int pressed) {
 }
 
 static int usage(void) {
-	fprintf(stderr, "usage: fl-vptr [-s WxH] click X Y [left|right|middle] | hold X Y MS | move X Y | drag X1 Y1 X2 Y2 [MS] | scroll DY\n");
+	fprintf(stderr, "usage: fl-vptr [-s WxH] click X Y [left|right|middle] | dblclick X Y | hold X Y MS | move X Y | drag X1 Y1 X2 Y2 [MS] | scroll DY\n");
 	return 2;
 }
 
@@ -80,6 +81,15 @@ int main(int argc, char **argv) {
 		button(b, 1);
 		usleep(30000);
 		button(b, 0);
+	} else if (!strcmp(cmd, "dblclick") && i + 1 < argc) {
+		move_to(atoi(argv[i]), atoi(argv[i + 1]));
+		usleep(30000);
+		for (int k = 0; k < 2; k++) {
+			button(BTN_LEFT, 1);
+			usleep(20000);
+			button(BTN_LEFT, 0);
+			usleep(60000);
+		}
 	} else if (!strcmp(cmd, "hold") && i + 2 < argc) {
 		/* press, keep the button down for MS milliseconds, release */
 		move_to(atoi(argv[i]), atoi(argv[i + 1]));

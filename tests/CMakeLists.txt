@@ -459,6 +459,9 @@ if(VPTR_WL_FOUND)
     add_test(NAME snap-smoke COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/snap-smoke.sh
              ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} $<TARGET_FILE:fl-vptr>)
     set_tests_properties(snap-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+    add_test(NAME maximize-smoke COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/maximize-smoke.sh
+             ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} $<TARGET_FILE:fl-vptr>)
+    set_tests_properties(maximize-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
   endif()
 endif()
 

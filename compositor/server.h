@@ -37,6 +37,7 @@ enum flwm_cursor_mode {
 	FLWM_CURSOR_MOVE,
 	FLWM_CURSOR_RESIZE,
 	FLWM_CURSOR_PRESSED_BUTTON, /* pressed a titlebar button, waiting for release */
+	FLWM_CURSOR_MOVE_PENDING,   /* pressed a maximized or snapped window's title: a move once the pointer moves */
 };
 
 /* Special fldesktop shell clients, recognised by app_id + executable */
@@ -338,6 +339,7 @@ struct flwm_server {
 	struct flwm_view *grabbed_view;
 	enum flwm_decor_part pressed_part;
 	double grab_x, grab_y;
+	double press_x, press_y; /* FLWM_CURSOR_MOVE_PENDING: where the press was */
 	struct wlr_box grab_geobox;
 	uint32_t resize_edges;
 

@@ -1650,6 +1650,11 @@ void view_begin_interactive(struct flwm_view *view, enum flwm_cursor_mode mode, 
 	if (view->fullscreen) return;
 	if (mode == FLWM_CURSOR_RESIZE && view->maximized) return;
 	if (mode == FLWM_CURSOR_RESIZE) view->snap = FLWM_SNAP_NONE; /* resized by hand: no longer a half */
+	/* a maximized or snapped window: a drop-snap later restores the geometry
+	 * it had before, not where the drag put it */
+	bool from_saved = mode == FLWM_CURSOR_MOVE && (view->maximized || view->snap != FLWM_SNAP_NONE) &&
+		view->saved.width > 0;
+	struct wlr_box saved = view->saved;
 	if (mode == FLWM_CURSOR_MOVE && view->snap != FLWM_SNAP_NONE) {
 		/* back to the size it had, keeping the pointer at the same relative x */
 		struct wlr_box cur;
@@ -1674,7 +1679,8 @@ void view_begin_interactive(struct flwm_view *view, enum flwm_cursor_mode mode, 
 	server->grabbed_view = view;
 	server->cursor_mode = mode;
 	if (mode == FLWM_CURSOR_MOVE) {
-		view_get_geometry(view, &server->drag_from);
+		if (from_saved) server->drag_from = saved;
+		else view_get_geometry(view, &server->drag_from);
 		server->grab_x = server->cursor->x - view->x;
 		server->grab_y = server->cursor->y - view->y;
 	} else {

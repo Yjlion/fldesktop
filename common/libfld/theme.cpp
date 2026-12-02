@@ -64,9 +64,11 @@ std::string desktop_config_path() {
   return fld_config_dir() + "/desktop.ini";
 }
 
-void init_app(const char *app_id, int argc, char **argv) {
+// `program`: a program that runs (crash reports, screen readers, menus);
+// otherwise only the look, for a launcher that execs another program
+static void init(const char *app_id, int argc, char **argv, bool program) {
   i18n_init();
-  install_crash_handler(argc > 0 && argv && argv[0] ? argv[0] : app_id);
+  if (program) install_crash_handler(argc > 0 && argv && argv[0] ? argv[0] : app_id);
   Ini cfg;
   cfg.load(desktop_config_path());
   const std::string A = "Appearance";
@@ -170,6 +172,7 @@ void init_app(const char *app_id, int argc, char **argv) {
   fl_message_font(FL_HELVETICA, g_ui_size);
 
   if (app_id) Fl_Window::default_xclass(app_id);
+  if (!program) return;
 #ifdef FLD_HAVE_ATSPI
   // screen readers: the widgets over AT-SPI when assistive technologies are on
   atspi_start(app_id ? std::string(app_id) : argc > 0 ? fld::basename(argv[0]) : std::string("fldesktop"));
@@ -177,9 +180,11 @@ void init_app(const char *app_id, int argc, char **argv) {
   Fl::visual(FL_RGB);
   install_edit_menu(); // Cut/Copy/Paste on a right click in every text field
   install_tab_drop_hook(); // tabs dropped from other windows reach the tab strip
-  (void)argc;
-  (void)argv;
 }
+
+void init_app(const char *app_id, int argc, char **argv) { init(app_id, argc, argv, true); }
+
+void init_look(const char *app_id) { init(app_id, 0, nullptr, false); }
 
 bool panel_is_light_theme(const Ini &desktop) {
   std::string pt = lower(trim(desktop.get("Appearance", "PanelTheme", "auto")));

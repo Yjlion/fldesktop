@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
     printf("usage: fl-dillo [DILLO ARGS...]\nStarts Dillo in the desktop's colours and style.\n");
     return 0;
   }
-  fld::init_app("fl-dillo", 1, argv); // the widget style, no window
+  fld::init_look("fl-dillo"); // the widget style, no window
   fld::Ini desktop;
   desktop.load(fld::desktop_config_path());
   fld::ToolkitTheme t = fld::toolkit_theme_from(desktop);

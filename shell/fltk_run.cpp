@@ -29,7 +29,7 @@ int main(int argc, char **argv) {
             "Starts an FLTK program in the desktop's colours and widget style.\n");
     return argc < 2 ? 2 : 0;
   }
-  fld::init_app("fl-fltk-run", 1, argv); // the palette and style, no window
+  fld::init_look("fl-fltk-run"); // the palette and style, no window
   std::string scheme = fltkrun::builtin_scheme(fld::current_style());
   std::vector<std::string> args{
       fltkrun::resolve_program(argv[1], [](const std::string &c) { return !fld::which(c).empty(); })};

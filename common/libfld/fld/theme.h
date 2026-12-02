@@ -17,6 +17,11 @@ struct Palette {
 // scheme, colors and fonts. `app_id` becomes the Wayland app_id of all windows
 // (should match the program's .desktop file name without extension).
 void init_app(const char *app_id, int argc = 0, char **argv = nullptr);
+// Only the palette, scheme and fonts of init_app: no other threads (screen
+// reader support), no crash handler. For launchers that exec another program
+// at once (fl-dillo, fl-fltk-run): a thread still starting up in GLib while
+// they change the environment and exec could abort.
+void init_look(const char *app_id);
 const Palette &palette();
 class Ini;
 // Whether the panel is light: desktop.ini [Appearance] PanelTheme = light |

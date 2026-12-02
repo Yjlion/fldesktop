@@ -531,10 +531,14 @@ bool svg_is_monochrome(const std::string &svg) {
 Fl_Image *ui_icon(const std::string &name, int size) {
   const Palette &pal = palette();
   if (!pal.dark) return icon(name, size);
+  return ui_icon(name, size, pal.fg);
+}
+
+Fl_Image *ui_icon(const std::string &name, int size, Fl_Color ink) {
   std::string p = icon_path(name, size);
   if (p.empty()) return icon(name, size);
   uchar r, g, b;
-  Fl::get_color(pal.fg, r, g, b);
+  Fl::get_color(ink, r, g, b);
   char hex[8];
   snprintf(hex, sizeof hex, "#%02x%02x%02x", r, g, b);
   static std::map<std::string, Fl_Image *> cache;
@@ -599,6 +603,13 @@ Fl_Image *ui_icon_first(const std::vector<std::string> &names, int size) {
   for (auto &n : names)
     if (!icon_path(n, size).empty())
       if (Fl_Image *i = ui_icon(n, size)) return i;
+  return nullptr;
+}
+
+Fl_Image *ui_icon_first(const std::vector<std::string> &names, int size, Fl_Color ink) {
+  for (auto &n : names)
+    if (!icon_path(n, size).empty())
+      if (Fl_Image *i = ui_icon(n, size, ink)) return i;
   return nullptr;
 }
 

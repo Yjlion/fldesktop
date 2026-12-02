@@ -271,9 +271,12 @@ int View::scroll_y() const { return vbar->visible() ? (int)vbar->value() : 0; }
 
 void View::layout_children() {
   int sb = Fl::scrollbar_size();
-  // a bar only where the page is larger than the view
-  bool v = extent_h > h(), hz = extent_w > w() - (v ? sb : 0);
-  if (hz && !v) v = extent_h > h() - sb;
+  // a bar only where the page is larger than the view. The page is laid out
+  // for the width less a vertical bar (nsfl_view_get_dimensions) and comes
+  // out a pixel or two larger than asked: that is no reason to scroll.
+  const int slack = 2;
+  bool hz = extent_w > w() - sb + slack;
+  bool v = extent_h > h() - (hz ? sb : 0) + slack;
   int cw = w() - (v ? sb : 0), ch = h() - (hz ? sb : 0);
   canvas->resize(x(), y(), cw, ch);
   vbar->resize(x() + cw, y(), sb, ch);
@@ -474,8 +477,9 @@ void nsfl_view_set_scroll(void *view, int x, int y) { ((View *)view)->scroll_to(
 
 void nsfl_view_get_dimensions(void *view, int *w, int *h) {
   View *v = (View *)view;
-  // the whole view: the core lays out for it and the scroll bars come after
-  *w = v->w() - (v->vbar->visible() ? Fl::scrollbar_size() : 0);
+  // the width less a vertical bar, whether one is shown or not: the page
+  // keeps its layout when it grows long enough to scroll
+  *w = std::max(1, v->w() - Fl::scrollbar_size());
   *h = v->h();
 }
 

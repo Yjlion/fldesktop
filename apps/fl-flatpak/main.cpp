@@ -271,7 +271,7 @@ void permissions_dialog(const fp::App &app) {
   y += 32;
   Fl_Hold_Browser *fs = new Fl_Hold_Browser(28, y, 360, 120);
   fs->format_char(0);
-  fs->textsize(13);
+  fs->textsize(fld::ui_size(13));
   auto fill_fs = [fs, perms] {
     fs->clear();
     for (auto &f : perms->filesystems()) fs->add(fp::filesystem_label(f).c_str(), (void *)new std::string(f));
@@ -391,7 +391,7 @@ public:
     Fl_Button *prefs = new Fl_Button(12, H - 36 - 30, 200, 30, "Sources and Settings…");
     prefs->tooltip("Add, remove and change the sources of apps (Flatpak remotes); maintenance");
     prefs->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->open_prefs(); }, this);
-    nav->textsize(14);
+    nav->textsize(fld::ui_size(14));
     nav->format_char(0);
     nav->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->filter(); }, this);
     list = new AppList(220, 50, 380, H - 86);
@@ -400,7 +400,7 @@ public:
       return app_icon(catalog.apps[(size_t)shown[line - 1]], 32);
     };
     list->format_char(0);
-    list->textsize(14);
+    list->textsize(fld::ui_size(14));
     list->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->app_selected(); }, this);
     int dx = 612, dw = W - dx - 12;
     icon = new Fl_Box(dx, 50, 64, 64);
@@ -448,14 +448,14 @@ public:
       files_list = new Fl_Browser(dx, ty + 34, dw, th - 34);
       files_list->format_char(0);
       files_list->textfont(FL_COURIER);
-      files_list->textsize(12);
+      files_list->textsize(fld::ui_size(12));
       tab_files->resizable(files_list);
       tab_files->end();
       auto list_tab = [&](const char *label, Fl_Browser *&b) {
         Fl_Group *g = new Fl_Group(dx, ty, dw, th, label);
         b = new Fl_Hold_Browser(dx, ty, dw, th);
         b->format_char(0);
-        b->textsize(13);
+        b->textsize(fld::ui_size(13));
         b->tooltip("Double-click to show it");
         b->callback([](Fl_Widget *w, void *d) { ((StoreWindow *)d)->ref_clicked((Fl_Browser *)w); }, this);
         g->resizable(b);

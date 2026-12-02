@@ -153,7 +153,7 @@ public:
   int cols[5] = {260, 140, 160, 0, 0};
   WorldPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "World Clocks") {
     list = new Fl_Hold_Browser(X + 10, Y + 10, W - 20, H - 60);
-    list->textsize(16);
+    list->textsize(fld::ui_size(16));
     list->has_scrollbar(Fl_Browser_::VERTICAL);
     list->column_char('\t');
     list->column_widths(cols);
@@ -283,7 +283,7 @@ public:
   Fl_Check_Button *bg;
   AlarmsPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "Alarms") {
     list = new Fl_Hold_Browser(X + 10, Y + 10, W - 20, H - 96);
-    list->textsize(16);
+    list->textsize(fld::ui_size(16));
     static int cols[] = {120, 220, 0};
     list->column_widths(cols);
     list->column_char('\t');
@@ -520,7 +520,7 @@ public:
   StopwatchPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "Stopwatch") {
     show = new BigTime(X + 10, Y + 10, W - 20, (H - 60) / 2);
     laps = new Fl_Hold_Browser(X + 10, Y + 14 + (H - 60) / 2, W - 20, (H - 60) / 2 - 4);
-    laps->textsize(14);
+    laps->textsize(fld::ui_size(14));
     start = new Fl_Button(X + 10, Y + H - 44, 120, 34, "Start");
     start->callback([](Fl_Widget *, void *d) { ((StopwatchPage *)d)->toggle(); }, this);
     lap = new Fl_Button(X + 136, Y + H - 44, 100, 34, "Lap");

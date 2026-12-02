@@ -353,7 +353,7 @@ public:
     upd_install = new Fl_Button(W - 146, 48, 126, 28, "Install Updates");
     upd_install->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->install_updates(); }, this);
     upd_list = new IconCheckBrowser(20, 84, W - 40, (H - 120) / 2);
-    upd_list->textsize(13);
+    upd_list->textsize(fld::ui_size(13));
     upd_list->when(FL_WHEN_CHANGED);
     upd_list->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->update_selected(); }, this);
     upd_detail = new Fl_Text_Display(20, 92 + (H - 120) / 2, W - 40, H - 120 - (H - 120) / 2 - 14);
@@ -386,14 +386,14 @@ public:
     sw_show->add("Not installed");
     sw_show->value(0);
     sw_groups = new Fl_Hold_Browser(20, 84, 180, H - 120);
-    sw_groups->textsize(13);
+    sw_groups->textsize(fld::ui_size(13));
     sw_groups->add("Installed packages");
     for (auto &g : pk::groups()) sw_groups->add(pk::group_text(g).c_str());
     sw_groups->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->browse_group(); }, this);
     sw_list = new Fl_Hold_Browser(208, 84, W - 228, (H - 120) / 2 + 40);
     sw_list->format_char(0);
     sw_list->column_char('\t');
-    sw_list->textsize(13);
+    sw_list->textsize(fld::ui_size(13));
     static int widths[] = {200, 150, 110, 0};
     sw_list->column_widths(widths);
     sw_list->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->result_selected(); }, this);
@@ -417,7 +417,7 @@ public:
       files_list = new Fl_Browser(tx, cy + 34, tw, ch - 34);
       files_list->type(FL_HOLD_BROWSER);
       files_list->format_char(0);
-      files_list->textsize(12);
+      files_list->textsize(fld::ui_size(12));
       files_list->textfont(FL_COURIER);
       files_list->tooltip("Double-click to open the folder");
       files_list->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->file_clicked(); }, this);
@@ -430,7 +430,7 @@ public:
         list = new Fl_Hold_Browser(tx, cy + 34, tw, ch - 34);
         list->format_char(0);
         list->column_char('\t');
-        list->textsize(13);
+        list->textsize(fld::ui_size(13));
         static int dw[] = {200, 150, 0};
         list->column_widths(dw);
         list->tooltip("Double-click to show the package");
@@ -460,7 +460,7 @@ public:
     Fl_Box *rh = new Fl_Box(20, 48, W - 40, 28, "Software sources (check to enable):");
     rh->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     repo_list = new Fl_Check_Browser(20, 80, W - 40, H - 116);
-    repo_list->textsize(13);
+    repo_list->textsize(fld::ui_size(13));
     repo_list->when(FL_WHEN_CHANGED);
     repo_list->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->repo_toggled(); }, this);
     repo_tab->resizable(repo_list);
@@ -470,7 +470,7 @@ public:
     hist_list = new Fl_Browser(20, 48, W - 40, H - 84);
     hist_list->type(FL_HOLD_BROWSER);
     hist_list->format_char(0);
-    hist_list->textsize(13);
+    hist_list->textsize(fld::ui_size(13));
     hist_tab->resizable(hist_list);
     hist_tab->end();
     tabs->end();

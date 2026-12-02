@@ -162,7 +162,7 @@ BluetoothView::BluetoothView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) 
   for (Fl_Hold_Browser *b : {mine_, nearby_}) {
     b->format_char(0);
     b->column_char('\t');
-    b->textsize(14);
+    b->textsize(fld::ui_size(14));
     b->callback(list_cb, this);
     b->when(FL_WHEN_CHANGED | FL_WHEN_NOT_CHANGED);
   }

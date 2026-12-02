@@ -197,6 +197,7 @@ const Palette &palette() { return g_pal; }
 Fl_Font mono_font() { return g_mono; }
 int mono_size() { return g_mono_size; }
 int ui_font_size() { return g_ui_size; }
+int ui_size(int design_px) { return (design_px * g_ui_size + 7) / 14; }
 
 void set_window_icon(Fl_Window *w, const char *icon_name) {
   std::string p = icon_path(icon_name, 64);

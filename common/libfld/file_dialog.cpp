@@ -132,7 +132,7 @@ public:
     hidden->callback([](Fl_Widget *, void *d) { ((Dialog *)d)->refresh(); }, this);
     // places
     place_list = new Fl_Hold_Browser(8, 8, side - 4, H - 60);
-    place_list->textsize(13);
+    place_list->textsize(fld::ui_size(13));
     place_list->format_char(0);
     place_list->callback([](Fl_Widget *w, void *d) {
       Dialog *dl = (Dialog *)d;
@@ -152,7 +152,7 @@ public:
     static int widths[] = {0, 90, 150, 0};
     widths[0] = list->w() - 90 - 150 - 24;
     list->column_widths(widths);
-    list->textsize(13);
+    list->textsize(fld::ui_size(13));
     list->when(FL_WHEN_CHANGED | FL_WHEN_NOT_CHANGED | FL_WHEN_ENTER_KEY);
     list->callback([](Fl_Widget *, void *d) { ((Dialog *)d)->list_clicked(); }, this);
     int y = 44 + list_h + 8;

@@ -241,7 +241,7 @@ int main(int argc, char **argv) {
   g_size->callback([](Fl_Widget *, void *) { relayout_preview(); });
   Fl_Tile *tile = new Fl_Tile(0, 70, W, H - 70 - 66);
   g_list = new Fl_Hold_Browser(0, 70, LW, H - 70 - 66);
-  g_list->textsize(13);
+  g_list->textsize(fld::ui_size(13));
   g_list->callback([](Fl_Widget *, void *) {
     const fonts::Family *f = selected();
     if (f && f->user) g_remove->activate();

@@ -513,8 +513,9 @@ int main(int argc, char **argv) {
   g_list = new Fl_Hold_Browser(0, 50, SIDE, H - 50);
   g_list->box(FL_FLAT_BOX);
   g_list->color(p.bg);
-  // 13 px text and 16 px icons: all the pages fit on a 768 px screen
-  g_list->textsize(13);
+  // 13 px text (at the default 14 px font) and 16 px icons: all the pages fit
+  // on a 768 px screen; a larger font scrolls
+  g_list->textsize(fld::ui_size(13));
   g_list->selection_color(p.accent);
   g_list->callback(list_cb);
   side->resizable(g_list);

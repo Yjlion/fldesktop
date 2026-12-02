@@ -369,7 +369,7 @@ static void ui_show_request(const RequestInfo &info) {
   for (auto &kv : info.details) det += "\n" + kv.first + ": " + kv.second;
   d->details = new Fl_Multiline_Output(16, y, W - 32, 90);
   d->details->value(det.c_str());
-  d->details->textsize(11);
+  d->details->textsize(fld::ui_size(11));
   d->details->hide();
   d->win->end();
   d->win->size(W, y);

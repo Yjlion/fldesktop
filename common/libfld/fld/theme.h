@@ -31,6 +31,9 @@ bool panel_is_light_theme(const Ini &desktop);
 Fl_Font mono_font();
 int mono_size();
 int ui_font_size();
+// A size designed for the default 14 px interface font, scaled to the
+// configured one (FontSize, TextScale): list text, row heights.
+int ui_size(int design_px);
 std::string desktop_config_path();
 // Reads the appearance from this file instead of ~/.config/fldesktop/desktop.ini
 // (fl-greet: /etc/fldesktop/greeter.ini). Call before init_app().

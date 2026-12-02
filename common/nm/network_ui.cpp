@@ -419,7 +419,7 @@ static void build_editor(Editor *e) {
     static int pw[] = {110, 150, 0};
     e->wg_peers->column_widths(pw);
     e->wg_peers->column_char('\t');
-    e->wg_peers->textsize(12);
+    e->wg_peers->textsize(fld::ui_size(12));
     e->wg_peers->callback([](Fl_Widget *w, void *d) {
       Editor *ed = (Editor *)d;
       int i = ((Fl_Hold_Browser *)w)->value() - 1;
@@ -470,7 +470,7 @@ static void build_editor(Editor *e) {
     e->vpn_data = new Fl_Multiline_Input(LX, TY + 116, FW, H - 100 - 116 - 46, "Settings:");
     e->vpn_data->value(format_kv(s.vpn_data).c_str());
     e->vpn_data->textfont(FL_COURIER);
-    e->vpn_data->textsize(12);
+    e->vpn_data->textsize(fld::ui_size(12));
     e->vpn_data->tooltip("The plugin's settings, one \"key = value\" per line (e.g. remote = vpn.example.com)");
     Fl_Box *note = new Fl_Box(LX, H - 100 + 40 - 40, FW, 36,
                               "The keys depend on the VPN type; importing the provider's file fills them in.");
@@ -576,7 +576,7 @@ NetworkView::NetworkView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   summary_->labelcolor(p.fg_dim);
   summary_->labelsize(12);
   sidebar_ = new Fl_Hold_Browser(X, Y + 42, 210, H - 42);
-  sidebar_->textsize(13);
+  sidebar_->textsize(fld::ui_size(13));
   sidebar_->selection_color(p.accent);
   sidebar_->callback(sidebar_cb, this);
 
@@ -599,7 +599,7 @@ NetworkView::NetworkView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   dev_info_ = new Fl_Box(0, 0, 10, 10);
   dev_info_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP);
   dev_info_->labelfont(FL_COURIER);
-  dev_info_->labelsize(13);
+  dev_info_->labelsize(fld::ui_size(13));
   aps_ = new ApList(0, 0, 10, 10);
   aps_->on_activate = [this](const AccessPoint &) { wifi_connect_cb(nullptr, this); };
   wifi_connect_ = new Fl_Button(0, 0, 110, 30, "Connect");
@@ -615,7 +615,7 @@ NetworkView::NetworkView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   conn_page_->box(FL_FLAT_BOX);
   conn_page_->color(p.bg);
   conns_ = new Fl_Hold_Browser(0, 0, 10, 10);
-  conns_->textsize(13);
+  conns_->textsize(fld::ui_size(13));
   conns_->selection_color(p.accent);
   conns_->callback([](Fl_Widget *, void *d) {
     if (Fl::event_clicks()) conn_edit_cb(nullptr, d);

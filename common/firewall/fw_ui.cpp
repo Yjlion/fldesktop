@@ -56,7 +56,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   permanent_ = new fld::CheckButton(X, Y + 66, 420, 26, "Save changes permanently (also after a restart)");
   permanent_->value(1);
   zones_ = new Fl_Hold_Browser(X, Y + 100, 170, H - 100);
-  zones_->textsize(14);
+  zones_->textsize(fld::ui_size(14));
   zones_->format_char(0);
   zones_->callback([](Fl_Widget *w, void *d) {
     FirewallView *v = (FirewallView *)d;
@@ -76,7 +76,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   // services
   Fl_Group *g1 = new Fl_Group(dx, ty, dw, th, "Services");
   services_ = new Fl_Check_Browser(dx + 6, ty + 6, dw - 12, th - 12);
-  services_->textsize(13);
+  services_->textsize(fld::ui_size(13));
   services_->when(FL_WHEN_CHANGED);
   services_->callback([](Fl_Widget *w, void *d) {
     FirewallView *v = (FirewallView *)d;
@@ -93,7 +93,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   // ports
   Fl_Group *g2 = new Fl_Group(dx, ty, dw, th, "Ports");
   ports_ = new Fl_Hold_Browser(dx + 6, ty + 6, dw - 130, th - 12);
-  ports_->textsize(13);
+  ports_->textsize(fld::ui_size(13));
   Fl_Button *padd = new Fl_Button(dx + dw - 118, ty + 6, 112, 28, "Add…");
   padd->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
@@ -123,7 +123,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   Fl_Box *il = new Fl_Box(dx + 6, ty + 6, 300, 22, "Network interfaces in this zone");
   il->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   ifaces_ = new Fl_Hold_Browser(dx + 6, ty + 30, dw - 250, half - 30);
-  ifaces_->textsize(13);
+  ifaces_->textsize(fld::ui_size(13));
   iface_zone_ = new Fl_Choice(dx + dw - 238, ty + 30, 232, 28);
   iface_zone_->tooltip("Move an interface of the computer to this zone");
   iface_zone_->callback([](Fl_Widget *w, void *d) {
@@ -144,7 +144,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   Fl_Box *sl = new Fl_Box(dx + 6, ty + half + 6, 400, 22, "Source addresses (IP or network, e.g. 192.168.1.0/24)");
   sl->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   sources_ = new Fl_Hold_Browser(dx + 6, ty + half + 30, dw - 250, th - half - 36);
-  sources_->textsize(13);
+  sources_->textsize(fld::ui_size(13));
   Fl_Button *sadd = new Fl_Button(dx + dw - 238, ty + half + 30, 232, 28, "Add Source…");
   sadd->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
@@ -173,7 +173,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   Fl_Box *fl = new Fl_Box(dx + 6, ty + 40, 300, 22, "Port forwarding");
   fl->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   forwards_ = new Fl_Hold_Browser(dx + 6, ty + 64, dw - 130, th - 70);
-  forwards_->textsize(13);
+  forwards_->textsize(fld::ui_size(13));
   forwards_->format_char(0);
   Fl_Button *fadd = new Fl_Button(dx + dw - 118, ty + 64, 112, 28, "Add…");
   fadd->callback([](Fl_Widget *, void *d) {

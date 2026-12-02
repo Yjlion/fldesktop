@@ -11,6 +11,7 @@
 
 #include "fld/menus.h"
 #include "fld/notify.h"
+#include "fld/theme.h"
 #include "fld/util.h"
 #include "fld/widgets.h"
 #include "settings_common.h"
@@ -80,7 +81,7 @@ public:
     f.note(_("Notifications of these applications do not pop up (critical ones still do)."));
     f.row("", 130, wx, wy, ww);
     muted = new Fl_Hold_Browser(wx, wy, ww - 110, 130);
-    muted->textsize(13);
+    muted->textsize(fld::ui_size(13));
     for (auto &a : split(cfg.ini.get("Notifications", "Muted"), ';'))
       if (!trim(a).empty()) muted_apps.push_back(trim(a));
     Fl_Button *add = new Fl_Button(wx + ww - 100, wy, 100, 28, _("Add…"));

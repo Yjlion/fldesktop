@@ -77,7 +77,7 @@ class LogList : public Fl_Hold_Browser {
 public:
   LogList(int x, int y, int w, int h) : Fl_Hold_Browser(x, y, w, h) {
     format_char(0);
-    textsize(13);
+    textsize(fld::ui_size(13));
     box(FL_FLAT_BOX);
     color(fld::palette().bg2);
   }
@@ -415,7 +415,7 @@ void crashes_dialog() {
   Fl_Text_Display *view = new Fl_Text_Display(10, 168, 620, 240);
   view->buffer(buf);
   view->textfont(FL_COURIER);
-  view->textsize(12);
+  view->textsize(fld::ui_size(12));
   for (auto &r : reports) {
     char when[32];
     strftime(when, sizeof when, "%Y-%m-%d %H:%M", localtime(&r.when));
@@ -524,7 +524,7 @@ int main(int argc, char **argv) {
   Fl_Text_Display *detail = new Fl_Text_Display(0, y + (H - y - 26) * 2 / 3, W, (H - y - 26) - (H - y - 26) * 2 / 3);
   detail->buffer(g_detail_buf);
   detail->textfont(FL_COURIER);
-  detail->textsize(12);
+  detail->textsize(fld::ui_size(12));
   detail->wrap_mode(Fl_Text_Display::WRAP_AT_BOUNDS, 0);
   tile->end();
   g_status = new Fl_Box(8, H - 26, W - 16, 24);

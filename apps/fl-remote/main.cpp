@@ -520,7 +520,7 @@ int main(int argc, char **argv) {
   g_win = new Fl_Double_Window(W, H, "Remote Desktop");
   g_list = new Fl_Hold_Browser(8, 8, W - 16, H - 80);
   g_list->format_char('@');
-  g_list->textsize(14);
+  g_list->textsize(fld::ui_size(14));
   static int cols[] = {200, 60, 0};
   g_list->column_widths(cols);
   g_list->column_char('\t');

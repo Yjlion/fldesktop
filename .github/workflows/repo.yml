@@ -71,8 +71,10 @@ jobs:
           merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
-          name: arch-x86_64
+          # arch-x86_64, and arch-extras-x86_64 (the optional browsers)
+          pattern: arch-*
           path: pkgs
+          merge-multiple: true
 
       - name: Add the packages
         run: src/packaging/repo/publish.sh "$CHANNEL" debs pkgs site

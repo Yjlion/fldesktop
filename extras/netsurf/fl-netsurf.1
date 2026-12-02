@@ -1,0 +1,49 @@
+.TH FL-NETSURF 1 "December 2026" "fldesktop 0.1.4" "fldesktop"
+.SH NAME
+fl-netsurf \- a light web browser built on NetSurf
+.SH SYNOPSIS
+\fBfl-netsurf\fR [\fIURL\fR or \fIFILE\fR...]
+.SH DESCRIPTION
+A web browser in the desktop's look: NetSurf's engine lays out and draws the
+pages (HTML, CSS and basic JavaScript) and fldesktop's FLTK front end shows
+them, with tabs, an address bar that also searches the web, find in page,
+zoom and downloads to the Downloads folder.
+.PP
+Each \fIURL\fR or \fIFILE\fR opens in a tab of its own; without one the home
+page opens (the menu sets it to the page shown).
+.SH KEYS
+.TP
+\fBCtrl+T\fR, \fBCtrl+W\fR, \fBCtrl+Tab\fR
+New tab, close the tab, next tab (\fBCtrl+Shift+Tab\fR: previous).
+.TP
+\fBCtrl+N\fR
+New window.
+.TP
+\fBCtrl+L\fR
+The address bar.
+.TP
+\fBCtrl+F\fR
+Find in page (\fBEnter\fR: next, \fBShift+Enter\fR: previous).
+.TP
+\fBF5\fR, \fBCtrl+R\fR, \fBEscape\fR
+Reload, stop.
+.TP
+\fBAlt+Left\fR, \fBAlt+Right\fR, \fBAlt+Home\fR
+Back, forward, home page.
+.TP
+\fBCtrl++\fR, \fBCtrl+\-\fR, \fBCtrl+0\fR, \fBCtrl\fR+wheel
+Zoom.
+.PP
+This browser is in the optional package \fBfldesktop-netsurf\fR, which is
+not installed with the desktop.
+.SH FILES
+\fI~/.config/fldesktop/netsurf.ini\fR ([General] Home), \fI~/.config/fldesktop/netsurf/\fR
+(Choices, Cookies, URLs), \fI~/.cache/fldesktop-netsurf\fR,
+\fI/usr/share/fldesktop-netsurf\fR (NetSurf's resources).
+.SH ENVIRONMENT
+.TP
+\fBFLD_NETSURF_RESOURCES\fR
+NetSurf's resources (CSS, messages, welcome pages), instead of
+\fI/usr/share/fldesktop-netsurf\fR.
+.SH SEE ALSO
+\fBfl-dillo\fR(1), \fBfl-web\fR(1)

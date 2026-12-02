@@ -1,0 +1,58 @@
+Source: fldesktop-extras
+Section: web
+Priority: optional
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               ninja-build,
+               pkgconf,
+               libfltk1.4-dev,
+               libwayland-dev,
+               wayland-protocols,
+               libxkbcommon-dev,
+               libcairo2-dev,
+               libglib2.0-dev,
+               libssl-dev,
+               libpng-dev,
+               libjpeg-dev,
+               libwebp-dev,
+               libbrotli-dev,
+               zlib1g-dev,
+               libcurl4-openssl-dev,
+               libexpat1-dev,
+               gperf,
+               flex,
+               bison,
+               perl,
+               libhtml-parser-perl
+Standards-Version: 4.7.0
+Homepage: https://github.com/Yjlion/fldesktop
+Vcs-Browser: https://github.com/Yjlion/fldesktop
+Vcs-Git: https://github.com/Yjlion/fldesktop.git
+Rules-Requires-Root: no
+
+Package: fldesktop-dillo
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Conflicts: dillo
+Replaces: dillo
+Provides: dillo, www-browser
+Description: Dillo web browser built with FLTK 1.4, in the fldesktop look
+ Dillo is a small and fast web browser. This is Dillo 3.3 built from its
+ upstream source with FLTK 1.4, the toolkit of the fldesktop programs
+ (Debian's dillo package uses FLTK 1.3), and patched to take the desktop's
+ colours, accent and widget style: fl-dillo starts it so.
+ .
+ It is optional: the fldesktop desktop does not install it.
+
+Package: fldesktop-netsurf
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Provides: www-browser
+Description: web browser built on NetSurf, in the fldesktop look
+ fl-netsurf is a light web browser: NetSurf's engine lays out and draws the
+ pages (HTML, CSS, basic JavaScript) and fldesktop's FLTK front end shows
+ them, with tabs, an address bar that also searches, find in page, zoom and
+ downloads.
+ .
+ It is optional: the fldesktop desktop does not install it.

@@ -1,0 +1,56 @@
+Subject: fldesktop: the desktop's colours through DILLO_THEMERC
+
+fl-dillo writes the desktop's palette, accent and widget style as dillorc
+settings and passes the file in DILLO_THEMERC; it is read before the
+dillorc, which no longer sets colours of its own.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+---
+--- a/dillorc
++++ b/dillorc
+@@ -361,17 +361,19 @@
+ # by defining the traditional colors.  Please choose the color theme that
+ # better fits your distro.
+ 
++# fldesktop: fl-dillo passes the desktop's colours and accent (DILLO_THEMERC),
++# so none are set here. Colours set in ~/.dillo/dillorc still win.
+ #
+ # Gray theme (traditional)
+ #
+-ui_fg_color=black
+-ui_main_bg_color=#c6c6c6
+-ui_text_bg_color=#bfdabf
+-ui_selection_color=#191970
+-ui_button_highlight_color=#a9a9a9
+-ui_tab_active_bg_color=#87aca7
+-ui_tab_active_fg_color=black
+-ui_tab_bg_color=#b7beb7
++#ui_fg_color=black
++#ui_main_bg_color=#c6c6c6
++#ui_text_bg_color=#bfdabf
++#ui_selection_color=#191970
++#ui_button_highlight_color=#a9a9a9
++#ui_tab_active_bg_color=#87aca7
++#ui_tab_active_fg_color=black
++#ui_tab_bg_color=#b7beb7
+ 
+ #
+ # Earthly theme:
+--- a/src/dillo.cc
++++ b/src/dillo.cc
+@@ -480,6 +480,15 @@
+    // initialize default key bindings
+    Keys::init();
+ 
++   // fldesktop: the desktop's colours and widget style, written by fl-dillo
++   // into the file DILLO_THEMERC names; the dillorc read next still wins
++   {
++      const char *themerc = getenv("DILLO_THEMERC");
++      if (themerc && *themerc && (fp = fopen(themerc, "r"))) {
++         PrefsParser::parse(fp);
++      }
++   }
++
+    // parse dillorc
+    if ((fp = Paths::getPrefsFP(PATHS_RC_PREFS))) {
+       PrefsParser::parse(fp);

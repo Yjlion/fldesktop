@@ -1,0 +1,9 @@
+# fldesktop's FLTK front end for NetSurf: defaults
+# SPDX-License-Identifier: GPL-2.0-only
+
+NETSURF_USE_RSVG := NO
+NETSURF_USE_NSSVG := AUTO
+NETSURF_USE_ROSPRITE := NO
+NETSURF_FS_BACKING_STORE := YES
+CFLAGS += -O2
+CXXFLAGS += -O2

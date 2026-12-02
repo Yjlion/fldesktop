@@ -477,7 +477,10 @@ int main(int argc, char **argv) {
   const int W = 1100, H = 680;
   g_win = new Fl_Double_Window(W, H, "Logs");
   int y = 8;
-  g_source = new Fl_Choice(64, y, 240, 28, "Log:");
+  // the first column's labels ("Log:", "Program:") right-aligned before it
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+  int cx = std::max(64, (int)fl_width("Program:") + 16);
+  g_source = new Fl_Choice(cx, y, 304 - cx, 28, "Log:");
   for (const std::string &s : g_sources) {
     std::string label = s == "journal" ? "System journal" : s == "journal-user" ? "My journal" : fld::tilde(s);
     g_source->add(fld::Menu::text(label).c_str());
@@ -489,7 +492,7 @@ int main(int argc, char **argv) {
   }
   g_source->value(pick);
   g_source->callback([](Fl_Widget *, void *) { load(); });
-  g_since = new Fl_Choice(360, y, 150, 28, "From:");
+  g_since = new Fl_Choice(360, y, 150, 28, "When:");
   g_since->add("This boot|The boot before|The last hour|Today|The last 7 days");
   g_since->value(0);
   g_since->callback([](Fl_Widget *, void *) { load(); });
@@ -511,7 +514,7 @@ int main(int argc, char **argv) {
   Fl_Button *reload = new Fl_Button(W - 100, y, 92, 28, "Reload");
   reload->callback([](Fl_Widget *, void *) { load(); });
   y += 36;
-  g_program = new Fl_Choice(64, y, 240, 28, "From:");
+  g_program = new Fl_Choice(cx, y, 304 - cx, 28, "Program:");
   g_program->callback([](Fl_Widget *, void *) { refilter(); });
   g_search = new Fl_Input(360, y, W - 368, 28, "Find:");
   g_search->when(FL_WHEN_CHANGED);

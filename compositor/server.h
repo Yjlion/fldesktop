@@ -26,6 +26,7 @@
 #include "snap.h"
 #include "rules.h"
 #include "session.h"
+#include "supervise.h"
 #include "tile.h"
 
 #define FLWM_MAX_BINDINGS 96
@@ -232,6 +233,16 @@ struct flwm_switcher {
 	struct wlr_box box; /* layout coordinates */
 };
 
+/* a shell program fl-wm keeps running (supervise.c) */
+struct flwm_supervised {
+	char *cmd;
+	pid_t pid;
+	long started;
+	long crashes[SUPERVISE_MAX_CRASHES];
+	int ncrashes;
+	bool restart_pending;
+};
+
 struct flwm_server {
 	struct wl_display *wl_display;
 	struct wl_event_loop *event_loop;
@@ -370,6 +381,11 @@ struct flwm_server {
 	pid_t lock_pid; /* our fl-lock --locker child */
 	long lock_started;
 	struct wl_event_source *lock_restart_timer, *idle_timer, *sigchld;
+	/* the shell programs fl-wm keeps running (supervise.c) */
+	struct flwm_supervised supervised[FLWM_MAX_AUTOSTART];
+	int nsupervised;
+	struct wl_event_source *supervise_timer;
+	bool quitting; /* wl_display_run has returned: tearing down */
 	struct wl_event_source *blank_timer; /* [power] blank_minutes */
 	struct wl_event_source *anim_timer;  /* anim.c, while windows animate */
 	bool blanked;                        /* screens off by blank_timer */

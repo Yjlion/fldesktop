@@ -81,12 +81,19 @@ endif()
 if(FLD_BUILD_NETSURF)
   fld_require_source(netsurf)
   file(GLOB _ns_frontend ${CMAKE_CURRENT_SOURCE_DIR}/netsurf/fltk/*)
+  file(GLOB _ns_patches ${CMAKE_CURRENT_SOURCE_DIR}/netsurf/patches/*.patch)
+  list(SORT _ns_patches)
+  set(_ns_patch_cmds)
+  foreach(p ${_ns_patches})
+    list(APPEND _ns_patch_cmds COMMAND patch -p1 -N -i ${p})
+  endforeach()
   # the bundled libraries go into a shared library: position-independent code
   set(_ns_env ${CMAKE_COMMAND} -E env "CFLAGS=-fPIC -O2" "FLTK_CONFIG=${FLTK_CONFIG}")
   ExternalProject_Add(netsurf-upstream
     URL ${FLD_SRC_netsurf_FILE}
     URL_HASH SHA256=${FLD_SRC_netsurf_SHA256}
     DOWNLOAD_EXTRACT_TIMESTAMP ON
+    PATCH_COMMAND ${CMAKE_COMMAND} -E true ${_ns_patch_cmds}
     CONFIGURE_COMMAND ""
     # the libraries once (netsurf-all's build-stamp), then NetSurf with the
     # FLTK front end; again whenever extras/netsurf/fltk changes

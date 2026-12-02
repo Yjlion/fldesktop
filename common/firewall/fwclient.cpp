@@ -41,9 +41,16 @@ const char *kConfigIf = "org.fedoraproject.FirewallD1.config";
 const char *kConfigZoneIf = "org.fedoraproject.FirewallD1.config.zone";
 
 GDBusConnection *g_bus = nullptr;
+bool g_known = false;    // whether firewalld runs is known
 bool g_running = false;
 guint g_rebuild = 0;
 std::vector<Service> g_services; // read once per daemon start
+bool g_services_loaded = false;
+// Reading may need an administrator: without asking, a refusal shows the
+// view as locked (and does not cover it with a password prompt while it says
+// nothing). After unlock() reads may ask, as changes always may.
+bool g_interactive_reads = false;
+bool g_denied = false; // a read was refused
 
 GBusType bus_type() {
   const char *b = getenv("FLD_FIREWALLD_BUS");
@@ -52,16 +59,34 @@ GBusType bus_type() {
 
 // synchronous call on the GLib thread (local daemon, quick)
 GVariant *call_sync(const char *path, const char *iface, const char *method, GVariant *args, const char *rtype,
-                    std::string *err = nullptr) {
+                    std::string *err = nullptr, bool interactive = true) {
   GError *e = nullptr;
-  GVariant *r = g_dbus_connection_call_sync(g_bus, kName, path, iface, method, args,
-                                            rtype ? G_VARIANT_TYPE(rtype) : nullptr,
-                                            G_DBUS_CALL_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION, 30000, nullptr, &e);
+  GVariant *r = g_dbus_connection_call_sync(
+      g_bus, kName, path, iface, method, args, rtype ? G_VARIANT_TYPE(rtype) : nullptr,
+      interactive ? G_DBUS_CALL_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION : G_DBUS_CALL_FLAGS_NONE, 30000, nullptr, &e);
   if (!r && err) {
+    // a refusal is told by the error's name, which stripping drops
+    bool denied = g_error_matches(e, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED);
+    gchar *remote = g_dbus_error_get_remote_error(e);
+    if (remote && is_denied(remote)) denied = true;
+    g_free(remote);
     g_dbus_error_strip_remote_error(e);
     *err = e->message;
+    if (denied && !is_denied(*err)) *err = "NotAuthorized: " + *err;
   }
   g_clear_error(&e);
+  return r;
+}
+
+// a call that only reads; a refusal is remembered in g_denied
+GVariant *read_call(const char *path, const char *iface, const char *method, GVariant *args, const char *rtype) {
+  if (g_denied) {
+    if (args) g_variant_unref(g_variant_ref_sink(args));
+    return nullptr;
+  }
+  std::string err;
+  GVariant *r = call_sync(path, iface, method, args, rtype, &err, g_interactive_reads);
+  if (!r && is_denied(err)) g_denied = true;
   return r;
 }
 
@@ -116,13 +141,14 @@ Zone zone_from_settings(const std::string &name, GVariant *dict) {
 
 void load_services() {
   g_services.clear();
-  GVariant *r = call_sync(kPath, kName, "listServices", nullptr, "(as)");
+  GVariant *r = read_call(kPath, kName, "listServices", nullptr, "(as)");
   if (!r) return;
+  g_services_loaded = true;
   GVariant *list = g_variant_get_child_value(r, 0);
   for (auto &name : strv(list)) {
     Service s;
     s.name = name;
-    GVariant *st = call_sync(kPath, kName, "getServiceSettings2", g_variant_new("(s)", name.c_str()), "(a{sv})");
+    GVariant *st = read_call(kPath, kName, "getServiceSettings2", g_variant_new("(s)", name.c_str()), "(a{sv})");
     if (st) {
       GVariant *d = g_variant_get_child_value(st, 0);
       const char *x;
@@ -146,12 +172,14 @@ void load_services() {
 
 State build() {
   State s;
-  s.running = g_running;
+  s.status = !g_known ? Status::Connecting : g_running ? Status::Running : Status::NotRunning;
   // network interfaces of the system
   for (auto &n : fld::list_dir("/sys/class/net"))
     if (n != "lo") s.interfaces.push_back(n);
   std::sort(s.interfaces.begin(), s.interfaces.end());
   if (!g_running) return s;
+  g_denied = false;
+  if (!g_services_loaded) load_services();
   GError *e = nullptr;
   GVariant *st = g_dbus_connection_call_sync(g_bus, kName, kPath, "org.freedesktop.DBus.Properties", "GetAll",
                                              g_variant_new("(s)", kName), G_VARIANT_TYPE("(a{sv})"),
@@ -165,22 +193,22 @@ State build() {
     g_variant_unref(d);
     g_variant_unref(st);
   }
-  if (GVariant *r = call_sync(kPath, kName, "getDefaultZone", nullptr, "(s)")) {
+  if (GVariant *r = read_call(kPath, kName, "getDefaultZone", nullptr, "(s)")) {
     const char *z;
     g_variant_get(r, "(&s)", &z);
     s.default_zone = z;
     g_variant_unref(r);
   }
-  if (GVariant *r = call_sync(kPath, kName, "queryPanicMode", nullptr, "(b)")) {
+  if (GVariant *r = read_call(kPath, kName, "queryPanicMode", nullptr, "(b)")) {
     gboolean b;
     g_variant_get(r, "(b)", &b);
     s.panic = b;
     g_variant_unref(r);
   }
-  if (GVariant *r = call_sync(kPath, kZoneIf, "getZones", nullptr, "(as)")) {
+  if (GVariant *r = read_call(kPath, kZoneIf, "getZones", nullptr, "(as)")) {
     GVariant *list = g_variant_get_child_value(r, 0);
     for (auto &name : strv(list)) {
-      GVariant *zs = call_sync(kPath, kZoneIf, "getZoneSettings2", g_variant_new("(s)", name.c_str()), "(a{sv})");
+      GVariant *zs = read_call(kPath, kZoneIf, "getZoneSettings2", g_variant_new("(s)", name.c_str()), "(a{sv})");
       if (!zs) continue;
       GVariant *d = g_variant_get_child_value(zs, 0);
       Zone z = zone_from_settings(name, d);
@@ -192,19 +220,31 @@ State build() {
     g_variant_unref(list);
     g_variant_unref(r);
   }
+  if (g_denied) {
+    // what was read is incomplete: show none of it
+    State locked;
+    locked.status = Status::NotAuthorized;
+    locked.version = s.version;
+    locked.interfaces = s.interfaces;
+    return locked;
+  }
   std::sort(s.zones.begin(), s.zones.end(), [](const Zone &a, const Zone &b) { return a.name < b.name; });
   s.services = g_services;
+  s.running = true;
   return s;
 }
 
-gboolean do_rebuild(gpointer) {
-  g_rebuild = 0;
-  State s = build();
+void publish(const State &s) {
   fld::ui_call([s] {
     Client &c = Client::get();
     c.state_ = s;
     if (c.on_changed) c.on_changed();
   });
+}
+
+gboolean do_rebuild(gpointer) {
+  g_rebuild = 0;
+  publish(build());
   return G_SOURCE_REMOVE;
 }
 
@@ -271,6 +311,7 @@ void Client::start() {
     if (!g_bus) {
       g_printerr("fw: %s\n", e ? e->message : "no bus");
       g_clear_error(&e);
+      g_known = true;
       schedule();
       return;
     }
@@ -280,16 +321,29 @@ void Client::start() {
     g_bus_watch_name_on_connection(
         g_bus, kName, G_BUS_NAME_WATCHER_FLAGS_NONE,
         [](GDBusConnection *, const char *, const char *, gpointer) {
+          // the services are read with the rest, by the rebuild: nothing
+          // here may wait for a password before the view knows firewalld runs
+          g_known = true;
           g_running = true;
-          load_services();
+          g_services_loaded = false;
           schedule();
         },
         [](GDBusConnection *, const char *, gpointer) {
+          g_known = true;
           g_running = false;
           schedule();
         },
         nullptr, nullptr);
     schedule();
+  });
+}
+
+void Client::unlock() {
+  fld::glib_call([] {
+    if (!g_bus) return;
+    g_interactive_reads = true;
+    g_services_loaded = false;
+    publish(build());
   });
 }
 
@@ -429,10 +483,13 @@ bool parse_port(const std::string &text, std::string &port, std::string &proto) 
   return num(port.substr(0, dash), a) && num(port.substr(dash + 1), b) && a < b;
 }
 
+bool is_denied(const std::string &m) {
+  return m.find("NotAuthorized") != std::string::npos || m.find("not authorized") != std::string::npos ||
+         m.find("AccessDenied") != std::string::npos;
+}
+
 std::string error_text(const std::string &m) {
-  if (m.find("NotAuthorized") != std::string::npos || m.find("not authorized") != std::string::npos ||
-      m.find("AccessDenied") != std::string::npos)
-    return "You are not allowed to change the firewall.";
+  if (is_denied(m)) return "You are not allowed to change the firewall.";
   if (m.find("INVALID_PORT") != std::string::npos) return "The port is not valid.";
   if (m.find("INVALID_SERVICE") != std::string::npos) return "There is no such service.";
   if (m.find("INVALID_ZONE") != std::string::npos) return "There is no such zone.";

@@ -762,6 +762,7 @@ static void seat_request_start_drag(struct wl_listener *listener, void *data) {
 static void drag_destroy(struct wl_listener *listener, void *data) {
 	struct flwm_server *server = wl_container_of(listener, server, drag_destroy);
 	wl_list_remove(&server->drag_destroy.link);
+	wl_list_init(&server->drag_destroy.link);
 	if (server->drag_icon) wlr_scene_node_destroy(&server->drag_icon->node);
 	server->drag_icon = NULL;
 }
@@ -936,12 +937,38 @@ static void hot_corners(struct flwm_server *server) {
 	input_run_action(server, a->type, a->arg);
 }
 
+/* Pressing the title of a maximized or snapped window does not restore it
+ * yet: only a drag does, so a double click can still restore it in place. */
+static void begin_move(struct flwm_server *server, struct flwm_view *view) {
+	if (!view->fullscreen && (view->maximized || view->snap != FLWM_SNAP_NONE)) {
+		server->cursor_mode = FLWM_CURSOR_MOVE_PENDING;
+		server->grabbed_view = view;
+		server->press_x = server->cursor->x;
+		server->press_y = server->cursor->y;
+		return;
+	}
+	view_begin_interactive(view, FLWM_CURSOR_MOVE, 0);
+}
+
+#define MOVE_THRESHOLD 8 /* pixels the pointer moves before a pending move starts */
+
 static void process_cursor_motion(struct flwm_server *server, uint32_t time) {
 	zoom_cursor_moved(server);
 	view_pointer_moved(server);
 	if (server->drag_icon)
 		wlr_scene_node_set_position(&server->drag_icon->node, server->cursor->x, server->cursor->y);
 	switch (server->cursor_mode) {
+	case FLWM_CURSOR_MOVE_PENDING: {
+		double dx = server->cursor->x - server->press_x, dy = server->cursor->y - server->press_y;
+		if (dx * dx + dy * dy < MOVE_THRESHOLD * MOVE_THRESHOLD) return;
+		struct flwm_view *view = server->grabbed_view;
+		server->cursor_mode = FLWM_CURSOR_PASSTHROUGH;
+		server->grabbed_view = NULL;
+		if (!view) return;
+		view_begin_interactive(view, FLWM_CURSOR_MOVE, 0);
+		if (server->cursor_mode != FLWM_CURSOR_MOVE) return;
+	}
+	/* fall through */
 	case FLWM_CURSOR_MOVE:
 		view_set_position(server->grabbed_view, (int)(server->cursor->x - server->grab_x),
 			(int)(server->cursor->y - server->grab_y));
@@ -1082,7 +1109,7 @@ static void server_cursor_button(struct wl_listener *listener, void *data) {
 	/* Super / Alt + drag moves / resizes any normal window */
 	if (view && view->role == FLWM_ROLE_NORMAL && drag_mods) {
 		if (event->button == BTN_LEFT) {
-			view_begin_interactive(view, FLWM_CURSOR_MOVE, 0);
+			begin_move(server, view);
 			return;
 		}
 		if (event->button == BTN_RIGHT) {
@@ -1119,7 +1146,7 @@ static void server_cursor_button(struct wl_listener *listener, void *data) {
 		}
 		server->last_click_view = view;
 		server->last_click_time = event->time_msec;
-		view_begin_interactive(view, FLWM_CURSOR_MOVE, 0);
+		begin_move(server, view);
 		return;
 	}
 
@@ -1191,6 +1218,7 @@ void input_init(struct flwm_server *server) {
 	server->request_start_drag.notify = seat_request_start_drag;
 	wl_signal_add(&server->seat->events.request_start_drag, &server->request_start_drag);
 	server->start_drag.notify = seat_start_drag;
+	wl_list_init(&server->drag_destroy.link);
 	wl_signal_add(&server->seat->events.start_drag, &server->start_drag);
 
 	server->virtual_keyboard_mgr = wlr_virtual_keyboard_manager_v1_create(server->wl_display);
@@ -1208,6 +1236,10 @@ void input_init(struct flwm_server *server) {
 }
 
 void input_finish(struct flwm_server *server) {
+	/* a drag still going at exit: its end comes after the scene is gone */
+	wl_list_remove(&server->drag_destroy.link);
+	wl_list_init(&server->drag_destroy.link);
+	server->drag_icon = NULL;
 	wlr_seat_set_keyboard(server->seat, NULL);
 	wlr_keyboard_finish(&server->fallback_keyboard);
 }

@@ -361,7 +361,7 @@ std::string add_printer_dialog() {
   d.rescan->callback([](Fl_Widget *, void *p) { ((AddDialog *)p)->scan(); }, &d);
   d.devices = new Fl_Hold_Browser(16, 40, 528, 170);
   d.devices->format_char(0);
-  d.devices->textsize(13);
+  d.devices->textsize(fld::ui_size(13));
   d.devices->callback([](Fl_Widget *, void *p) { ((AddDialog *)p)->device_picked(); }, &d);
   d.status = new Fl_Box(16, 212, 528, 24);
   d.status->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
@@ -407,7 +407,7 @@ std::string add_printer_dialog() {
 PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   list_ = new Fl_Hold_Browser(X, Y, 220, H - 40);
   list_->format_char(0);
-  list_->textsize(14);
+  list_->textsize(fld::ui_size(14));
   list_->callback([](Fl_Widget *, void *d) {
     PrintersView *v = (PrintersView *)d;
     int i = v->list_->value() - 1;
@@ -536,7 +536,7 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   jobs_list_->type(FL_HOLD_BROWSER);
   jobs_list_->format_char(0);
   jobs_list_->column_char('\t');
-  jobs_list_->textsize(13);
+  jobs_list_->textsize(fld::ui_size(13));
   Fl_Box *jl = new Fl_Box(dx, y, 100, 22, "Jobs");
   jl->labelfont(FL_HELVETICA_BOLD);
   jl->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);

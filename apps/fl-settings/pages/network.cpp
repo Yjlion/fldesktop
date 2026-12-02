@@ -26,7 +26,7 @@ public:
     nm::Client::get().start();
     // the connections, and Proxy (pages/proxy.cpp) as the second tab
     Fl_Tabs *tabs = new fld::Tabs(X + 8, cy - 8, W - 16, H - (cy - Y));
-    int ty = cy - 8 + 30, th = H - (ty - Y);
+    int ty = cy - 8 + 30, th = H - (ty - Y) - 8; // to the tabs' bottom (they end 8 px up)
     nm::NetworkView *v = new nm::NetworkView(X + 8, ty, W - 16, th);
     v->label(_("Connections"));
     Fl_Group *proxy = proxy_tab(X + 8, ty, W - 16, th);

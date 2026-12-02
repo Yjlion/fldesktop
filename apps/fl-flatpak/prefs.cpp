@@ -174,7 +174,7 @@ public:
       static int cols[] = {110, 150, 230, 0};
       list->column_widths(cols);
       list->column_char('\t');
-      list->textsize(13);
+      list->textsize(fld::ui_size(13));
       list->callback([](Fl_Widget *, void *d) {
         PrefsWindow *p = (PrefsWindow *)d;
         p->update_buttons();

@@ -630,7 +630,7 @@ int main(int argc, char **argv) {
   g_tree->showroot(0);
   g_tree->box(FL_FLAT_BOX);
   g_tree->color(p.bg);
-  g_tree->item_labelsize(13);
+  g_tree->item_labelsize(fld::ui_size(13));
   g_tree->item_labelfgcolor(p.fg);
   g_tree->selection_color(p.accent);
   g_tree->connectorstyle(FL_TREE_CONNECTOR_NONE);
@@ -642,7 +642,7 @@ int main(int argc, char **argv) {
   g_places = new PlacesBrowser(0, TB, S.sidebar_w, H - TB - ST - 40);
   g_places->box(FL_FLAT_BOX);
   g_places->color(p.bg);
-  g_places->textsize(13);
+  g_places->textsize(fld::ui_size(13));
   g_places->selection_color(p.accent);
   g_places->callback([](Fl_Widget *w, void *) {
     int line = ((Fl_Hold_Browser *)w)->value();

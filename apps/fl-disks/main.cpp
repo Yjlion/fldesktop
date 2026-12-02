@@ -89,6 +89,12 @@ Fl_Box *add_label(int x, int y, int w, int h, const std::string &t, Fl_Align a =
   return b;
 }
 
+// wide enough for the label, the return arrow (about h wide) and padding
+int ok_width(const char *label, int h) {
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+  return std::max(140, (int)fl_width(label) + h + 24);
+}
+
 Fl_Button *danger_button(int x, int y, int w, int h, const char *l) {
   Fl_Button *b = new Fl_Button(x, y, w, h, l);
   b->color(fld::palette().danger);
@@ -138,9 +144,10 @@ struct Dialog {
   void buttons(const char *action, bool dangerous) {
     int by = y + 12;
     win->size(W, by + 46);
-    Fl_Button *cancel = new Fl_Button(W - 280, by, 110, 30, "Cancel");
+    int ow = ok_width(action, 30);
+    Fl_Button *cancel = new Fl_Button(W - 20 - ow - 10 - 110, by, 110, 30, "Cancel");
     cancel->callback([](Fl_Widget *, void *d) { ((Dialog *)d)->done = true; }, this);
-    ok = dangerous ? danger_button(W - 160, by, 140, 30, action) : new Fl_Return_Button(W - 160, by, 140, 30, action);
+    ok = dangerous ? danger_button(W - 20 - ow, by, ow, 30, action) : new Fl_Return_Button(W - 20 - ow, by, ow, 30, action);
     ok->callback([](Fl_Widget *, void *d) {
       Dialog *g = (Dialog *)d;
       g->accepted = g->done = true;
@@ -183,9 +190,10 @@ bool startup_warning() {
   t->align(t->align() | FL_ALIGN_TOP);
   Fl_Check_Button *hide = new fld::CheckButton(80, 222, 440, 26, "Don't show this again");
   int by = d.win->h() - 46;
-  Fl_Button *quit = new Fl_Button(d.W - 280, by, 110, 30, "Quit");
+  int ow = ok_width("I Understand", 30);
+  Fl_Button *quit = new Fl_Button(d.W - 20 - ow - 10 - 110, by, 110, 30, "Quit");
   quit->callback([](Fl_Widget *, void *p) { ((Dialog *)p)->done = true; }, &d);
-  d.ok = new Fl_Return_Button(d.W - 160, by, 140, 30, "I Understand");
+  d.ok = new Fl_Return_Button(d.W - 20 - ow, by, ow, 30, "I Understand");
   d.ok->callback([](Fl_Widget *, void *p) { ((Dialog *)p)->accepted = ((Dialog *)p)->done = true; }, &d);
   d.win->end();
   bool ok = d.run();

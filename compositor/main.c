@@ -372,9 +372,10 @@ int main(int argc, char *argv[]) {
 	}
 	if (startup_cmd) flwm_spawn(&server, startup_cmd);
 	else if (autostart)
-		for (int i = 0; i < server.config.nautostart; i++) flwm_spawn(&server, server.config.autostart[i]);
+		for (int i = 0; i < server.config.nautostart; i++) supervise_spawn(&server, server.config.autostart[i]);
 
 	wl_display_run(server.wl_display);
+	server.quitting = true;
 	/* logging out: remember the windows (or forget them) */
 	if (!startup_cmd) view_save_session(&server);
 
@@ -385,6 +386,7 @@ int main(int argc, char *argv[]) {
 	wl_event_source_remove(sig_usr2);
 	anim_finish(&server);
 	lock_finish(&server);
+	supervise_finish(&server);
 	xwayland_finish(&server);
 	workspace_finish(&server);
 	wl_display_destroy_clients(server.wl_display);

@@ -70,7 +70,7 @@ public:
     subtitle->labelsize(12);
     subtitle->labelcolor(p.fg_dim);
     target = new Fl_Choice(x + w - 312, y + 8, 300, 26);
-    target->textsize(12);
+    target->textsize(fld::ui_size(12));
     target->callback(target_cb, this);
     make_default = new Fl_Button(x + w - 312, y + 8, 300, 26, "Set as default");
     make_default->callback(default_cb, this);

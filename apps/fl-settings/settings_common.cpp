@@ -37,11 +37,18 @@ Fl_Box *Form::heading(const char *text) {
 }
 
 Fl_Box *Form::note(const char *text, int lines) {
-  Fl_Box *b = new Fl_Box(x_ + label_w_, y_, w_ - label_w_, 18 * lines + 2, text);
-  b->labelsize(12);
+  // as tall as the text wraps to: a fixed height let a longer translation or
+  // a larger font run into the next row
+  int size = ui_size(12), w = w_ - label_w_;
+  fl_font(FL_HELVETICA, size);
+  int mw = w - 6, mh = 0; // FLTK insets a label inside its box
+  if (text) fl_measure(text, mw, mh, 0);
+  int h = std::max(18 * lines, mh);
+  Fl_Box *b = new Fl_Box(x_ + label_w_, y_, w, h + 2, text);
+  b->labelsize(size);
   b->labelcolor(palette().fg_dim);
   b->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
-  y_ += 18 * lines + 8;
+  y_ += h + 8;
   return b;
 }
 

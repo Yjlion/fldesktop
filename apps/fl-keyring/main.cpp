@@ -115,7 +115,7 @@ public:
     search->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->fill(); }, this);
     list = new Fl_Hold_Browser(X + 8, Y + 82, lw - 6, H - 82 - 46);
     list->format_char(0);
-    list->textsize(13);
+    list->textsize(fld::ui_size(13));
     list->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->select(); }, this);
     add_btn = new Fl_Button(X + 8, Y + H - 40, 130, 30, "Add Password…");
     add_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->add(); }, this);
@@ -134,7 +134,7 @@ public:
     int dx = X + lw + 110, dw = W - lw - 130;
     label = new Fl_Input(dx, Y + 46, dw, 28, "Name:");
     attrs = new Fl_Multiline_Output(dx, Y + 82, dw, 110, "Details:");
-    attrs->textsize(12);
+    attrs->textsize(fld::ui_size(12));
     attrs->wrap(1);
     pass = new Fl_Secret_Input(dx, Y + 200, dw - 180, 28, "Password:");
     pass_plain = new Fl_Input(dx, Y + 200, dw - 180, 28);
@@ -368,7 +368,7 @@ public:
 
   SshPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "SSH Keys") {
     list = new Fl_Hold_Browser(X + 8, Y + 10, W - 16, H - 56);
-    list->textsize(13);
+    list->textsize(fld::ui_size(13));
     static int cols[] = {170, 90, 360, 0};
     list->column_widths(cols);
     list->column_char('\t');
@@ -491,7 +491,7 @@ public:
 
   GpgPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "GPG Keys") {
     list = new Fl_Hold_Browser(X + 8, Y + 10, W - 16, H - 56);
-    list->textsize(13);
+    list->textsize(fld::ui_size(13));
     static int cols[] = {300, 150, 130, 100, 100, 0};
     list->column_widths(cols);
     list->column_char('\t');

@@ -28,6 +28,10 @@ Fl_Image *icon_first(const std::vector<std::string> &names, int size);
 // SVG icon is drawn in the text colour, so it stays visible. Cached; never delete.
 Fl_Image *ui_icon(const std::string &name, int size);
 Fl_Image *ui_icon_first(const std::vector<std::string> &names, int size);
+// The same, with a single-colour icon drawn in `ink` whatever the palette:
+// on a selected row (the accent), in the accent's text colour.
+Fl_Image *ui_icon(const std::string &name, int size, Fl_Color ink);
+Fl_Image *ui_icon_first(const std::vector<std::string> &names, int size, Fl_Color ink);
 // An SVG drawn in one dark neutral ink (with optional white highlights),
 // without gradients or images: the kind ui_icon() recolours.
 bool svg_is_monochrome(const std::string &svg);

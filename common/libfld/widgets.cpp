@@ -127,6 +127,19 @@ int Tabs::tab_positions() {
   }
   int r = Fl_Tabs::tab_positions();
   for (int i = 0; i < children(); i++) child(i)->labelfont(fonts[(size_t)i]);
+  // FLTK leaves a few pixels between labels: with no frames around the tabs
+  // they read as one line. Add room after each, as much as fits.
+  int n = tab_count;
+  if (n > 0 && tab_pos && tab_width) {
+    int used = tab_pos[n];
+    int pad = std::min(ui_font_size(), (w() - used) / n);
+    if (pad > 0) {
+      for (int i = 0; i < n; i++) {
+        tab_width[i] += pad;
+        tab_pos[i + 1] = tab_pos[i] + tab_width[i];
+      }
+    }
+  }
   return r;
 }
 

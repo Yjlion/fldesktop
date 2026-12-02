@@ -162,7 +162,7 @@ BluetoothView::BluetoothView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) 
   for (Fl_Hold_Browser *b : {mine_, nearby_}) {
     b->format_char(0);
     b->column_char('\t');
-    b->textsize(14);
+    b->textsize(fld::ui_size(14));
     b->callback(list_cb, this);
     b->when(FL_WHEN_CHANGED | FL_WHEN_NOT_CHANGED);
   }
@@ -338,7 +338,8 @@ void BluetoothView::refresh() {
     widths[0] = std::max(120, b->w() - 220);
     b->column_widths(widths);
     if (keep) b->value(keep);
-    if (paths.empty()) b->add(paired ? "\tNo paired devices" : (a->powered ? "\tSearching…" : "\tBluetooth is off"));
+    // in the first column, where the eye starts (in the second it looked like a status)
+    if (paths.empty()) b->add(paired ? "No paired devices" : (a->powered ? "Searching…" : "Bluetooth is off"));
   };
   fill(mine_, mine_paths_, true);
   fill(nearby_, nearby_paths_, false);

@@ -83,7 +83,7 @@ DisplaysView::DisplaysView(int X, int Y, int W) : Fl_Group(X, Y, W, kHeight) {
   arr_ = new Arrangement(X, Y, W, kArrH);
   int ly = Y + kArrH + 10;
   list_ = new Fl_Hold_Browser(X, ly, kListW, 210);
-  list_->textsize(13);
+  list_->textsize(fld::ui_size(13));
   list_->callback([](Fl_Widget *, void *d) {
     DisplaysView *v = (DisplaysView *)d;
     if (v->list_->value() > 0) v->sel_ = v->list_->value() - 1;

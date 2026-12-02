@@ -76,7 +76,7 @@ public:
 
     f.row(_("Quick launch:"), 150, wx, wy, ww);
     quick = new Fl_Hold_Browser(wx, wy, ww - 110, 150);
-    quick->textsize(13);
+    quick->textsize(fld::ui_size(13));
     quick_ids = split(panel.ini.get("Panel", "QuickLaunch", "fl-files;fl-term;fl-edit"), ';');
     Fl_Button *add = new Fl_Button(wx + ww - 100, wy, 100, 28, _("Add…"));
     add->callback([](Fl_Widget *, void *d) { ((PanelPage *)d)->add_app(); }, this);

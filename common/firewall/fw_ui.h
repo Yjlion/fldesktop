@@ -26,7 +26,7 @@ private:
   Fl_Box *status_, *empty_, *zone_info_;
   Fl_Choice *default_zone_;
   Fl_Check_Button *panic_, *permanent_, *masq_;
-  Fl_Button *reload_, *to_perm_;
+  Fl_Button *reload_, *to_perm_, *unlock_;
   Fl_Hold_Browser *zones_;
   Fl_Tabs *tabs_;
   Fl_Check_Browser *services_;

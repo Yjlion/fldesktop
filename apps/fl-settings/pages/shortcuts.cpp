@@ -167,7 +167,7 @@ void app_shortcuts_dialog() {
   note.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   note.labelsize(12);
   Fl_Hold_Browser list(16, 56, 528, 244);
-  list.textsize(13);
+  list.textsize(fld::ui_size(13));
   static int widths[] = {170, 150, 0};
   list.column_widths(widths);
   list.column_char('\t');
@@ -247,7 +247,7 @@ public:
     bool two_rows = left_w + 24 + right_w > lw;
     int rows_h = two_rows ? 72 : 36;
     list = new Fl_Hold_Browser(X + 24, cy, lw, H - (cy - Y) - 28 - rows_h);
-    list->textsize(13);
+    list->textsize(fld::ui_size(13));
     static int widths[] = {220, 0};
     list->column_widths(widths);
     list->column_char('\t');

@@ -26,6 +26,7 @@
 #include "snap.h"
 #include "rules.h"
 #include "session.h"
+#include "supervise.h"
 #include "tile.h"
 
 #define FLWM_MAX_BINDINGS 96
@@ -36,6 +37,7 @@ enum flwm_cursor_mode {
 	FLWM_CURSOR_MOVE,
 	FLWM_CURSOR_RESIZE,
 	FLWM_CURSOR_PRESSED_BUTTON, /* pressed a titlebar button, waiting for release */
+	FLWM_CURSOR_MOVE_PENDING,   /* pressed a maximized or snapped window's title: a move once the pointer moves */
 };
 
 /* Special fldesktop shell clients, recognised by app_id + executable */
@@ -232,6 +234,16 @@ struct flwm_switcher {
 	struct wlr_box box; /* layout coordinates */
 };
 
+/* a shell program fl-wm keeps running (supervise.c) */
+struct flwm_supervised {
+	char *cmd;
+	pid_t pid;
+	long started;
+	long crashes[SUPERVISE_MAX_CRASHES];
+	int ncrashes;
+	bool restart_pending;
+};
+
 struct flwm_server {
 	struct wl_display *wl_display;
 	struct wl_event_loop *event_loop;
@@ -327,6 +339,7 @@ struct flwm_server {
 	struct flwm_view *grabbed_view;
 	enum flwm_decor_part pressed_part;
 	double grab_x, grab_y;
+	double press_x, press_y; /* FLWM_CURSOR_MOVE_PENDING: where the press was */
 	struct wlr_box grab_geobox;
 	uint32_t resize_edges;
 
@@ -354,6 +367,9 @@ struct flwm_server {
 	struct flwm_view *hover_view;      /* view whose title buttons show hover */
 	uint32_t last_click_time;
 	struct flwm_view *last_click_view;
+	/* the window that had the keyboard before the panel took it: the taskbar
+	 * still shows it as the active one, so a click on its button minimizes it */
+	struct flwm_view *panel_kept_active;
 
 	struct wlr_output_layout *output_layout;
 	struct wl_list outputs;
@@ -370,6 +386,11 @@ struct flwm_server {
 	pid_t lock_pid; /* our fl-lock --locker child */
 	long lock_started;
 	struct wl_event_source *lock_restart_timer, *idle_timer, *sigchld;
+	/* the shell programs fl-wm keeps running (supervise.c) */
+	struct flwm_supervised supervised[FLWM_MAX_AUTOSTART];
+	int nsupervised;
+	struct wl_event_source *supervise_timer;
+	bool quitting; /* wl_display_run has returned: tearing down */
 	struct wl_event_source *blank_timer; /* [power] blank_minutes */
 	struct wl_event_source *anim_timer;  /* anim.c, while windows animate */
 	bool blanked;                        /* screens off by blank_timer */

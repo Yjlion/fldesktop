@@ -1061,7 +1061,7 @@ int main(int argc, char **argv) {
   g_list = new PlaylistBrowser(W - SIDE, 0, SIDE, H - BAR - 40);
   g_list->box(FL_FLAT_BOX);
   g_list->color(pal.bg2);
-  g_list->textsize(13);
+  g_list->textsize(fld::ui_size(13));
   static int list_cols[] = {SIDE - 70, 0};
   g_list->column_widths(list_cols);
   g_list->column_char('\t');

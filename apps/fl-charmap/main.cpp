@@ -369,7 +369,7 @@ int main(int argc, char **argv) {
 
   Fl_Tile *tile = new Fl_Tile(0, TB, W, H - TB - BOT);
   g_blocks_list = new Fl_Hold_Browser(0, TB, SIDE, H - TB - BOT);
-  g_blocks_list->textsize(13);
+  g_blocks_list->textsize(fld::ui_size(13));
   g_blocks_list->selection_color(p.accent);
   g_blocks_list->add("★ Recently Used");
   for (auto &b : g_blocks) g_blocks_list->add(fld::escape_at(b.name).c_str());

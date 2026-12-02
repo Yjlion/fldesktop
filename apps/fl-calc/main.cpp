@@ -347,7 +347,7 @@ int main(int argc, char **argv) {
     make_key(8 + (i % 4) * (KW + GAP), (i / 4) * (KH + GAP), KW, KH, &kBasic[i]);
   g_basic->end();
   g_hist = new Fl_Hold_Browser(0, 0, HIST_W, 100);
-  g_hist->textsize(13);
+  g_hist->textsize(fld::ui_size(13));
   g_hist->callback([](Fl_Widget *w, void *) {
     int line = ((Fl_Hold_Browser *)w)->value();
     if (line < 1 || line > (int)S.history.size()) return;

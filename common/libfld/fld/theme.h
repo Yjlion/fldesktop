@@ -17,6 +17,11 @@ struct Palette {
 // scheme, colors and fonts. `app_id` becomes the Wayland app_id of all windows
 // (should match the program's .desktop file name without extension).
 void init_app(const char *app_id, int argc = 0, char **argv = nullptr);
+// Only the palette, scheme and fonts of init_app: no other threads (screen
+// reader support), no crash handler. For launchers that exec another program
+// at once (fl-dillo, fl-fltk-run): a thread still starting up in GLib while
+// they change the environment and exec could abort.
+void init_look(const char *app_id);
 const Palette &palette();
 class Ini;
 // Whether the panel is light: desktop.ini [Appearance] PanelTheme = light |
@@ -26,6 +31,9 @@ bool panel_is_light_theme(const Ini &desktop);
 Fl_Font mono_font();
 int mono_size();
 int ui_font_size();
+// A size designed for the default 14 px interface font, scaled to the
+// configured one (FontSize, TextScale): list text, row heights.
+int ui_size(int design_px);
 std::string desktop_config_path();
 // Reads the appearance from this file instead of ~/.config/fldesktop/desktop.ini
 // (fl-greet: /etc/fldesktop/greeter.ini). Call before init_app().

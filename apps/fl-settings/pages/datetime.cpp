@@ -76,7 +76,7 @@ public:
     filter->callback([](Fl_Widget *, void *d) { ((DateTimePage *)d)->fill_zones(); }, this);
     f.row("", 170, wx, wy, ww);
     zones = new Fl_Hold_Browser(wx, wy, ww, 170);
-    zones->textsize(13);
+    zones->textsize(fld::ui_size(13));
     zones->callback([](Fl_Widget *, void *d) {
       DateTimePage *p = (DateTimePage *)d;
       int i = p->zones->value() - 1;

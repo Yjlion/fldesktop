@@ -52,6 +52,14 @@ int main() {
   d.vendor = "Logitech";
   d.model = "MX";
   CHECK_EQ(d.name(), std::string("Logitech MX"));
+  // a battery's vendor as UPower passes it on from some firmware
+  CHECK_EQ(up::decode_hex_string("0x53 0x75 0x6E 0x77 0x6F 0x64 0x61 0x20 0x32 0x30 0x31 0x38"),
+           std::string("Sunwoda 2018"));
+  CHECK_EQ(up::decode_hex_string("0x41 0x42 0x00 0x00"), std::string("AB"));
+  CHECK_EQ(up::decode_hex_string("PABAS0241231"), std::string("PABAS0241231"));
+  CHECK_EQ(up::decode_hex_string("0x41 Dell"), std::string("0x41 Dell"));
+  CHECK_EQ(up::decode_hex_string("0x4"), std::string("0x4"));
+  CHECK_EQ(up::decode_hex_string(""), std::string(""));
 
   if (getenv("FLD_UPOWER_MOCK")) {
     Fl::lock();

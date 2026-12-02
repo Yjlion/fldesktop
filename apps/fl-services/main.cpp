@@ -55,7 +55,7 @@ class ServiceList : public Fl_Hold_Browser {
 public:
   ServiceList(int x, int y, int w, int h) : Fl_Hold_Browser(x, y, w, h) {
     format_char(0);
-    textsize(13);
+    textsize(fld::ui_size(13));
   }
   void item_draw(void *item, int X, int Y, int W, int H) const override {
     int line = lineno(item);
@@ -308,7 +308,7 @@ int main(int argc, char **argv) {
   Fl_Text_Display *d = new Fl_Text_Display(0, y + lh, W, H - y - 26 - lh);
   d->buffer(g_status_buf);
   d->textfont(FL_COURIER);
-  d->textsize(12);
+  d->textsize(fld::ui_size(12));
   tile->end();
   g_status = new Fl_Box(8, H - 26, W - 16, 24);
   g_status->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);

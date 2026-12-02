@@ -23,6 +23,8 @@
 #include <csignal>
 #include <cstring>
 #include <ctime>
+#include <langinfo.h>
+#include <locale.h>
 #include <map>
 #include <memory>
 #include <string>
@@ -179,6 +181,7 @@ class TaskButton : public Fl_Widget {
 public:
   Task *task;
   bool hover = false;
+  bool press_active = false; // the window was the active one when pressed
   TaskButton(Task *t, int x, int y, int w, int h) : Fl_Widget(x, y, w, h), task(t) {}
   void draw() override {
     // the active window shows only by its accent underline; a box on hover
@@ -250,10 +253,12 @@ int TaskButton::handle(int e) {
         zwlr_foreign_toplevel_handle_v1_close(task->handle);
         return 1;
       }
+      // as it was before the press: the press itself may move the focus
+      press_active = task->activated && !task->minimized;
       return 1;
     case FL_RELEASE:
       if (Fl::event_button() != FL_LEFT_MOUSE || !Fl::event_inside(this)) return 1;
-      if (task->activated && !task->minimized) {
+      if (press_active && !task->minimized) {
         zwlr_foreign_toplevel_handle_v1_set_minimized(task->handle);
       } else {
         if (task->minimized) zwlr_foreign_toplevel_handle_v1_unset_minimized(task->handle);
@@ -265,6 +270,33 @@ int TaskButton::handle(int e) {
 }
 
 // Calendar popup ---------------------------------------------------------------
+
+// The user's time locale (LC_TIME, else LANG), for the calendar only: the
+// programs' own LC_TIME stays "C" for their formats.
+static locale_t time_locale() {
+  static locale_t loc = [] {
+    locale_t l = newlocale(LC_TIME_MASK, "", (locale_t)0);
+    return l ? l : newlocale(LC_TIME_MASK, "C", (locale_t)0);
+  }();
+  return loc;
+}
+
+// The first day of the week, 0 = Sunday: Sunday in en_US, Monday in most of
+// Europe (glibc's first_weekday and week origin, as GTK reads them)
+static int first_weekday() {
+#ifdef __GLIBC__
+  locale_t loc = time_locale();
+  if (!loc) return 1;
+  int first = nl_langinfo_l(_NL_TIME_FIRST_WEEKDAY, loc)[0]; // 1 = the origin's day
+  union { unsigned int word; char *string; } origin;
+  origin.string = nl_langinfo_l(_NL_TIME_WEEK_1STDAY, loc);
+  int origin_day = origin.word == 19971201 ? 1 : 0; // 1997-11-30 was a Sunday
+  if (first < 1 || first > 7) return 1;
+  return (origin_day + first - 1) % 7;
+#else
+  return 1;
+#endif
+}
 
 class Calendar : public Fl_Widget {
 public:
@@ -293,7 +325,8 @@ public:
     tm.tm_hour = 12;
     mktime(&tm);
     char head[64];
-    strftime(head, sizeof head, "%B %Y", &tm);
+    if (!time_locale() || !strftime_l(head, sizeof head, "%B %Y", &tm, time_locale()))
+      strftime(head, sizeof head, "%B %Y", &tm);
     fl_font(FL_HELVETICA_BOLD, 15);
     fl_color(p.fg);
     fl_draw(head, x(), y() + 4, w(), 28, FL_ALIGN_CENTER);
@@ -301,10 +334,15 @@ public:
     fl_draw("‹", x() + 6, y() + 4, 24, 28, FL_ALIGN_CENTER);
     fl_draw("›", x() + w() - 30, y() + 4, 24, 28, FL_ALIGN_CENTER);
     int cw = (w() - 16) / 7, top = y() + 40;
-    const char *days[] = {"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"};
+    int start = first_weekday();
     fl_color(p.fg_dim);
-    for (int i = 0; i < 7; i++) fl_draw(days[i], x() + 8 + i * cw, top, cw, 20, FL_ALIGN_CENTER);
-    int wday = (tm.tm_wday + 6) % 7; // monday first
+    for (int i = 0; i < 7; i++) {
+      int wd = (start + i) % 7;
+      const char *name = time_locale() ? nl_langinfo_l(ABDAY_1 + wd, time_locale()) : nullptr;
+      static const char *const c_days[] = {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"};
+      fl_draw(name && *name ? name : c_days[wd], x() + 8 + i * cw, top, cw, 20, FL_ALIGN_CENTER);
+    }
+    int wday = (tm.tm_wday - start + 7) % 7; // the column of the 1st
     int mdays = 31;
     for (int d = 28; d <= 31; d++) {
       struct tm t2{};
@@ -721,6 +759,18 @@ static void volume_menu(fld::Menu &m) {
 
 static void volume_cb(Fl_Widget *w, void *) {
   if (panel_popup_toggle(w)) return; // open: a second click closes it
+  // measured, so that larger fonts fit: the slider takes what Mute leaves
+  const char *mute_l = _("Mute"), *settings_l = _("Sound Settings"), *mixer_l = _("Volume Mixer");
+  const char *hint_l = _("On the icon: scroll to adjust, middle-click to mute");
+  int row = std::max(26, fld::ui_font_size() + 12);
+  fl_font(FL_HELVETICA, fld::ui_size(12));
+  int bw = std::max(116, (int)std::max(fl_width(settings_l), fl_width(mixer_l)) + 20);
+  int PW = std::max(260, 12 + 2 * bw + 4 + 12);
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+  int mute_w = (int)fl_width(mute_l) + FL_NORMAL_SIZE + 14; // the box, a gap, the text
+  fl_font(FL_HELVETICA, fld::ui_size(11));
+  int hint_w = PW - 24, hint_h = 0;
+  fl_measure(hint_l, hint_w, hint_h, 0);
   int media_h = 0;
 #ifdef FLD_HAVE_MPRIS
   static mpris::Player player;
@@ -730,7 +780,9 @@ static void volume_cb(Fl_Widget *w, void *) {
     media_h = 62;
   }
 #endif
-  PanelPopup pop(260, 96 + media_h);
+  int oy = media_h;
+  int body_h = 12 + row + 4 + hint_h + 6 + row + 8;
+  PanelPopup pop(PW, body_h + media_h);
 #ifdef FLD_HAVE_MPRIS
   if (media_h) {
     // now playing: what, and the buttons (they act on the active player)
@@ -763,35 +815,37 @@ static void volume_cb(Fl_Widget *w, void *) {
       if (!b.on) fb->deactivate();
       bx += 32;
     }
-    Fl_Box *line = new Fl_Box(12, media_h - 6, 236, 1);
+    Fl_Box *line = new Fl_Box(12, media_h - 6, PW - 24, 1);
     line->box(FL_FLAT_BOX);
     line->color(fld::palette().border);
   }
 #endif
-  int oy = media_h;
-  Fl_Slider *s = new Fl_Slider(12, oy + 14, 180, 22);
+  int mute_x = PW - 12 - mute_w;
+  Fl_Slider *s = new Fl_Slider(12, oy + 12 + (row - 22) / 2, mute_x - 8 - 12, 22);
   s->type(FL_HOR_NICE_SLIDER);
   s->bounds(0, 100);
   s->step(1);
   s->value(std::min(100, P.volume_pct));
   s->callback([](Fl_Widget *sl, void *) { set_volume((int)((Fl_Slider *)sl)->value()); });
   s->when(FL_WHEN_CHANGED);
-  Fl_Check_Button *m = new fld::CheckButton(200, oy + 12, 56, 26, _("Mute"));
+  Fl_Check_Button *m = new fld::CheckButton(mute_x, oy + 12, mute_w, row, mute_l);
   m->value(P.muted);
   m->callback([](Fl_Widget *, void *) { toggle_mute(); });
-  Fl_Box *more = new Fl_Box(12, oy + 40, 236, 20);
-  more->labelsize(11);
+  int hy = oy + 12 + row + 4;
+  Fl_Box *more = new Fl_Box(12, hy, hint_w, hint_h);
+  more->labelsize(fld::ui_size(11));
   more->labelcolor(fld::palette().fg_dim);
-  more->label(_("On the icon: scroll to adjust, middle-click to mute"));
-  more->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
-  Fl_Button *settings = new Fl_Button(12, oy + 62, 116, 26, _("Sound Settings"));
-  settings->labelsize(12);
+  more->label(hint_l);
+  more->align(FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
+  int by = hy + hint_h + 6;
+  Fl_Button *settings = new Fl_Button(12, by, bw, row, settings_l);
+  settings->labelsize(fld::ui_size(12));
   settings->callback([](Fl_Widget *b, void *) {
     fld::spawn({"fl-settings", "sound"});
     b->window()->hide();
   });
-  Fl_Button *mixer = new Fl_Button(132, oy + 62, 116, 26, _("Volume Mixer"));
-  mixer->labelsize(12);
+  Fl_Button *mixer = new Fl_Button(PW - 12 - bw, by, bw, row, mixer_l);
+  mixer->labelsize(fld::ui_size(12));
   mixer->callback([](Fl_Widget *b, void *) {
     fld::spawn({"fl-mixer"});
     b->window()->hide();
@@ -883,7 +937,7 @@ static void quick_cb(Fl_Widget *w, void *) {
   e->launch();
 }
 
-static void power_cb(Fl_Widget *, void *) {
+static void power_cb(Fl_Widget *btn, void *) {
   using fld::PowerAction;
   fld::Menu m;
   for (PowerAction a : {PowerAction::Lock, PowerAction::LogOut, PowerAction::Suspend, PowerAction::Reboot,
@@ -892,7 +946,11 @@ static void power_cb(Fl_Widget *, void *) {
     m.item(fld::power_label(a), [a] { fld::confirm_power(a); }, flags);
     if (a == PowerAction::LogOut) m.divider();
   }
-  m.popup();
+  // against the button's edge, on the screen's side, never over the panel
+  // (at the pointer it opened below it and slid back over a bottom panel)
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+  int menu_h = 5 * (fl_height() + Fl::menu_linespacing()) + 8;
+  m.popup(btn->x(), P.top ? btn->y() + btn->h() : btn->y() - menu_h);
 }
 
 // True if a real keyboard is connected (a key device with auto repeat and the

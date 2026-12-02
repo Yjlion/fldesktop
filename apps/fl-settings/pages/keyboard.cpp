@@ -64,7 +64,7 @@ public:
     f.heading(_("Layouts"));
     f.row("", 130, wx, wy, ww);
     list = new Fl_Hold_Browser(wx - 200, wy, ww + 200 - 110, 130);
-    list->textsize(13);
+    list->textsize(fld::ui_size(13));
     Fl_Button *add = new Fl_Button(wx + ww - 100, wy, 100, 28, _("Add…"));
     add->callback([](Fl_Widget *, void *d) { ((KeyboardPage *)d)->add_layout(); }, this);
     Fl_Button *rm = new Fl_Button(wx + ww - 100, wy + 34, 100, 28, _("Remove"));

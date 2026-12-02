@@ -49,7 +49,7 @@ public:
   InfoView(int x, int y, int w, int h) : Fl_Hold_Browser(x, y, w, h) {
     box(FL_FLAT_BOX);
     color(fld::palette().bg2);
-    textsize(13);
+    textsize(fld::ui_size(13));
     has_scrollbar(VERTICAL);
   }
 
@@ -333,7 +333,7 @@ int main(int argc, char **argv) {
   g_pages = new Fl_Hold_Browser(0, TB, SW, H - TB - ST);
   g_pages->box(FL_FLAT_BOX);
   g_pages->color(p.bg);
-  g_pages->textsize(14);
+  g_pages->textsize(fld::ui_size(14));
   g_pages->selection_color(p.accent);
   g_pages->clear_visible_focus();
   struct PageLook {

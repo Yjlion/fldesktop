@@ -159,6 +159,7 @@ static void start_locker(struct flwm_server *server) {
 static int handle_sigchld(int sig, void *data) {
 	struct flwm_server *server = data;
 	(void)sig;
+	supervise_reap(server);
 	if (server->lock_pid <= 0) return 0;
 	int status;
 	pid_t r = waitpid(server->lock_pid, &status, WNOHANG);

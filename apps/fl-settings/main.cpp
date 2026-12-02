@@ -48,6 +48,7 @@ struct Entry {
   std::string desktop_id;  // external settings program
   std::string label;
   std::string focus;       // a setting on the page to point at (search results)
+  std::vector<std::string> icons; // the icon's names, the first found
 };
 static std::vector<Entry> g_entries;
 static std::vector<fld::DesktopEntry> g_external;
@@ -72,6 +73,19 @@ static bool matches(const std::string &text, const std::string &q) {
   return fld::lower(text).find(q) != std::string::npos;
 }
 
+// The selected line's single-colour icon (lock, battery, speaker) in the
+// accent's text colour: in the usual dark ink it vanished into the accent.
+static void update_icons() {
+  int sel = g_list->value();
+  for (size_t i = 0; i < g_entries.size(); i++) {
+    const Entry &e = g_entries[i];
+    if (e.icons.empty()) continue;
+    int line = (int)i + 1;
+    g_list->icon(line, line == sel ? fld::ui_icon_first(e.icons, 16, fld::palette().accent_fg)
+                                   : fld::ui_icon_first(e.icons, 16));
+  }
+}
+
 static void rebuild_list() {
   std::string q = fld::lower(fld::trim(g_search->value()));
   g_entries.clear();
@@ -93,6 +107,7 @@ static void rebuild_list() {
       Entry e;
       e.page_id = p.id;
       e.label = p.title;
+      e.icons = {p.icon, "preferences-system"};
       g_entries.push_back(e);
       g_list->add(("  " + fld::escape_at(p.title)).c_str());
       g_list->icon(g_list->size(), fld::ui_icon_first({p.icon, "preferences-system"}, 16));
@@ -112,6 +127,7 @@ static void rebuild_list() {
       e.page_id = h.page;
       e.focus = h.label;
       e.label = h.label;
+      e.icons = {pi->icon, "preferences-system"};
       g_entries.push_back(e);
       g_list->add(("  " + fld::escape_at(h.label) + "  — " + fld::escape_at(pi->title)).c_str());
       g_list->icon(g_list->size(), fld::ui_icon_first({pi->icon, "preferences-system"}, 16));
@@ -124,6 +140,7 @@ static void rebuild_list() {
     Entry e;
     e.desktop_id = d.id;
     e.label = d.name;
+    e.icons = {d.icon, "preferences-system"};
     g_entries.push_back(e);
     g_list->add(("  " + fld::escape_at(d.name)).c_str());
     g_list->icon(g_list->size(), fld::ui_icon_first({d.icon, "preferences-system"}, 16));
@@ -136,6 +153,7 @@ static void rebuild_list() {
   int sel = g_list->value();
   g_list->topline(1);
   if (sel > 0 && !g_list->displayed(sel)) g_list->middleline(sel);
+  update_icons();
 }
 
 // The page area scrolls: pages keep the height their widgets need and a
@@ -325,6 +343,7 @@ static void show_page(const std::string &asked) {
         g_list->value((int)i + 1);
         break;
       }
+  update_icons();
   g_win->redraw();
 }
 
@@ -399,6 +418,7 @@ static void point_at(const std::string &asked, const std::string &label, bool fo
 }
 
 static void list_cb(Fl_Widget *, void *) {
+  update_icons();
   int line = g_list->value();
   if (line < 1 || line > (int)g_entries.size()) return;
   const Entry &e = g_entries[line - 1];
@@ -513,8 +533,9 @@ int main(int argc, char **argv) {
   g_list = new Fl_Hold_Browser(0, 50, SIDE, H - 50);
   g_list->box(FL_FLAT_BOX);
   g_list->color(p.bg);
-  // 13 px text and 16 px icons: all the pages fit on a 768 px screen
-  g_list->textsize(13);
+  // 13 px text (at the default 14 px font) and 16 px icons: all the pages fit
+  // on a 768 px screen; a larger font scrolls
+  g_list->textsize(fld::ui_size(13));
   g_list->selection_color(p.accent);
   g_list->callback(list_cb);
   side->resizable(g_list);

@@ -59,3 +59,10 @@ path = "extras/dillo/patches/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Yjlion and fldesktop contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# a fix to libnslog (part of netsurf-all), which is MIT licensed
+[[annotations]]
+path = "extras/netsurf/patches/0002-libnslog-double-free.patch"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Yjlion and fldesktop contributors"
+SPDX-License-Identifier = "MIT"

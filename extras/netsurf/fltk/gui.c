@@ -74,7 +74,8 @@ static char *urls_path; /* the visited addresses (url_file is not an option of e
 
 static void nsfl_quit(void)
 {
-	urldb_save_cookies(nsoption_charp(cookie_jar));
+	if (nsoption_charp(cookie_jar) != NULL)
+		urldb_save_cookies(nsoption_charp(cookie_jar));
 	if (urls_path != NULL)
 		urldb_save(urls_path);
 }
@@ -509,7 +510,7 @@ static const struct plotter_table plotters = {
 static nserror set_defaults(struct nsoption_s *defaults)
 {
 	(void)defaults;
-	char *p;
+	char *p = NULL;
 	if (netsurf_mkpath(&p, NULL, 2, config_dir_s, "Cookies") == NSERROR_OK) {
 		nsoption_setnull_charp(cookie_file, strdup(p));
 		nsoption_setnull_charp(cookie_jar, p);
@@ -569,7 +570,7 @@ int nsfl_core_init(const char *resources, const char *config_dir, const char *ca
 	nslog_init(NULL, argc, argv);
 	if (nsoption_init(set_defaults, &nsoptions, &nsoptions_default) != NSERROR_OK)
 		return -1;
-	char *choices;
+	char *choices = NULL;
 	if (netsurf_mkpath(&choices, NULL, 2, config_dir, "Choices") == NSERROR_OK) {
 		nsoption_read(choices, nsoptions);
 		free(choices);
@@ -588,11 +589,14 @@ int nsfl_core_init(const char *resources, const char *config_dir, const char *ca
 	nsfl_fetch_filetype_init(filepath_sfinddef(respaths, buf, "mime.types", "/etc/"));
 	if (urls_path != NULL)
 		urldb_load(urls_path);
-	urldb_load_cookies(nsoption_charp(cookie_file));
+	if (nsoption_charp(cookie_file) != NULL)
+		urldb_load_cookies(nsoption_charp(cookie_file));
 
 	char *engines = filepath_find(respaths, "SearchEngines");
-	search_web_init(engines);
-	free(engines);
+	if (engines != NULL) {
+		search_web_init(engines);
+		free(engines);
+	}
 	search_web_select_provider(nsoption_int(search_provider));
 	return 0;
 }

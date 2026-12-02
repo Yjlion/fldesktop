@@ -724,6 +724,18 @@ static void volume_menu(fld::Menu &m) {
 
 static void volume_cb(Fl_Widget *w, void *) {
   if (panel_popup_toggle(w)) return; // open: a second click closes it
+  // measured, so that larger fonts fit: the slider takes what Mute leaves
+  const char *mute_l = _("Mute"), *settings_l = _("Sound Settings"), *mixer_l = _("Volume Mixer");
+  const char *hint_l = _("On the icon: scroll to adjust, middle-click to mute");
+  int row = std::max(26, fld::ui_font_size() + 12);
+  fl_font(FL_HELVETICA, fld::ui_size(12));
+  int bw = std::max(116, (int)std::max(fl_width(settings_l), fl_width(mixer_l)) + 20);
+  int PW = std::max(260, 12 + 2 * bw + 4 + 12);
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+  int mute_w = (int)fl_width(mute_l) + FL_NORMAL_SIZE + 14; // the box, a gap, the text
+  fl_font(FL_HELVETICA, fld::ui_size(11));
+  int hint_w = PW - 24, hint_h = 0;
+  fl_measure(hint_l, hint_w, hint_h, 0);
   int media_h = 0;
 #ifdef FLD_HAVE_MPRIS
   static mpris::Player player;
@@ -733,7 +745,9 @@ static void volume_cb(Fl_Widget *w, void *) {
     media_h = 62;
   }
 #endif
-  PanelPopup pop(260, 96 + media_h);
+  int oy = media_h;
+  int body_h = 12 + row + 4 + hint_h + 6 + row + 8;
+  PanelPopup pop(PW, body_h + media_h);
 #ifdef FLD_HAVE_MPRIS
   if (media_h) {
     // now playing: what, and the buttons (they act on the active player)
@@ -766,35 +780,37 @@ static void volume_cb(Fl_Widget *w, void *) {
       if (!b.on) fb->deactivate();
       bx += 32;
     }
-    Fl_Box *line = new Fl_Box(12, media_h - 6, 236, 1);
+    Fl_Box *line = new Fl_Box(12, media_h - 6, PW - 24, 1);
     line->box(FL_FLAT_BOX);
     line->color(fld::palette().border);
   }
 #endif
-  int oy = media_h;
-  Fl_Slider *s = new Fl_Slider(12, oy + 14, 180, 22);
+  int mute_x = PW - 12 - mute_w;
+  Fl_Slider *s = new Fl_Slider(12, oy + 12 + (row - 22) / 2, mute_x - 8 - 12, 22);
   s->type(FL_HOR_NICE_SLIDER);
   s->bounds(0, 100);
   s->step(1);
   s->value(std::min(100, P.volume_pct));
   s->callback([](Fl_Widget *sl, void *) { set_volume((int)((Fl_Slider *)sl)->value()); });
   s->when(FL_WHEN_CHANGED);
-  Fl_Check_Button *m = new fld::CheckButton(200, oy + 12, 56, 26, _("Mute"));
+  Fl_Check_Button *m = new fld::CheckButton(mute_x, oy + 12, mute_w, row, mute_l);
   m->value(P.muted);
   m->callback([](Fl_Widget *, void *) { toggle_mute(); });
-  Fl_Box *more = new Fl_Box(12, oy + 40, 236, 20);
-  more->labelsize(11);
+  int hy = oy + 12 + row + 4;
+  Fl_Box *more = new Fl_Box(12, hy, hint_w, hint_h);
+  more->labelsize(fld::ui_size(11));
   more->labelcolor(fld::palette().fg_dim);
-  more->label(_("On the icon: scroll to adjust, middle-click to mute"));
-  more->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
-  Fl_Button *settings = new Fl_Button(12, oy + 62, 116, 26, _("Sound Settings"));
-  settings->labelsize(12);
+  more->label(hint_l);
+  more->align(FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
+  int by = hy + hint_h + 6;
+  Fl_Button *settings = new Fl_Button(12, by, bw, row, settings_l);
+  settings->labelsize(fld::ui_size(12));
   settings->callback([](Fl_Widget *b, void *) {
     fld::spawn({"fl-settings", "sound"});
     b->window()->hide();
   });
-  Fl_Button *mixer = new Fl_Button(132, oy + 62, 116, 26, _("Volume Mixer"));
-  mixer->labelsize(12);
+  Fl_Button *mixer = new Fl_Button(PW - 12 - bw, by, bw, row, mixer_l);
+  mixer->labelsize(fld::ui_size(12));
   mixer->callback([](Fl_Widget *b, void *) {
     fld::spawn({"fl-mixer"});
     b->window()->hide();
@@ -886,7 +902,7 @@ static void quick_cb(Fl_Widget *w, void *) {
   e->launch();
 }
 
-static void power_cb(Fl_Widget *, void *) {
+static void power_cb(Fl_Widget *btn, void *) {
   using fld::PowerAction;
   fld::Menu m;
   for (PowerAction a : {PowerAction::Lock, PowerAction::LogOut, PowerAction::Suspend, PowerAction::Reboot,
@@ -895,7 +911,11 @@ static void power_cb(Fl_Widget *, void *) {
     m.item(fld::power_label(a), [a] { fld::confirm_power(a); }, flags);
     if (a == PowerAction::LogOut) m.divider();
   }
-  m.popup();
+  // against the button's edge, on the screen's side, never over the panel
+  // (at the pointer it opened below it and slid back over a bottom panel)
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+  int menu_h = 5 * (fl_height() + Fl::menu_linespacing()) + 8;
+  m.popup(btn->x(), P.top ? btn->y() + btn->h() : btn->y() - menu_h);
 }
 
 // True if a real keyboard is connected (a key device with auto repeat and the

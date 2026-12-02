@@ -26,7 +26,7 @@ public:
     Fl_Group *g = page_group(X, Y, W, H, N_("Input"), cy);
     resizable(g);
     Fl_Tabs *tabs = new fld::Tabs(X + 8, cy - 8, W - 16, H - (cy - Y));
-    int ty = cy - 8 + 30, tw = W - 16, th = H - (ty - Y);
+    int ty = cy - 8 + 30, tw = W - 16, th = H - (ty - Y) - 8; // to the tabs' bottom (they end 8 px up)
     // the labels are the pages' titles: that is how their ids find the tab
     Fl_Group *kb = keyboard_tab(X + 8, ty, tw, th);
     kb->label(_("Keyboard"));

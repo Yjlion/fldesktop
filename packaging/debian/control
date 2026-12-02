@@ -84,7 +84,7 @@ Recommends: fldesktop-greeter, adwaita-icon-theme, fonts-dejavu-core, fldesktop-
             fldesktop-passwords, fldesktop-pinentry, fldesktop-logs, fldesktop-services, fldesktop-paint, fldesktop-fonts, fldesktop-clock, fldesktop-remote, fldesktop-scan,
             plymouth, plymouth-themes, fldesktop-plymouth-theme, power-profiles-daemon, avahi-daemon, libnss-mdns,
             gnome-keyring, libpam-gnome-keyring, orca
-Suggests: fonts-noto-color-emoji
+Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf
 Description: lightweight Wayland desktop built with FLTK (metapackage)
  fldesktop is a small desktop environment for Wayland made with the FLTK
  toolkit: its own wlroots compositor, a taskbar panel, an application
@@ -157,8 +157,10 @@ Depends: fldesktop-wm (= ${binary:Version}), xdg-user-dirs, ${shlibs:Depends}, $
 Recommends: dbus-user-session, pipewire-audio | pipewire, wireplumber, network-manager,
             fldesktop-polkit-agent, fldesktop-notifyd, xdg-desktop-portal-fl,
             bluez, cups, upower, udisks2, grim, wl-clipboard,
-            gstreamer1.0-pipewire, gstreamer1.0-plugins-good
-Suggests: power-profiles-daemon, iio-sensor-proxy, fprintd
+            gstreamer1.0-pipewire, gstreamer1.0-plugins-good,
+            fltk1.4-games
+Suggests: power-profiles-daemon, iio-sensor-proxy, fprintd,
+          qt6ct | qt6-gtk-platformtheme, qt5ct | qt5-gtk-platformtheme
 Description: fldesktop panel, launcher and desktop
  The fldesktop session: fl-panel (taskbar, clock, network, volume, battery,
  Bluetooth, printing, notifications, on-screen keyboard button and power
@@ -166,9 +168,10 @@ Description: fldesktop panel, launcher and desktop
  application menu), fl-desktop (wallpaper and desktop icons), XDG
  autostart support, fl-snip (screenshots of an area, a window or the whole
  screen, with an editor to mark them up) and the wayland-sessions entry.
- Also menu entries that start FLTK's games (Blocks, Checkers, Sudoku), when
- installed, in the desktop's look (fl-fltk-run), and fl-eyes, a pair of eyes
- that follow the pointer.
+ Also menu entries that start FLTK's games (Blocks, Checkers, Sudoku, from
+ fltk1.4-games) in the desktop's look (fl-fltk-run), and fl-eyes, a pair of
+ eyes that follow the pointer. Qt programs take the desktop's colours and
+ accent through qt6ct/qt5ct or Qt's GTK platform theme.
 
 Package: fldesktop-greeter
 Architecture: any

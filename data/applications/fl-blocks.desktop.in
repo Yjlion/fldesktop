@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Blocks
+Comment=Drop the falling blocks to clear rows
+Exec=fl-fltk-run @FLD_FLTK_GAMES_DIR@@FLD_FLTK_GAMES_PREFIX@blocks
+TryExec=@FLD_FLTK_GAMES_DIR@@FLD_FLTK_GAMES_PREFIX@blocks
+Icon=applications-games
+Categories=Game;BlocksGame;
+Keywords=puzzle;blocks;tetromino;
+StartupWMClass=@FLD_FLTK_GAMES_PREFIX@blocks
+# the distribution's own unthemed entry for the same game (Debian's fltk1.4-games)
+X-FLD-Replaces=flblocks.desktop;

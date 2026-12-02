@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Checkers
+Comment=Play checkers against the computer
+Exec=fl-fltk-run @FLD_FLTK_GAMES_DIR@@FLD_FLTK_GAMES_PREFIX@checkers
+TryExec=@FLD_FLTK_GAMES_DIR@@FLD_FLTK_GAMES_PREFIX@checkers
+Icon=applications-games
+Categories=Game;BoardGame;
+Keywords=draughts;board;
+StartupWMClass=@FLD_FLTK_GAMES_PREFIX@checkers
+# the distribution's own unthemed entry for the same game (Debian's fltk1.4-games)
+X-FLD-Replaces=flcheckers.desktop;

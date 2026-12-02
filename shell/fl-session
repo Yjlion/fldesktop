@@ -55,12 +55,22 @@ if [ -z "$XCURSOR_THEME" ]; then
 fi
 
 # Qt programs: colours, icons and the accent through qt5ct / qt6ct, whose
-# colour scheme Settings > Appearance writes (fld::export_toolkit_theme)
+# colour scheme Settings > Appearance writes (fld::export_toolkit_theme).
+# Without them, Qt's GTK 3 platform theme: it takes its colours (selection,
+# menus) from GTK 3, whose gtk.css carries the accent too.
 if [ -z "$QT_QPA_PLATFORMTHEME" ]; then
 	if command -v qt5ct >/dev/null 2>&1; then
 		export QT_QPA_PLATFORMTHEME=qt5ct # qt6ct answers to this name too
 	elif command -v qt6ct >/dev/null 2>&1; then
 		export QT_QPA_PLATFORMTHEME=qt6ct
+	else
+		for p in /usr/lib/qt6/plugins /usr/lib/*/qt6/plugins /usr/lib64/qt6/plugins \
+			/usr/lib/qt/plugins /usr/lib/*/qt5/plugins /usr/lib64/qt5/plugins; do
+			if [ -e "$p/platformthemes/libqgtk3.so" ]; then
+				export QT_QPA_PLATFORMTHEME=gtk3
+				break
+			fi
+		done
 	fi
 fi
 

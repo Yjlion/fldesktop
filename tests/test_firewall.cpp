@@ -1,6 +1,22 @@
-// firewalld helpers: port parsing, texts
+// firewalld helpers: port parsing, texts; with FLD_FW_MOCK (set by
+// firewall-mock.sh) the client against a mock firewalld that answers
+// ("allow") or refuses every read ("deny")
+#include <FL/Fl.H>
+
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+
 #include "fwclient.h"
 #include "test.h"
+
+static bool wait_for(std::function<bool()> cond, double secs = 5) {
+  for (double t = 0; t < secs; t += 0.02) {
+    if (cond()) return true;
+    Fl::wait(0.02);
+  }
+  return cond();
+}
 
 int main() {
   std::string port, proto;
@@ -31,5 +47,31 @@ int main() {
   st.zones.push_back(z);
   CHECK(st.zone("home") != nullptr);
   CHECK(st.zone("work") == nullptr);
+  CHECK(st.status == fw::Status::Connecting); // not "not running" before anything is known
+  CHECK(fw::is_denied("org.fedoraproject.FirewallD1.NotAuthorizedException: x"));
+  CHECK(fw::is_denied("org.freedesktop.DBus.Error.AccessDenied"));
+  CHECK(!fw::is_denied("INVALID_ZONE"));
+
+  if (const char *mode = getenv("FLD_FW_MOCK")) {
+    bool deny = !strcmp(mode, "deny");
+    Fl::lock();
+    fw::Client &c = fw::Client::get();
+    bool saw_not_running = false;
+    c.on_changed = [&] { saw_not_running |= c.state().status == fw::Status::NotRunning; };
+    c.start();
+    if (deny) {
+      CHECK(wait_for([&] { return c.state().status == fw::Status::NotAuthorized; }));
+      CHECK(!c.state().running);
+      CHECK(c.state().zones.empty());
+      CHECK_EQ(c.state().version, std::string("2.3.0"));
+    } else {
+      CHECK(wait_for([&] { return c.state().status == fw::Status::Running && !c.state().zones.empty(); }));
+      CHECK(c.state().running);
+      CHECK_EQ(c.state().default_zone, std::string("public"));
+      CHECK_EQ(c.state().zones.size(), (size_t)2);
+      CHECK(c.state().service("ssh") != nullptr);
+    }
+    CHECK(!saw_not_running);
+  }
   return test_result("firewall");
 }

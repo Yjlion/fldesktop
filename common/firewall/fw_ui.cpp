@@ -222,6 +222,9 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   empty_->align(FL_ALIGN_INSIDE | FL_ALIGN_CENTER | FL_ALIGN_WRAP);
   empty_->labelcolor(fld::palette().fg_dim);
   empty_->hide();
+  unlock_ = new Fl_Button(X + W / 2 - 70, Y + H / 2 + 60, 140, 30, "Unlock...");
+  unlock_->callback([](Fl_Widget *, void *) { Client::get().unlock(); });
+  unlock_->hide();
   end();
   resizable(tabs_);
   Client::get().start();
@@ -234,15 +237,29 @@ bool FirewallView::permanent() const { return permanent_->value(); }
 
 void FirewallView::refresh() {
   const State &st = Client::get().state();
-  bool on = st.running;
+  bool on = st.status == Status::Running;
   for (Fl_Widget *w : {(Fl_Widget *)default_zone_, (Fl_Widget *)panic_, (Fl_Widget *)permanent_,
                        (Fl_Widget *)zones_, (Fl_Widget *)tabs_, (Fl_Widget *)zone_info_, (Fl_Widget *)reload_,
                        (Fl_Widget *)to_perm_})
     on ? w->show() : w->hide();
   on ? empty_->hide() : empty_->show();
+  st.status == Status::NotAuthorized ? unlock_->show() : unlock_->hide();
   if (!on) {
-    status_->label("The firewall is not running");
-    empty_->label("firewalld is not running.\n\nInstall firewalld and start firewalld.service to use the firewall.");
+    status_->labelcolor(fld::palette().fg);
+    switch (st.status) {
+    case Status::Connecting:
+      status_->label("Firewall");
+      empty_->label("Connecting to the firewall service...");
+      break;
+    case Status::NotAuthorized:
+      status_->label("The firewall is on");
+      empty_->label("The firewall is running, but the system's policy needs an administrator\n"
+                    "password to show its settings.");
+      break;
+    default:
+      status_->label("The firewall is not running");
+      empty_->label("firewalld is not running.\n\nInstall firewalld and start firewalld.service to use the firewall.");
+    }
     redraw();
     return;
   }

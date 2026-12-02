@@ -29,8 +29,16 @@ struct Service {
   std::vector<std::pair<std::string, std::string>> ports;
 };
 
+enum class Status {
+  Connecting,    // not known yet
+  NotRunning,    // firewalld is not on the bus
+  NotAuthorized, // running, but reading its settings needs an administrator (unlock())
+  Running,
+};
+
 struct State {
-  bool running = false;    // firewalld on the bus and running
+  Status status = Status::Connecting;
+  bool running = false;    // status == Running
   std::string version, default_zone, state;
   bool panic = false;
   std::vector<Zone> zones;
@@ -46,6 +54,9 @@ class Client {
 public:
   static Client &get();
   void start();
+  // reads the settings again, asking for an administrator password when the
+  // system's policy wants one (status NotAuthorized)
+  void unlock();
   const State &state() const { return state_; }
   std::function<void()> on_changed; // FLTK thread
 
@@ -70,6 +81,7 @@ private:
 // helpers (unit tested)
 bool parse_port(const std::string &text, std::string &port, std::string &proto); // "8080/tcp", "60000-61000/udp"
 std::string error_text(const std::string &message);                              // firewalld's codes in words
+bool is_denied(const std::string &message); // the caller is not allowed (polkit or D-Bus policy)
 std::string target_text(const std::string &target);
 
 } // namespace fw

@@ -236,6 +236,8 @@ if(TARGET fld-fw)
   add_executable(test_firewall test_firewall.cpp)
   target_link_libraries(test_firewall PRIVATE fld-fw)
   add_test(NAME firewall COMMAND test_firewall)
+  add_test(NAME firewall-mock COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/firewall-mock.sh $<TARGET_FILE:test_firewall>)
+  set_tests_properties(firewall-mock PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 40)
 endif()
 
 if(TARGET fl-docs-util)

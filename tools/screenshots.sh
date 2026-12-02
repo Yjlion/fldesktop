@@ -46,6 +46,9 @@ NAME=calculator; session "fl-panel & fl-calc" 3 x
 NAME=viewer; session "fl-panel & fl-view $HOME/Pictures/wallpaper.svg" 3.5 x
 NAME=greeter; session "fl-greet --demo" 3 x
 NAME=settings; session "fl-panel & fl-settings appearance" 3.5 x
+# merged pages: Input (its Mouse & Touchpad tab), Displays (its Night Light tab)
+NAME=settings-input; session "fl-panel & fl-settings mouse" 3.5 x
+NAME=settings-displays; session "fl-panel & fl-settings nightlight" 3.5 x
 NAME=keyboard; session "fl-panel & fl-edit $HOME/Desktop/README.md & sleep 1.2; fl-osk" 4 x
 NAME=charmap; session "fl-panel & fl-charmap" 4 x
 NAME=notifications; session "fl-notifyd & fl-panel & sleep 1.5; $ROOT/tools/demo-notifications.sh" 4 x
@@ -75,6 +78,44 @@ if command -v ffmpeg >/dev/null 2>&1 && [ -x "$BUILD/bin/fl-media-player" ]; the
 	NAME=video; session "fl-panel & fl-media-player $HOME/clip.mkv" 6 x
 else
 	echo "no ffmpeg or fl-media-player: skipping the video screenshot" >&2
+fi
+# GTK menus in the accent: a GTK 3 window with its File menu open (gtk.css
+# written by fl-autostart, without the system's autostart programs)
+if pkg-config --exists gtk+-3.0 && cc "$ROOT/tools/gtk-menu-demo.c" -o "$TMP/gtk-menu-demo" \
+	$(pkg-config --cflags --libs gtk+-3.0) 2>/dev/null; then
+	printf '[Appearance]\nAccent=#9141ac\n' > "$HOME/.config/fldesktop/desktop.ini"
+	mkdir -p "$TMP/no-xdg"
+	XDG_CONFIG_DIRS="$TMP/no-xdg" "$BUILD/bin/fl-autostart" >/dev/null 2>&1 || true
+	NAME=gtk-menus; session "fl-panel & GDK_BACKEND=wayland $TMP/gtk-menu-demo & sleep 2; wtype -k F10" 4 x
+	rm -f "$HOME/.config/fldesktop/desktop.ini"
+else
+	echo "no GTK 3 development files: skipping the GTK menu screenshot" >&2
+fi
+# the optional browsers, when built (cmake -DFLD_BUILD_DILLO=ON -DFLD_BUILD_NETSURF=ON,
+# FLD_EXTRAS_BUILD: that build tree), on a page served from here
+EXTRAS=${FLD_EXTRAS_BUILD:-$ROOT/build-extras}
+if [ -x "$EXTRAS/bin/fl-dillo" ] || [ -x "$EXTRAS/bin/fl-netsurf" ]; then
+	mkdir -p "$TMP/www"
+	cat > "$TMP/www/index.html" <<'HTML'
+<!doctype html><html><head><title>fldesktop</title></head><body>
+<h1>fldesktop</h1><p>A lightweight Wayland desktop built with <a href="https://www.fltk.org/">FLTK</a>:
+a compositor, a panel, a launcher and a set of applications.</p>
+<h2>Browsers</h2><ul><li><b>fl-web</b>: WPE WebKit</li><li><b>fl-dillo</b>: Dillo, rebuilt with FLTK 1.4</li>
+<li><b>fl-netsurf</b>: NetSurf's engine with an FLTK front end</li></ul>
+<form><input name="q" value="Search"> <input type="submit" value="Go"></form></body></html>
+HTML
+	(cd "$TMP/www" && exec python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1) &
+	HTTP=$!
+	sleep 1
+	if [ -x "$EXTRAS/bin/fl-dillo" ]; then
+		DILLO_DIR=$(dirname "$(find "$EXTRAS/extras" -path '*/src/dillo' -type f | head -1)")
+		NAME=dillo; session "fl-panel & PATH=$DILLO_DIR:\$PATH $EXTRAS/bin/fl-dillo http://127.0.0.1:8765/" 4 x
+	fi
+	if [ -x "$EXTRAS/bin/fl-netsurf" ]; then
+		NS_RES=$(find "$EXTRAS/extras" -path '*/frontends/gtk/res' -type d | head -1)
+		NAME=netsurf; session "fl-panel & FLD_NETSURF_RESOURCES=$NS_RES $EXTRAS/bin/fl-netsurf http://127.0.0.1:8765/" 5 x
+	fi
+	kill $HTTP 2>/dev/null || true
 fi
 # tabs, the menu bar and a selection; then the other settings again (the menu bar is off by default)
 NAME=files-tabs; session "fl-panel & fl-files $HOME/Pictures & sleep 1.5; wtype -M ctrl t -m ctrl; sleep 0.4; \

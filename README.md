@@ -10,13 +10,15 @@ A lightweight Wayland desktop built with the [FLTK](https://www.fltk.org) 1.4 to
 | **fl-launcher** | Searchable application menu with categories and recently used apps (Super+Space); lock, log out, suspend, restart and shut down buttons; right-click an app for its actions, quick launch and the desktop |
 | **fl-desktop** | Wallpaper and desktop icons for the XDG desktop folder, with drag and drop and icon zoom |
 | **fl-greet** | Graphical greeter for [greetd](https://sr.ht/~kennylevinsen/greetd/), with an on-screen keyboard; its look and user list are set in Settings > Login Screen |
-| **fl-settings** | Settings center: search across all pages down to single settings, a Privacy page (recent files, camera and microphone indicator), appearance (accent color presets or a custom color, widget styles: GTK+, Gleam, Plastic, Oxy, classic FLTK, Flat, Rounded, Retro, wallpaper gallery), screen lock, panel, notifications, language & region, default apps, keyboard, shortcuts, mouse, displays, sound, printers, Bluetooth, power, removable drives, network, proxy, firewall, date & time, software updates, users (add, remove and change accounts: account type, password, picture, groups, automatic login), login screen; Sharing (the computer's name, network discovery with Avahi and the services it announces), the GnuPG passphrase prompt, spell checking languages |
+| **fl-settings** | Settings center: search across all pages down to single settings, a Privacy page (recent files, camera and microphone indicator), appearance (accent color presets or a custom color, widget styles: GTK+, Gleam, Plastic, Oxy, classic FLTK, Flat, Rounded, Retro, wallpaper gallery), screen lock, panel, notifications, language & region, default apps, input (keyboard, shortcuts, mouse & touchpad, tablet & pen as tabs), displays (with Night Light), sound, printers, Bluetooth, power, removable drives, network, proxy, firewall, date & time, software updates, users (add, remove and change accounts: account type, password, picture, groups, automatic login), login screen; Sharing (the computer's name, network discovery with Avahi and the services it announces), the GnuPG passphrase prompt, spell checking languages |
 | **fl-term** | Terminal emulator (libvterm): split panes (Ctrl+Shift+E/O), search in the scrollback (Ctrl+Shift+F), profiles, tabs (drag to reorder, out into a new window or onto another fl-term window, right-click to rename, duplicate, close others), optional menu bar, translucent background, scrollback, true colour, mouse, bracketed paste; saved SSH connections (and `~/.ssh/config` hosts) with port forwards, jump hosts, key setup and sshfs browsing |
 | **fl-files** | File manager: icon, compact and details views, a split view (F4), batch rename with a pattern and a preview, permissions, group and recursive changes in Properties, Open as Administrator (pkexec) with zoom (16–256 px, slider in the status bar) and per-folder memory, folder tree, bookmarks, thumbnails, trash, background copy/move, tabs (drag them out into a new window or onto another Files window, history included), an optional menu bar, drag and drop with the dragged icons and their number under the pointer, folders that open when you hover them and scrolling at the edges (also onto the sidebar, the folder tree and the desktop), drives through UDisks2 (mount, unlock, eject), network shares, phones and cameras through GVfs (SMB, SFTP, FTP, WebDAV, NFS, MTP; Connect to Server, network browsing), and a search for files and folders by name, text, date and size |
 | **fl-edit** | Tabbed text editor (tabs you can drag and right-click) with syntax highlighting for 27 languages, color themes, bracket matching, find/replace and auto-indent, language servers (diagnostics, completion, go to definition), a minimap, multiple carets (Ctrl+D, Alt+click or Ctrl+Alt+click) and reopening the last session; spell checking (enchant: misspelt words in prose and comments underlined, suggestions on right-click) |
 | **fl-calc** | Basic and scientific calculator with history and memory |
 | **fl-view** | Image viewer: zoom, rotate, slideshow, animated GIFs, a thumbnail strip, EXIF information (and upright photos), crop and resize with saving to PNG or JPEG |
 | **fl-web** | Web browser on WPE WebKit: reader mode (F9), saved logins in the keyring with a Saved Passwords list, ad and tracker blocking (EasyList, EasyPrivacy) with per-site exceptions, tabs (drag, right-click, reopen closed ones), private windows, developer tools (F12), full screen, an optional menu bar, page right-click menus, an address bar that searches and completes from bookmarks and history, downloads, find in page, zoom, bookmarks and history, the pages' password, file, permission and notification requests |
+| **fl-dillo** *(optional)* | Dillo 3.3 rebuilt from its upstream source with FLTK 1.4 and patched to follow the desktop's colours, accent and widget style; a small, fast browser. Package `fldesktop-dillo`, not installed with the desktop |
+| **fl-netsurf** *(optional)* | A light browser: NetSurf's engine (HTML, CSS, basic JavaScript) with fldesktop's own FLTK front end: tabs, an address bar that searches, find in page, zoom, downloads. Package `fldesktop-netsurf`, not installed with the desktop |
 | **fl-media-player** | Video and music player on GStreamer (formerly fl-video): a playlist sidebar (reorder, shuffle, repeat, M3U/PLS), music with cover art and tags, subtitles, track selection, speed, screenshots, resume; MPRIS for the panel and media keys; web videos through its own up-to-date yt-dlp and QuickJS-ng |
 | **fl-docs** | Document viewer: PDF (poppler), EPUB e-books, OpenDocument text, Markdown and comic books (.cbz); continuous pages with thumbnails, fit width/page and zoom, search with highlights, printing through CUPS with page ranges and two-sided printing, password protected documents |
 | **fl-archive** | Archive manager (libarchive): browse, extract, create and change zip, 7z and tar archives, encrypted zip, Extract Here / Compress in fl-files |
@@ -34,7 +36,7 @@ A lightweight Wayland desktop built with the [FLTK](https://www.fltk.org) 1.4 to
 | **fl-services** | Services of systemd or OpenRC: start, stop, restart, enable, disable (through polkit), state and status; systemd user services |
 | **fl-fonts** | Fonts: every family and style previewed with any text and size, monospace and own fonts filters, installing font files for yourself and removing them |
 | **fl-clock** | World clocks, alarms (repeat on days, snooze, ringing also when closed), a timer and a stopwatch with laps |
-| **Games** | FLTK's own Blocks, Checkers and Sudoku (from the `fltk` package) get menu entries and start through `fl-fltk-run`, which passes the desktop's colours and widget style as FLTK's `-scheme`/`-bg`/`-bg2`/`-fg` switches; the colours they draw themselves (boards, pieces) stay their own |
+| **Games** | FLTK's own Blocks, Checkers and Sudoku (Arch: the `fltk` package; Debian: `fltk1.4-games`, whose `/usr/games/flblocks` and its own menu entries ours replace) get menu entries and start through `fl-fltk-run`, which passes the desktop's colours and widget style as FLTK's `-scheme`/`-bg`/`-bg2`/`-fg` switches; the colours they draw themselves (boards, pieces) stay their own |
 | **fl-eyes** | A pair of eyes in the desktop's colours that follow the pointer, anywhere on screen under fl-wm; a toy with no menu entry (run `fl-eyes`) |
 | **fl-welcome** | First-login tour: light or dark, accent colour, wallpaper, panel position, keyboard layout and Flathub |
 | **fl-mixer** | PipeWire volume mixer: applications, devices, ports, card profiles, level meters |
@@ -73,8 +75,20 @@ Select All, and the lists, tables and pictures of the programs have the commands
 | ![lock screen](screenshots/lock.png) | ![accent colors](screenshots/appearance.png) |
 | ![login screen settings](screenshots/login-screen.png) | ![proxy](screenshots/proxy.png) |
 | ![file manager tabs and menu bar](screenshots/files-tabs.png) | ![connect to server](screenshots/files-connect.png) |
-| ![system information: devices](screenshots/sysinfo-devices.png) | |
+| ![system information: devices](screenshots/sysinfo-devices.png) | ![GTK menus in the accent color](screenshots/gtk-menus.png) |
+| ![input settings: keyboard, shortcuts, mouse and touchpad, tablet](screenshots/settings-input.png) | ![displays and night light](screenshots/settings-displays.png) |
+| ![Dillo (optional package)](screenshots/dillo.png) | |
 | ![package files](screenshots/packages-files.png) | ![flatpak runtimes](screenshots/flatpak-runtimes.png) |
+
+### GTK and Qt programs
+
+Settings > Appearance (and every login) passes the theme on to other
+toolkits: GTK 3 and 4 get light or dark, the icon theme, the font and the
+accent in `gtk.css` (selections, check boxes, switches, suggested buttons,
+links, and the item under the pointer in menus, context menus and menu bars);
+Qt programs get a qt5ct/qt6ct colour scheme whose highlight is the accent, or,
+without qt5ct and qt6ct, Qt's GTK platform theme takes the same colours from
+GTK 3. `[Appearance] ToolkitColors=false` in `desktop.ini` leaves them alone.
 
 ### Icons, cursors and wallpapers
 
@@ -155,6 +169,12 @@ the FLTK applications for use under another compositor.
   `fldesktop-mixer`, …) from the checkout.
 * **Debian/Ubuntu:** `cp -r packaging/debian debian && dpkg-buildpackage -b -us -uc`
   produces the same set of `.deb` packages.
+* **Optional browsers:** `fldesktop-dillo` and `fldesktop-netsurf` are built
+  from upstream sources (`extras/`, listed in `extras/sources.txt`) by their
+  own PKGBUILD (`packaging/extras/arch`) and source package
+  (`packaging/extras/debian`; run `tools/fetch-extras.sh` first). The desktop
+  only suggests them. In a build tree: `tools/fetch-extras.sh && cmake -B build
+  -DFLD_BUILD_DILLO=ON -DFLD_BUILD_NETSURF=ON`.
 * **Boot splash:** `fldesktop-plymouth-theme` installs a Plymouth theme
   (`data/plymouth/fldesktop`) without selecting it; enable it with
   `sudo plymouth-set-default-theme -R fldesktop`.
@@ -287,7 +307,10 @@ manual HTTP/HTTPS/FTP/SOCKS proxies with a list of hosts to reach directly.
 The change goes to the `[environment]` section of `wm.ini`, so every program
 started from then on, by fl-wm or by the panel, launcher and file manager,
 gets it; D-Bus activated services get it too. **Screen Lock** sets the idle
-timeout, locking before suspend and what the lock screen shows.
+timeout, locking before suspend and what the lock screen shows. **Input** has
+Keyboard, Shortcuts, Mouse & Touchpad and Tablet & Pen as tabs, and Night
+Light is a tab of **Displays**; their old ids (`fl-settings keyboard`,
+`fl-settings nightlight`, ...) open the tab.
 
 Programs whose desktop entry has `Categories=Settings` (or
 `X-FLDesktop-Settings=true`) appear under **More**. A new built-in page is one

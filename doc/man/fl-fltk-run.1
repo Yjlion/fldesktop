@@ -6,7 +6,10 @@ fl-fltk-run \- start an FLTK program in the desktop's look
 .SH DESCRIPTION
 Starts a program built with plain FLTK, such as FLTK's games
 \fBblocks\fR, \fBcheckers\fR and \fBsudoku\fR (the menu entries Blocks,
-Checkers and Sudoku use it), with the desktop's appearance: the widget style
+Checkers and Sudoku use it), with the desktop's appearance. A \fIPROGRAM\fR
+that is not on the \fBPATH\fR is also looked for with an \fBfl\fR prefix and in
+\fI/usr/games\fR, where Debian's \fBfltk1.4-games\fR puts
+\fBflblocks\fR, \fBflcheckers\fR and \fBflsudoku\fR. The look: the widget style
 as one of FLTK's schemes (Flat becomes gleam, Rounded gtk+, Retro bevel
 base) and the background, entry background and text colours of the light,
 dark or high contrast theme. They are passed as FLTK's standard switches

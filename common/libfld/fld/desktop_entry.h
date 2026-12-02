@@ -26,6 +26,7 @@ struct DesktopEntry {
   std::vector<std::string> mime_types;
   std::vector<std::string> keywords;
   std::vector<std::string> only_show_in, not_show_in;
+  std::vector<std::string> replaces; // X-FLD-Replaces: ids this entry stands in for
   bool terminal = false;
   bool no_display = false;
   bool hidden = false;

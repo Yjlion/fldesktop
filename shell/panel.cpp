@@ -179,6 +179,7 @@ class TaskButton : public Fl_Widget {
 public:
   Task *task;
   bool hover = false;
+  bool press_active = false; // the window was the active one when pressed
   TaskButton(Task *t, int x, int y, int w, int h) : Fl_Widget(x, y, w, h), task(t) {}
   void draw() override {
     // the active window shows only by its accent underline; a box on hover
@@ -250,10 +251,12 @@ int TaskButton::handle(int e) {
         zwlr_foreign_toplevel_handle_v1_close(task->handle);
         return 1;
       }
+      // as it was before the press: the press itself may move the focus
+      press_active = task->activated && !task->minimized;
       return 1;
     case FL_RELEASE:
       if (Fl::event_button() != FL_LEFT_MOUSE || !Fl::event_inside(this)) return 1;
-      if (task->activated && !task->minimized) {
+      if (press_active && !task->minimized) {
         zwlr_foreign_toplevel_handle_v1_set_minimized(task->handle);
       } else {
         if (task->minimized) zwlr_foreign_toplevel_handle_v1_unset_minimized(task->handle);

@@ -294,7 +294,8 @@ void view_ftl_create(struct flwm_view *view) {
 	wlr_foreign_toplevel_handle_v1_set_maximized(view->ftl, view->maximized);
 	wlr_foreign_toplevel_handle_v1_set_minimized(view->ftl, view->minimized);
 	wlr_foreign_toplevel_handle_v1_set_fullscreen(view->ftl, view->fullscreen);
-	wlr_foreign_toplevel_handle_v1_set_activated(view->ftl, view_focused(view->server) == view);
+	wlr_foreign_toplevel_handle_v1_set_activated(view->ftl,
+		view_focused(view->server) == view || view->server->panel_kept_active == view);
 	if (view_title(view))
 		wlr_foreign_toplevel_handle_v1_set_title(view->ftl, view_title(view));
 	if (view_app_id(view))
@@ -361,6 +362,13 @@ static struct flwm_view *modal_child(struct flwm_view *view) {
 #endif
 }
 
+/* the window the panel kept active is not active any more */
+static void release_panel_kept(struct flwm_server *server) {
+	struct flwm_view *v = server->panel_kept_active;
+	server->panel_kept_active = NULL;
+	if (v && v->ftl) wlr_foreign_toplevel_handle_v1_set_activated(v->ftl, false);
+}
+
 void view_focus(struct flwm_view *view) {
 	if (!view || !view->mapped) return;
 	/* a window with a modal dialog gives the focus to the dialog */
@@ -395,6 +403,8 @@ void view_focus(struct flwm_view *view) {
 	if (prev && prev->role == FLWM_ROLE_POPUP)
 		view_close(prev);
 
+	if (server->panel_kept_active == view) server->panel_kept_active = NULL;
+	else release_panel_kept(server);
 	if (prev) {
 		view_set_activated(prev, false);
 		if (prev->ftl) wlr_foreign_toplevel_handle_v1_set_activated(prev->ftl, false);
@@ -435,6 +445,7 @@ void view_focus_next_available(struct flwm_server *server) {
 
 void view_unfocus_for_layer(struct flwm_server *server, struct flwm_layer_surface *ls) {
 	struct flwm_view *prev = view_focused(server);
+	if (ls->shell_role != FLWM_ROLE_PANEL) release_panel_kept(server);
 	if (!prev) return;
 	/* as when another window takes the focus: panel popups close, and the
 	 * launcher too unless the panel (its button toggles it) was clicked */
@@ -444,7 +455,8 @@ void view_unfocus_for_layer(struct flwm_server *server, struct flwm_layer_surfac
 		return;
 	}
 	view_set_activated(prev, false);
-	if (prev->ftl) wlr_foreign_toplevel_handle_v1_set_activated(prev->ftl, false);
+	if (ls->shell_role == FLWM_ROLE_PANEL) server->panel_kept_active = prev;
+	else if (prev->ftl) wlr_foreign_toplevel_handle_v1_set_activated(prev->ftl, false);
 	decor_update(prev);
 }
 
@@ -566,7 +578,14 @@ void view_set_minimized(struct flwm_view *view, bool minimized) {
 	if (is_x11(view)) xwayland_view_set_minimized(view, minimized);
 	if (view->ftl) wlr_foreign_toplevel_handle_v1_set_minimized(view->ftl, minimized);
 	if (minimized) {
-		if (view_focused(view->server) == view) {
+		struct flwm_server *server = view->server;
+		if (server->panel_kept_active == view) {
+			/* minimized from the taskbar while the panel has the keyboard */
+			release_panel_kept(server);
+			wl_list_remove(&view->link);
+			wl_list_insert(server->views.prev, &view->link);
+			view_focus_next_available(server);
+		} else if (view_focused(server) == view) {
 			view_set_activated(view, false);
 			if (view->ftl) wlr_foreign_toplevel_handle_v1_set_activated(view->ftl, false);
 			wlr_seat_keyboard_notify_clear_focus(view->server->seat);
@@ -1209,6 +1228,7 @@ void view_free(struct flwm_view *view) {
 	switcher_view_gone(server, view);
 	if (server->hover_view == view) server->hover_view = NULL;
 	if (server->last_click_view == view) server->last_click_view = NULL;
+	if (server->panel_kept_active == view) server->panel_kept_active = NULL;
 	if (view->ftl) wlr_foreign_toplevel_handle_v1_destroy(view->ftl);
 	capture_view_unmap(view);
 	wl_list_remove(&view->destroy.link);

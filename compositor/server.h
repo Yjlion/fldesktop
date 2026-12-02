@@ -367,6 +367,9 @@ struct flwm_server {
 	struct flwm_view *hover_view;      /* view whose title buttons show hover */
 	uint32_t last_click_time;
 	struct flwm_view *last_click_view;
+	/* the window that had the keyboard before the panel took it: the taskbar
+	 * still shows it as the active one, so a click on its button minimizes it */
+	struct flwm_view *panel_kept_active;
 
 	struct wlr_output_layout *output_layout;
 	struct wl_list outputs;

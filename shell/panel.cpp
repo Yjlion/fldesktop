@@ -23,6 +23,8 @@
 #include <csignal>
 #include <cstring>
 #include <ctime>
+#include <langinfo.h>
+#include <locale.h>
 #include <map>
 #include <memory>
 #include <string>
@@ -269,6 +271,33 @@ int TaskButton::handle(int e) {
 
 // Calendar popup ---------------------------------------------------------------
 
+// The user's time locale (LC_TIME, else LANG), for the calendar only: the
+// programs' own LC_TIME stays "C" for their formats.
+static locale_t time_locale() {
+  static locale_t loc = [] {
+    locale_t l = newlocale(LC_TIME_MASK, "", (locale_t)0);
+    return l ? l : newlocale(LC_TIME_MASK, "C", (locale_t)0);
+  }();
+  return loc;
+}
+
+// The first day of the week, 0 = Sunday: Sunday in en_US, Monday in most of
+// Europe (glibc's first_weekday and week origin, as GTK reads them)
+static int first_weekday() {
+#ifdef __GLIBC__
+  locale_t loc = time_locale();
+  if (!loc) return 1;
+  int first = nl_langinfo_l(_NL_TIME_FIRST_WEEKDAY, loc)[0]; // 1 = the origin's day
+  union { unsigned int word; char *string; } origin;
+  origin.string = nl_langinfo_l(_NL_TIME_WEEK_1STDAY, loc);
+  int origin_day = origin.word == 19971201 ? 1 : 0; // 1997-11-30 was a Sunday
+  if (first < 1 || first > 7) return 1;
+  return (origin_day + first - 1) % 7;
+#else
+  return 1;
+#endif
+}
+
 class Calendar : public Fl_Widget {
 public:
   int year, month; // month 0-11
@@ -296,7 +325,8 @@ public:
     tm.tm_hour = 12;
     mktime(&tm);
     char head[64];
-    strftime(head, sizeof head, "%B %Y", &tm);
+    if (!time_locale() || !strftime_l(head, sizeof head, "%B %Y", &tm, time_locale()))
+      strftime(head, sizeof head, "%B %Y", &tm);
     fl_font(FL_HELVETICA_BOLD, 15);
     fl_color(p.fg);
     fl_draw(head, x(), y() + 4, w(), 28, FL_ALIGN_CENTER);
@@ -304,10 +334,15 @@ public:
     fl_draw("‹", x() + 6, y() + 4, 24, 28, FL_ALIGN_CENTER);
     fl_draw("›", x() + w() - 30, y() + 4, 24, 28, FL_ALIGN_CENTER);
     int cw = (w() - 16) / 7, top = y() + 40;
-    const char *days[] = {"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"};
+    int start = first_weekday();
     fl_color(p.fg_dim);
-    for (int i = 0; i < 7; i++) fl_draw(days[i], x() + 8 + i * cw, top, cw, 20, FL_ALIGN_CENTER);
-    int wday = (tm.tm_wday + 6) % 7; // monday first
+    for (int i = 0; i < 7; i++) {
+      int wd = (start + i) % 7;
+      const char *name = time_locale() ? nl_langinfo_l(ABDAY_1 + wd, time_locale()) : nullptr;
+      static const char *const c_days[] = {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"};
+      fl_draw(name && *name ? name : c_days[wd], x() + 8 + i * cw, top, cw, 20, FL_ALIGN_CENTER);
+    }
+    int wday = (tm.tm_wday - start + 7) % 7; // the column of the 1st
     int mdays = 31;
     for (int d = 28; d <= 31; d++) {
       struct tm t2{};

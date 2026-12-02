@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Sudoku
+Comment=Fill the grid so every row, column and box holds 1 to 9
+Exec=fl-fltk-run @FLD_FLTK_GAMES_DIR@@FLD_FLTK_GAMES_PREFIX@sudoku
+TryExec=@FLD_FLTK_GAMES_DIR@@FLD_FLTK_GAMES_PREFIX@sudoku
+Icon=applications-games
+Categories=Game;LogicGame;
+Keywords=puzzle;numbers;
+StartupWMClass=@FLD_FLTK_GAMES_PREFIX@sudoku
+# the distribution's own unthemed entry for the same game (Debian's fltk1.4-games)
+X-FLD-Replaces=flsudoku.desktop;

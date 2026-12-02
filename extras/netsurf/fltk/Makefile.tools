@@ -1,0 +1,4 @@
+# -*- mode: makefile-gmake -*-
+# fldesktop's FLTK front end for NetSurf: tools
+# SPDX-License-Identifier: GPL-2.0-only
+PKG_CONFIG ?= pkg-config

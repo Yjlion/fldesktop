@@ -60,6 +60,7 @@ done
 if ((${#debfiles[@]})); then
   # one version per suite: drop the previous build before adding the new one
   "${rr[@]}" removesrc "$suite" fldesktop || true
+  "${rr[@]}" removesrc "$suite" fldesktop-extras || true
   "${rr[@]}" includedeb "$suite" "${debfiles[@]}"
 else
   echo "no .deb files in $debs" >&2

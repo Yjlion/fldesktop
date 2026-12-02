@@ -1,4 +1,5 @@
 #include "fld/i18n.h"
+#include <vector>
 #include "fld/widgets.h"
 #include <FL/Fl_Input.H>
 #include <FL/Fl_Return_Button.H>
@@ -114,6 +115,19 @@ void Tabs::draw() {
     fl_color(palette().border);
     fl_xyline(x(), y() + H - 1, x() + w() - 1);
   }
+}
+
+int Tabs::tab_positions() {
+  // the shown tab's label is drawn bold (draw_tab): measure all of them so,
+  // or a long one runs into the next tab
+  std::vector<Fl_Font> fonts;
+  for (int i = 0; i < children(); i++) {
+    fonts.push_back(child(i)->labelfont());
+    child(i)->labelfont(fonts.back() | FL_BOLD);
+  }
+  int r = Fl_Tabs::tab_positions();
+  for (int i = 0; i < children(); i++) child(i)->labelfont(fonts[(size_t)i]);
+  return r;
 }
 
 void Tabs::draw_tab(int x1, int x2, int W, int H, Fl_Widget *o, int flags, int what) {

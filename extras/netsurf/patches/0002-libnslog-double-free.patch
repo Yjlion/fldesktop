@@ -1,0 +1,21 @@
+Subject: libnslog: do not push the filter's scan buffer twice
+
+filter__scan_string() already makes the new buffer the current one;
+pushing it again puts it on flex's buffer stack twice, and
+filter_lex_destroy() then frees it twice ("double free detected" in
+nslog_init, before anything is shown).
+
+SPDX-License-Identifier: MIT
+---
+--- a/libnslog/src/filter.c
++++ b/libnslog/src/filter.c
+@@ -380,8 +380,7 @@
+ 				   nslog_filter_t **output)
+ {
+ 	int ret;
+-	YY_BUFFER_STATE buffer = filter__scan_string((char *)input);
+-	filter_push_buffer_state(buffer);
++	filter__scan_string((char *)input);
+ 	ret = filter_parse(output);
+ 	filter_lex_destroy();
+ 	switch (ret) {

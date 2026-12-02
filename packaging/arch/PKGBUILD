@@ -86,6 +86,8 @@ package_fldesktop() {
               'fldesktop-archive: archive manager'
               'fldesktop-disks: disk and partition manager'
               'fldesktop-web: web browser'
+              'fldesktop-dillo: Dillo, a light web browser (packaging/extras)'
+              'fldesktop-netsurf: a light web browser built on NetSurf (packaging/extras)'
               'fldesktop-docs: document viewer (PDF, EPUB, ODT, Markdown, comic books)'
               'fldesktop-passwords: passwords and keys (Secret Service, SSH, GPG)'
               'fldesktop-logs: log viewer (journal, syslog, OpenRC)'
@@ -130,7 +132,9 @@ package_fldesktop-shell() {
               'xdg-desktop-portal-fl: file dialogs and settings for Flatpak apps'
               'bluez: Bluetooth button' 'cups: printer button'
               'grim: screenshots (fl-snip)' 'wl-clipboard: screenshots stay on the clipboard'
-              'gst-plugin-pipewire: screen recording (fl-snip)' 'gst-plugins-good: screen recording (fl-snip)')
+              'gst-plugin-pipewire: screen recording (fl-snip)' 'gst-plugins-good: screen recording (fl-snip)'
+              'qt6ct: Qt 6 programs in the desktop colours (otherwise via the Qt GTK theme)'
+              'qt5ct: Qt 5 programs in the desktop colours')
   _stage
   _install_files usr/bin/fl-panel usr/bin/fl-launcher usr/bin/fl-desktop usr/bin/fl-autostart \
     usr/bin/fl-nightlight etc/xdg/autostart/fl-nightlight.desktop \

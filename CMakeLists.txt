@@ -63,6 +63,20 @@ option(FLD_BUILD_EYES     "Build fl-eyes (eyes that follow the pointer)"  ON)
 option(FLD_BUILD_REMOTE   "Build the fl-remote VNC and RDP viewer"        ON)
 option(FLD_BUILD_SCAN     "Build the fl-scan scanner app (needs SANE)"    ON)
 option(FLD_BUILD_WELCOME  "Build the fl-welcome first-run tour"           ON)
+# Optional browsers built from upstream sources (extras/, tools/fetch-extras.sh),
+# packaged on their own and not installed by default
+option(FLD_BUILD_DILLO    "Build fl-dillo: Dillo from its upstream source, patched, with FLTK 1.4" OFF)
+option(FLD_BUILD_NETSURF  "Build fl-netsurf: NetSurf's engine with an FLTK front end" OFF)
+option(FLD_EXTRAS_ONLY    "Build only the optional browsers (their packages: fldesktop-dillo, fldesktop-netsurf)" OFF)
+if(FLD_EXTRAS_ONLY)
+  get_cmake_property(_fld_vars CACHE_VARIABLES)
+  foreach(v ${_fld_vars})
+    if(v MATCHES "^FLD_BUILD_" AND NOT v MATCHES "^FLD_BUILD_(DILLO|NETSURF)$")
+      set(${v} OFF)
+    endif()
+  endforeach()
+  set(BUILD_TESTING OFF)
+endif()
 
 find_package(PkgConfig REQUIRED)
 
@@ -146,7 +160,7 @@ endfunction()
 
 # ---- FLTK 1.4 (needed by everything except the compositor) ----------------
 set(FLD_NEED_FLTK OFF)
-foreach(opt SHELL GREETER LOCK TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER POLKIT NETWORK SETTINGS NOTIFYD PORTAL PRINTERS BLUETOOTH PACKAGES FLATPAK FIREWALL TASKMGR SYSINFO DISKS DISKUSAGE MEDIA_PLAYER WEBCAM RECORDER ARCHIVE WEB SNIP DOCS KEYRING LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME)
+foreach(opt SHELL GREETER LOCK TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER POLKIT NETWORK SETTINGS NOTIFYD PORTAL PRINTERS BLUETOOTH PACKAGES FLATPAK FIREWALL TASKMGR SYSINFO DISKS DISKUSAGE MEDIA_PLAYER WEBCAM RECORDER ARCHIVE WEB SNIP DOCS KEYRING LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME DILLO NETSURF)
   if(FLD_BUILD_${opt})
     set(FLD_NEED_FLTK ON)
   endif()
@@ -326,8 +340,15 @@ if(FLD_BUILD_PORTAL)
   add_subdirectory(portal)
 endif()
 
-add_subdirectory(data)
-add_subdirectory(po)
+if(FLD_BUILD_DILLO OR FLD_BUILD_NETSURF)
+  add_subdirectory(extras)
+endif()
+
+# the desktop's data and translations belong to its own packages
+if(NOT FLD_EXTRAS_ONLY)
+  add_subdirectory(data)
+  add_subdirectory(po)
+endif()
 
 if(BUILD_TESTING)
   add_subdirectory(tests)

@@ -9,3 +9,4 @@ packaging/arch/pkg/
 packaging/arch/*.pkg.tar.*
 /debian/
 __pycache__/
+/third_party/

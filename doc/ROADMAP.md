@@ -50,6 +50,9 @@ Changes:
   of Power or Devices.
 - New **Tablet / Pen** page. The compositor already supports tablet-v2.
 - New **Advanced** page: the renderer and Xwayland switches (needs a restart).
+- *Done (December 2026):* fewer sidebar entries. **Input** holds Keyboard, Shortcuts, Mouse & Touchpad and
+  Tablet & Pen as tabs, and **Night Light** is a tab of Displays; their ids still open their tabs.
+  Still to consider: Drives into Power.
 
 **Split out of the source files**
 - `pages/users.cpp` (802 lines) holds the new-user dialog, the password strength box, the picture picker, the
@@ -116,6 +119,10 @@ Changes:
   annotations or form fields. poppler-glib has both (`poppler_page_add_annot`, `PopplerFormField`,
   `poppler_document_save`), so this means a second PDF dependency, or moving the PDF backend to it.
 - **fl-paint:** layered save (ORA), and pen pressure from the existing tablet-v2 support.
+- **Optional browsers** (`extras/`, packages `fldesktop-dillo` and `fldesktop-netsurf`, not installed by
+  default): fl-netsurf's front end still lacks history and bookmarks windows, page info (certificates),
+  the local history and a cookie manager, which NetSurf's core offers through its corewindow API; fl-dillo
+  could draw its toolbar with the desktop's icon theme.
 
 ### 7. Engineering & project hygiene
 - `doc/ARCHITECTURE.md` (process map, D-Bus names, trust model), CONTRIBUTING, `.clang-format`, issue templates.

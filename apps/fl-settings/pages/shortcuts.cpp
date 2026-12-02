@@ -223,9 +223,9 @@ public:
   std::vector<std::pair<std::string, std::string>> bindings; // combo, action
   Fl_Hold_Browser *list;
 
-  ShortcutsPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+  ShortcutsPage(int X, int Y, int W, int H, bool tab = false) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Shortcuts"), cy);
+    Fl_Group *g = tab ? tab_group(X, Y, W, H, cy) : page_group(X, Y, W, H, N_("Shortcuts"), cy);
     resizable(g);
     int lw = std::min(W - 48, 700);
     Fl_Box *where = new Fl_Box(X + 24, cy, lw, 22,
@@ -407,9 +407,12 @@ Fl_Group *create(int x, int y, int w, int h) { return new ShortcutsPage(x, y, w,
 
 } // namespace
 
+// a tab of Input (pages/input.cpp)
+Fl_Group *shortcuts_tab(int x, int y, int w, int h) { return new ShortcutsPage(x, y, w, h, true); }
+
 PageInfo page_shortcuts() {
   return {"shortcuts", _("Shortcuts"), "preferences-desktop-keyboard-shortcuts", "Hardware",
-          _("keyboard shortcuts hotkeys bindings keys super launcher"), create};
+          _("keyboard shortcuts hotkeys bindings keys super launcher"), create, "input"};
 }
 
 } // namespace fld

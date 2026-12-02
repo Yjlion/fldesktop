@@ -19,6 +19,7 @@
 
 #include "fld/styles.h"
 #include "fld/theme.h"
+#include "fld/util.h"
 #include "fltk_run_util.h"
 
 int main(int argc, char **argv) {
@@ -30,7 +31,8 @@ int main(int argc, char **argv) {
   }
   fld::init_app("fl-fltk-run", 1, argv); // the palette and style, no window
   std::string scheme = fltkrun::builtin_scheme(fld::current_style());
-  std::vector<std::string> args{argv[1]};
+  std::vector<std::string> args{
+      fltkrun::resolve_program(argv[1], [](const std::string &c) { return !fld::which(c).empty(); })};
   for (auto &a : fltkrun::theme_args(fld::current_style(), Fl::get_color(FL_BACKGROUND_COLOR),
                                      Fl::get_color(FL_BACKGROUND2_COLOR), Fl::get_color(FL_FOREGROUND_COLOR)))
     args.push_back(a);

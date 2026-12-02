@@ -2,6 +2,7 @@
 // program understands (unit tested)
 #pragma once
 #include <cstdio>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,18 @@ inline std::string hex(unsigned c) {
 // their first window with show(argc, argv)).
 inline std::vector<std::string> theme_args(const std::string &style, unsigned bg, unsigned bg2, unsigned fg) {
   return {"-scheme", builtin_scheme(style), "-bg", hex(bg), "-bg2", hex(bg2), "-fg", hex(fg)};
+}
+
+// The program to start for NAME. Distributions name FLTK's games
+// differently: Arch ships /usr/bin/blocks, Debian /usr/games/flblocks (and
+// /usr/games is not always on PATH). `found` says whether a command (a name
+// looked up on PATH, or a path) can be run. A name with a '/' is taken as it
+// is; when nothing matches, NAME is returned so the error names it.
+inline std::string resolve_program(const std::string &name, const std::function<bool(const std::string &)> &found) {
+  if (name.empty() || name.find('/') != std::string::npos) return name;
+  for (const std::string &c : {name, "fl" + name, "/usr/games/" + name, "/usr/games/fl" + name})
+    if (found(c)) return c;
+  return name;
 }
 
 } // namespace fltkrun

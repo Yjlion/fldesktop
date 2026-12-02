@@ -115,3 +115,95 @@ jobs:
         with:
           name: arch-x86_64
           path: dist/*.pkg.tar.zst
+
+  # The optional browsers (extras/): their own source package and PKGBUILD,
+  # built from the upstream sources in extras/sources.txt
+  extras-debian:
+    name: Debian trixie extras (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: debian:trixie
+    env:
+      DEBEMAIL: yjlion@users.noreply.github.com
+      DEBFULLNAME: Yjlion
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential devscripts debhelper git ca-certificates curl cmake ninja-build pkgconf \
+            libfltk1.4-dev libwayland-dev wayland-protocols libxkbcommon-dev libcairo2-dev libglib2.0-dev \
+            libssl-dev libpng-dev libjpeg-dev libwebp-dev libbrotli-dev zlib1g-dev libcurl4-openssl-dev \
+            libexpat1-dev gperf flex bison perl libhtml-parser-perl lintian
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch the upstream sources
+        run: tools/fetch-extras.sh
+      - name: Set the version
+        env:
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          cp -r packaging/extras/debian debian
+          eval "$(packaging/version.sh "$CHANNEL")"
+          if [ "$CHANNEL" = stable ]; then
+            dist=trixie msg="Release $FLD_DEB_VERSION (tag ${GITHUB_REF_NAME})."
+          else
+            dist=trixie-devel msg="Development build of $(git rev-parse --short=7 HEAD)."
+          fi
+          dch -b --newversion "$FLD_DEB_VERSION" --distribution "$dist" --force-distribution "$msg"
+          dpkg-parsechangelog -S Version
+      - name: Build
+        run: |
+          dpkg-buildpackage -b -us -uc
+          mkdir -p dist && mv ../*.deb dist/
+          ls -l dist
+      - name: Lintian
+        run: lintian --no-tag-display-limit dist/*.deb || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debian-trixie-extras-${{ matrix.arch }}
+          path: dist/*.deb
+
+  extras-arch:
+    name: Arch Linux extras (x86_64)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja pkgconf wayland-protocols \
+            fltk wayland libxkbcommon pango cairo glib2 fontconfig avahi enchant \
+            openssl libpng libjpeg-turbo libwebp brotli zlib curl expat gperf flex bison perl perl-html-parser
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set the version
+        env:
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          eval "$(packaging/version.sh "$CHANNEL")"
+          echo "FLD_PKGVER=$FLD_PKGVER" >> "$GITHUB_ENV"
+          sed -i "s/^pkgrel=.*/pkgrel=$FLD_PKGREL/" packaging/extras/arch/PKGBUILD
+          echo "pkgver=$FLD_PKGVER pkgrel=$FLD_PKGREL"
+      - name: Build
+        run: |
+          useradd -m builder
+          chown -R builder .
+          su builder -c "git config --global --add safe.directory '*'"
+          su builder -c "cd packaging/extras/arch && FLD_PKGVER=$FLD_PKGVER FLDESKTOP_SRC=$PWD makepkg --nodeps --noconfirm"
+          mkdir -p dist && cp packaging/extras/arch/*.pkg.tar.zst dist/
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-extras-x86_64
+          path: dist/*.pkg.tar.zst

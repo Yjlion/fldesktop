@@ -78,6 +78,7 @@ bool DesktopEntry::load(const std::string &file, const std::string &id_) {
   keywords = list_value(loc_get(ini, g, "Keywords"));
   only_show_in = list_value(ini.get(g, "OnlyShowIn"));
   not_show_in = list_value(ini.get(g, "NotShowIn"));
+  replaces = list_value(ini.get(g, "X-FLD-Replaces"));
   terminal = ini.get_bool(g, "Terminal");
   no_display = ini.get_bool(g, "NoDisplay");
   hidden = ini.get_bool(g, "Hidden");
@@ -211,9 +212,17 @@ std::vector<DesktopEntry> all_applications(bool include_hidden) {
     std::string a = path_join(d, "applications");
     scan_apps(a, a, "", m, seen);
   }
+  // a visible entry with X-FLD-Replaces hides another program's entry for the
+  // same thing (Debian's unthemed flblocks.desktop next to our Blocks)
+  std::set<std::string> replaced;
+  if (!include_hidden)
+    for (auto &kv : m)
+      if (!kv.second.replaces.empty() && kv.second.visible())
+        for (auto &r : kv.second.replaces)
+          if (r != kv.first) replaced.insert(r);
   std::vector<DesktopEntry> v;
   for (auto &kv : m)
-    if (include_hidden || kv.second.visible()) v.push_back(kv.second);
+    if (include_hidden || (!replaced.count(kv.first) && kv.second.visible())) v.push_back(kv.second);
   std::sort(v.begin(), v.end(), [](const DesktopEntry &a, const DesktopEntry &b) {
     return strcasecmp(a.name.c_str(), b.name.c_str()) < 0;
   });

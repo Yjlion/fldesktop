@@ -1,0 +1,70 @@
+# Maintainer: Yjlion <yjlion@users.noreply.github.com>
+# The optional browsers of fldesktop, built from upstream sources (extras/):
+# not installed with the desktop (the fldesktop package lists them in
+# optdepends only).
+#   makepkg -si   (builds the checkout this PKGBUILD is part of)
+pkgbase=fldesktop-extras
+pkgname=(fldesktop-dillo fldesktop-netsurf)
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Optional web browsers for the fldesktop desktop"
+arch=(x86_64 aarch64)
+url="https://github.com/Yjlion/fldesktop"
+license=(GPL-2.0-or-later)
+makedepends=(cmake ninja pkgconf git wayland-protocols fltk wayland libxkbcommon pango cairo glib2 fontconfig avahi enchant
+             openssl libpng libjpeg-turbo libwebp brotli zlib curl expat gperf flex bison perl perl-html-parser)
+# the upstream sources: the same files and sums as extras/sources.txt
+source=("dillo-3.3.0.tar.gz::https://deb.debian.org/debian/pool/main/d/dillo/dillo_3.3.0.orig.tar.gz"
+        "netsurf-all-3.11.tar.gz::https://download.netsurf-browser.org/netsurf/releases/source-full/netsurf-all-3.11.tar.gz")
+sha256sums=('db1863261d5efbd27b090e430c88064082b891cea1edf7a14e234cca51754f60'
+            '4dea880ff3c2f698bfd62c982b259340f9abcd7f67e6c8eb2b32c61f71644b7b')
+# CMake unpacks them (extras/CMakeLists.txt)
+noextract=(dillo-3.3.0.tar.gz netsurf-all-3.11.tar.gz)
+
+_srcdir() {
+  if [[ -n "$FLDESKTOP_SRC" ]]; then echo "$FLDESKTOP_SRC"; else echo "$startdir/../../.."; fi
+}
+
+pkgver() {
+  if [[ -n "$FLD_PKGVER" ]]; then
+    echo "$FLD_PKGVER"
+  else
+    bash "$(_srcdir)/packaging/version.sh" | sed -n 's/^FLD_PKGVER=//p'
+  fi
+}
+
+_configure() {
+  # _configure <dir> <option>: one browser per build tree, one per package
+  cmake -S "$(_srcdir)" -B "$1" -G Ninja \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBEXECDIR=lib \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DFLD_VERSION="$pkgver" \
+    -DFLD_EXTRAS_ONLY=ON -D"$2"=ON \
+    -DFLD_EXTRAS_DIR="$srcdir"
+}
+
+build() {
+  _configure build-dillo FLD_BUILD_DILLO
+  cmake --build build-dillo
+  _configure build-netsurf FLD_BUILD_NETSURF
+  cmake --build build-netsurf
+}
+
+package_fldesktop-dillo() {
+  pkgdesc="Dillo web browser built with FLTK 1.4, in the fldesktop look (fl-dillo)"
+  license=(GPL-3.0-or-later)
+  depends=(fltk wayland glib2 openssl libpng libjpeg-turbo libwebp brotli zlib)
+  optdepends=('fldesktop-settings: the colours and accent it follows')
+  provides=(dillo)
+  conflicts=(dillo)
+  backup=(etc/dillo/dillorc etc/dillo/domainrc etc/dillo/dpidrc etc/dillo/keysrc etc/dillo/hsts_preload)
+  DESTDIR="$pkgdir" cmake --install build-dillo
+}
+
+package_fldesktop-netsurf() {
+  pkgdesc="Web browser built on NetSurf with an FLTK front end, in the fldesktop look (fl-netsurf)"
+  license=(GPL-2.0-only MIT)
+  depends=(fltk wayland glib2 curl openssl libpng libjpeg-turbo libwebp expat zlib)
+  DESTDIR="$pkgdir" cmake --install build-netsurf
+}

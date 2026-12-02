@@ -1,0 +1,9 @@
+# Upstream sources of the optional browsers (extras/): name, file, URL, sha256.
+# tools/fetch-extras.sh downloads them into third_party/ and checks them;
+# extras/CMakeLists.txt and the packaging in packaging/extras read this file.
+#
+# Dillo 3.3.0 is the upstream release tarball (signed by the Dillo
+# developers); Debian's archive keeps it under this name, which stays
+# reachable when dillo-browser.org is not.
+dillo    dillo-3.3.0.tar.gz    https://deb.debian.org/debian/pool/main/d/dillo/dillo_3.3.0.orig.tar.gz    db1863261d5efbd27b090e430c88064082b891cea1edf7a14e234cca51754f60
+netsurf  netsurf-all-3.11.tar.gz    https://download.netsurf-browser.org/netsurf/releases/source-full/netsurf-all-3.11.tar.gz    4dea880ff3c2f698bfd62c982b259340f9abcd7f67e6c8eb2b32c61f71644b7b

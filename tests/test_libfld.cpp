@@ -128,6 +128,34 @@ static void test_desktop_entry() {
   CHECK_EQ(a.actions[0].icon, std::string("priv"));
   CHECK_EQ(a.actions[1].exec, std::string("web --new-window"));
   CHECK(!a.launch_action("missing"));
+  // X-FLD-Replaces: our themed Blocks hides Debian's own flblocks.desktop,
+  // but only while ours is shown (its TryExec found)
+  std::string dd = g_tmp + "/replaces";
+  fld::mkdir_p(dd + "/applications");
+  fld::write_file(dd + "/applications/flblocks.desktop",
+                  "[Desktop Entry]\nType=Application\nName=FLTK Blocks\nExec=/bin/sh\n");
+  auto ours = [&](const std::string &try_exec) {
+    fld::write_file(dd + "/applications/fl-blocks.desktop",
+                    "[Desktop Entry]\nType=Application\nName=Blocks\nExec=fl-fltk-run blocks\nTryExec=" + try_exec +
+                        "\nX-FLD-Replaces=flblocks.desktop;\n");
+  };
+  std::string old_dirs = fld::getenv_or("XDG_DATA_DIRS", ""), old_home = fld::getenv_or("XDG_DATA_HOME", "");
+  setenv("XDG_DATA_DIRS", dd.c_str(), 1);
+  setenv("XDG_DATA_HOME", (g_tmp + "/no-data-home").c_str(), 1);
+  auto names = [] {
+    std::string s;
+    for (auto &x : fld::all_applications()) s += x.name + ";";
+    return s;
+  };
+  ours("/bin/sh");
+  CHECK_EQ(names(), std::string("Blocks;"));
+  ours("/nonexistent/blocks");
+  CHECK_EQ(names(), std::string("FLTK Blocks;"));
+  CHECK_EQ(fld::all_applications(true).size(), 2u);
+  if (old_dirs.empty()) unsetenv("XDG_DATA_DIRS");
+  else setenv("XDG_DATA_DIRS", old_dirs.c_str(), 1);
+  if (old_home.empty()) unsetenv("XDG_DATA_HOME");
+  else setenv("XDG_DATA_HOME", old_home.c_str(), 1);
 }
 
 static void test_json() {
@@ -426,6 +454,13 @@ static void test_toolkit_theme() {
   // the marked block is replaced; the user's own CSS stays, in place
   std::string block = fld::gtk_accent_css(t, 3);
   CHECK(block.find("@define-color theme_selected_bg_color #e01b24;") != std::string::npos);
+  // menus take the accent too: GTK 3 menu items and the menubar, GTK 4 popover menus
+  CHECK(block.find("menu menuitem:hover") != std::string::npos);
+  CHECK(block.find("menubar > menuitem:hover { box-shadow: inset 0 -3px #e01b24") != std::string::npos);
+  std::string block4 = fld::gtk_accent_css(t, 4);
+  CHECK(block4.find("popover.menu modelbutton:hover") != std::string::npos);
+  CHECK(block4.find("background-color: #e01b24; color: #ffffff;") != std::string::npos);
+  CHECK(block4.find("menubar > item:hover") != std::string::npos);
   std::string css = fld::replace_marked_block("label { color: red; }\n", block);
   CHECK(css.find("label { color: red; }") != std::string::npos);
   CHECK(css.find(block) == 0);

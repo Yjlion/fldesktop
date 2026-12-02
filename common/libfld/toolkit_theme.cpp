@@ -116,6 +116,27 @@ std::string gtk_accent_css(const ToolkitTheme &t, int gtk_major) {
     s += "notebook > header.top > tabs > tab:checked { box-shadow: inset 0 -3px " + a + "; }\n";
     s += "*:link, button.link > label { color: " + (t.dark ? mix(a, "#ffffff", 0.3) : a) + "; }\n";
     s += "stackswitcher button:checked, button.toggle:checked { box-shadow: inset 0 -2px " + a + "; }\n";
+    // menus: Adwaita paints the item under the pointer in its own blue
+    s += "menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover,\n"
+         "combobox window menu menuitem:hover, popover.menu modelbutton:hover,\n"
+         "popover.menu modelbutton.flat:hover, popover modelbutton.flat:hover {\n"
+         "  background-color: " + a + "; background-image: none; color: " + f + "; }\n";
+    s += "menu menuitem:hover accelerator, menu menuitem:hover arrow, menu menuitem:hover check,\n"
+         "menu menuitem:hover radio, .menu menuitem:hover accelerator, .menu menuitem:hover arrow,\n"
+         "popover modelbutton.flat:hover accelerator, popover modelbutton.flat:hover arrow { color: " + f + "; }\n";
+    s += "menubar > menuitem:hover { box-shadow: inset 0 -3px " + a + "; color: " +
+         (t.dark ? mix(a, "#ffffff", 0.3) : a) + "; }\n";
+  }
+  if (gtk_major >= 4) {
+    // GTK 4 and libadwaita: popover menus hover in grey, the menubar in GTK's blue
+    s += "popover.menu modelbutton:hover, popover.menu modelbutton:selected,\n"
+         "popover.menu menuitem:hover, popover.menu menuitem:selected {\n"
+         "  background-color: " + a + "; color: " + f + "; }\n";
+    s += "popover.menu modelbutton:hover accelerator, popover.menu modelbutton:selected accelerator,\n"
+         "popover.menu modelbutton:hover arrow, popover.menu modelbutton:selected arrow,\n"
+         "popover.menu modelbutton:hover check, popover.menu modelbutton:selected check,\n"
+         "popover.menu modelbutton:hover radio, popover.menu modelbutton:selected radio { color: " + f + "; }\n";
+    s += "menubar > item:hover, menubar > item:selected { box-shadow: inset 0 -3px " + a + "; }\n";
   }
   s += kEnd;
   s += "\n";

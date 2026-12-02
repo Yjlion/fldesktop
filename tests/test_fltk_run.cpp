@@ -1,5 +1,6 @@
 // fl-fltk-run: the desktop's look as FLTK switches
 #include <cmath>
+#include <set>
 #include <string>
 
 #include "fltk_run_util.h"
@@ -23,5 +24,14 @@ int main() {
   CHECK_EQ(a[3], std::string("#202020"));
   CHECK_EQ(a[5], std::string("#101010"));
   CHECK_EQ(a[7], std::string("#eeeeee"));
+  // Arch: /usr/bin/blocks; Debian: /usr/games/flblocks, maybe not on PATH
+  std::set<std::string> arch{"blocks"}, debian_path{"flblocks"}, debian{"/usr/games/flblocks"}, none;
+  auto in = [](std::set<std::string> &s) { return [&s](const std::string &c) { return s.count(c) > 0; }; };
+  CHECK_EQ(resolve_program("blocks", in(arch)), std::string("blocks"));
+  CHECK_EQ(resolve_program("blocks", in(debian_path)), std::string("flblocks"));
+  CHECK_EQ(resolve_program("blocks", in(debian)), std::string("/usr/games/flblocks"));
+  CHECK_EQ(resolve_program("blocks", in(none)), std::string("blocks"));
+  CHECK_EQ(resolve_program("/opt/x/blocks", in(none)), std::string("/opt/x/blocks"));
+  CHECK_EQ(resolve_program("flblocks", in(debian_path)), std::string("flblocks"));
   return test_result("fltk-run");
 }

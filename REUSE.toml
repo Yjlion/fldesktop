@@ -37,3 +37,32 @@ path = "data/charmap/Blocks.txt"
 precedence = "override"
 SPDX-FileCopyrightText = "1991-2026 Unicode, Inc."
 SPDX-License-Identifier = "Unicode-3.0"
+
+# The optional browsers (extras/): fldesktop's FLTK front end for NetSurf is
+# part of NetSurf's program, which is GPL 2 only; the Dillo patches are
+# changes to Dillo, which is GPL 3 or later.
+[[annotations]]
+path = "extras/netsurf/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Yjlion and fldesktop contributors"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = ["extras/netsurf/fltk/schedule.c", "extras/netsurf/fltk/schedule.h",
+        "extras/netsurf/fltk/filetype.c", "extras/netsurf/fltk/filetype.h"]
+precedence = "override"
+SPDX-FileCopyrightText = "2007-2012 Vincent Sanders, Rob Kendrick (NetSurf)"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = "extras/dillo/patches/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Yjlion and fldesktop contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# a fix to libnslog (part of netsurf-all), which is MIT licensed
+[[annotations]]
+path = "extras/netsurf/patches/0002-libnslog-double-free.patch"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Yjlion and fldesktop contributors"
+SPDX-License-Identifier = "MIT"

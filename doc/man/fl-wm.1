@@ -64,7 +64,7 @@ the open windows to \fI$XDG_STATE_HOME/fldesktop/session.ini\fR when the session
 \fBfl-autostart\fR(1) starts their programs at the next login and fl-wm puts each window back on
 its workspace, output, place and size (in the first three minutes of the session).
 .SH PEN TABLETS
-\fB[tablet]\fR in wm.ini (Settings > Tablet & Pen): \fBoutput\fR maps the whole tablet to one
+\fB[tablet]\fR in wm.ini (Settings > Input > Tablet & Pen): \fBoutput\fR maps the whole tablet to one
 output (by its connector name, such as HDMI-A-1; all outputs when not set) and
 \fBleft_handed=true\fR turns it around.
 .SH TABLET MODE
@@ -116,7 +116,7 @@ FLTK, Firefox, Chromium with \-\-enable\-wayland\-ime) and an input method that
 uses input-method-unstable-v2, such as \fBfcitx5\fR(1), for Chinese, Japanese,
 Korean and other composed input. While the input method grabs the keyboard
 the keys go to it (key bindings still work); its candidate window is placed
-below the text cursor. Settings > Keyboard chooses the input method and sets
+below the text cursor. Settings > Input > Keyboard chooses the input method and sets
 up the session environment for programs that use IM modules instead
 (XMODIFIERS, QT_IM_MODULE, GTK_IM_MODULE for IBus).
 .SH PROTOCOLS

@@ -1,0 +1,29 @@
+#!/usr/bin/make -f
+# The optional browsers, one build tree each (extras/CMakeLists.txt). The
+# upstream sources must be in third_party/ first: tools/fetch-extras.sh.
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+include /usr/share/dpkg/pkg-info.mk
+
+EXTRAS = -DFLD_EXTRAS_ONLY=ON -DFLD_EXTRAS_DIR=$(CURDIR)/third_party \
+	-DCMAKE_BUILD_TYPE=RelWithDebInfo -DFLD_VERSION=$(DEB_VERSION_UPSTREAM)
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+override_dh_auto_configure:
+	dh_auto_configure --builddirectory=obj-dillo -- $(EXTRAS) -DFLD_BUILD_DILLO=ON
+	dh_auto_configure --builddirectory=obj-netsurf -- $(EXTRAS) -DFLD_BUILD_NETSURF=ON
+
+override_dh_auto_build:
+	dh_auto_build --builddirectory=obj-dillo
+	dh_auto_build --builddirectory=obj-netsurf
+
+# each build tree is one package
+override_dh_auto_install:
+	DESTDIR=$(CURDIR)/debian/fldesktop-dillo cmake --install obj-dillo
+	DESTDIR=$(CURDIR)/debian/fldesktop-netsurf cmake --install obj-netsurf
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	rm -rf obj-dillo obj-netsurf

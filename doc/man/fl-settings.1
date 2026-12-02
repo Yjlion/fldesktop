@@ -9,18 +9,20 @@ fl-settings \- fldesktop settings
 The settings center of fldesktop. Pages are grouped in a sidebar and can be
 found with the search field. The search also finds single settings on all
 pages (\fBtap\fR finds "Tap to click \(em Mouse & Touchpad"): choosing one opens
-its page, scrolls to the setting and makes its label blink. While typing,
+its page (and tab), scrolls to the setting and makes its label blink. While typing,
 the best match is shown: a page whose title has the word, else the best
 setting. Most changes apply at once: the compositor
 reloads \fIwm.ini\fR, and the panel and desktop restart themselves when their
 settings or the theme change. Other applications use a new theme the next
 time they start.
 .PP
-Pages: \fBappearance\fR, \fBlock\fR, \fBprivacy\fR, \fBpanel\fR, \fBlanguage\fR,
-\fBdefaultapps\fR, \fBkeyboard\fR, \fBshortcuts\fR, \fBmouse\fR,
-\fBdisplays\fR, \fBsound\fR, \fBnetwork\fR, \fBproxy\fR, \fBdatetime\fR,
-\fBusers\fR, \fBlogin\fR and \fBabout\fR (Sound and Network are only
-present when built with PipeWire and libnm). Other programs whose desktop
+Pages include \fBappearance\fR, \fBlock\fR, \fBprivacy\fR, \fBpanel\fR, \fBlanguage\fR,
+\fBdefaultapps\fR, \fBinput\fR, \fBdisplays\fR, \fBsound\fR, \fBnetwork\fR,
+\fBdatetime\fR, \fBusers\fR, \fBlogin\fR and \fBabout\fR (Sound and Network are only
+present when built with PipeWire and libnm); \fB\-\-list\fR prints them all.
+Some pages are tabs of another: \fBkeyboard\fR, \fBshortcuts\fR, \fBmouse\fR and
+\fBtablet\fR of Input, \fBnightlight\fR of Displays, \fBproxy\fR of Network;
+their ids open that tab. Other programs whose desktop
 entry has \fBCategories=Settings\fR or \fBX\-FLDesktop\-Settings=true\fR are
 listed under \fBMore\fR.
 .PP
@@ -61,7 +63,7 @@ on a color of its own.
 .SH OPTIONS
 .TP
 \fIPAGE\fR
-Open this page, e.g. \fBfl-settings keyboard\fR.
+Open this page, e.g. \fBfl-settings keyboard\fR (the Keyboard tab of Input).
 .TP
 \fB\-\-list\fR
 Print the page ids and titles.

@@ -1,0 +1,31 @@
+.TH FL-DILLO 1 "December 2026" "fldesktop 0.1.4" "fldesktop"
+.SH NAME
+fl-dillo \- the Dillo web browser in the desktop's look
+.SH SYNOPSIS
+\fBfl-dillo\fR [\fIDILLO OPTIONS\fR] [\fIURL\fR]
+.SH DESCRIPTION
+Starts \fBdillo\fR(1), a small and fast web browser, with the desktop's
+appearance. fldesktop builds Dillo 3.3 from its upstream source, with FLTK
+1.4 (the toolkit of the desktop's own programs), and patches it to read the
+desktop's colours from a file before its own \fIdillorc\fR.
+.PP
+\fBfl-dillo\fR writes that file, \fI$XDG_RUNTIME_DIR/fldesktop/dillorc\fR,
+from Settings > Appearance: the widget style as one of FLTK's schemes, the
+window, text and selection colours of the light, dark or high contrast
+theme, the accent for the selection and the current tab, and the interface
+font. It names the file in \fBDILLO_THEMERC\fR and starts \fBdillo\fR with
+the arguments it was given.
+.PP
+Settings in \fI~/.dillo/dillorc\fR still win: remove the \fBui_*_color\fR
+and \fBtheme\fR lines there to follow the desktop.
+.PP
+This browser is in the optional package \fBfldesktop-dillo\fR, which is not
+installed with the desktop.
+.SH FILES
+\fI$XDG_RUNTIME_DIR/fldesktop/dillorc\fR, \fI~/.dillo/dillorc\fR, \fI/etc/dillo/dillorc\fR
+.SH ENVIRONMENT
+.TP
+\fBDILLO_THEMERC\fR
+The settings Dillo reads before its dillorc (set by \fBfl-dillo\fR).
+.SH SEE ALSO
+\fBdillo\fR(1), \fBfl-netsurf\fR(1), \fBfl-web\fR(1)

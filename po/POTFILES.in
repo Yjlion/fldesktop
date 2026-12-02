@@ -18,6 +18,7 @@ apps/fl-settings/pages/default_apps.cpp
 apps/fl-settings/pages/displays.cpp
 apps/fl-settings/pages/drives.cpp
 apps/fl-settings/pages/firewall.cpp
+apps/fl-settings/pages/input.cpp
 apps/fl-settings/pages/keyboard.cpp
 apps/fl-settings/pages/language.cpp
 apps/fl-settings/pages/lock.cpp

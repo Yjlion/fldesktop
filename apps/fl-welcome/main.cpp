@@ -213,7 +213,7 @@ void panel_page() {
 
 void keyboard_page() {
   Fl_Group *g = page("Your keyboard", "The layout of the keys. More layouts and a key to switch between them are in "
-                                      "Settings > Keyboard.");
+                                      "Settings > Input > Keyboard.");
   Fl_Choice *c = new Fl_Choice(160, 140, 400, 30, "Layout:");
   static std::vector<std::string> codes;
   codes.clear();

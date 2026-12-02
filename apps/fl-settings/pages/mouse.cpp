@@ -50,9 +50,9 @@ public:
     return c;
   }
 
-  MousePage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+  MousePage(int X, int Y, int W, int H, bool tab = false) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Mouse & Touchpad"), cy);
+    Fl_Group *g = tab ? tab_group(X, Y, W, H, cy) : page_group(X, Y, W, H, N_("Mouse & Touchpad"), cy);
     resizable(g);
     Form f(g, X + 24, cy, std::min(W - 48, 640));
     int wx, wy, ww;
@@ -132,9 +132,12 @@ Fl_Group *create(int x, int y, int w, int h) { return new MousePage(x, y, w, h);
 
 } // namespace
 
+// a tab of Input (pages/input.cpp)
+Fl_Group *mouse_tab(int x, int y, int w, int h) { return new MousePage(x, y, w, h, true); }
+
 PageInfo page_mouse() {
   return {"mouse", _("Mouse & Touchpad"), "input-mouse", "Hardware",
-          _("mouse touchpad pointer speed acceleration tap click scroll natural left handed gestures swipe fingers"), create};
+          _("mouse touchpad pointer speed acceleration tap click scroll natural left handed gestures swipe fingers"), create, "input"};
 }
 
 } // namespace fld

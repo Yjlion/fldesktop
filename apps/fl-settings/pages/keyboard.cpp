@@ -52,10 +52,10 @@ public:
   std::vector<Fl_Choice *> opts;
   Fl_Value_Slider *delay, *rate;
 
-  KeyboardPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+  KeyboardPage(int X, int Y, int W, int H, bool tab = false) : Fl_Group(X, Y, W, H) {
     rules.load();
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Keyboard"), cy);
+    Fl_Group *g = tab ? tab_group(X, Y, W, H, cy) : page_group(X, Y, W, H, N_("Keyboard"), cy);
     resizable(g);
     Form f(g, X + 24, cy, std::min(W - 48, 640));
     int wx, wy, ww;
@@ -272,9 +272,12 @@ Fl_Group *create(int x, int y, int w, int h) { return new KeyboardPage(x, y, w, 
 
 } // namespace
 
+// a tab of Input (pages/input.cpp)
+Fl_Group *keyboard_tab(int x, int y, int w, int h) { return new KeyboardPage(x, y, w, h, true); }
+
 PageInfo page_keyboard() {
   return {"keyboard", _("Keyboard"), "input-keyboard", "Hardware",
-          _("keyboard layout language input xkb compose caps lock repeat delay rate switch input method ime fcitx ibus chinese japanese korean"), create};
+          _("keyboard layout language input xkb compose caps lock repeat delay rate switch input method ime fcitx ibus chinese japanese korean"), create, "input"};
 }
 
 } // namespace fld

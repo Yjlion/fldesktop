@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fldesktop\n"
 "Report-Msgid-Bugs-To: https://github.com/Yjlion/fldesktop/issues\n"
-"POT-Creation-Date: 2026-11-26 13:06-0600\n"
+"POT-Creation-Date: 2026-12-01 18:38-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -62,8 +62,8 @@ msgstr ""
 #: common/libfld/file_dialog.cpp:441 common/libfld/file_dialog.cpp:458
 #: common/libfld/fileops_ui.cpp:127 common/libfld/fileops_ui.cpp:145
 #: common/libfld/session.cpp:258 common/libfld/session.cpp:262
-#: common/libfld/session.cpp:266 common/libfld/widgets.cpp:355
-#: shell/desktop.cpp:503 shell/panel_printers.cpp:168
+#: common/libfld/session.cpp:266 common/libfld/widgets.cpp:369
+#: shell/desktop.cpp:504 shell/panel_printers.cpp:168
 msgid "Cancel"
 msgstr ""
 
@@ -80,7 +80,7 @@ msgstr ""
 msgid "Show This Folder"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:228 shell/launcher.cpp:298 shell/panel.cpp:839
+#: apps/fl-diskusage/main.cpp:228 shell/launcher.cpp:298 shell/panel.cpp:840
 msgid "Open"
 msgstr ""
 
@@ -135,8 +135,9 @@ msgid ""
 "(any compositor with wlr-output-management).\n"
 msgstr ""
 
-#: apps/fl-displays/main.cpp:38 apps/fl-settings/pages/displays.cpp:59
-#: apps/fl-settings/pages/displays.cpp:131
+#: apps/fl-displays/main.cpp:38 apps/fl-settings/pages/displays.cpp:135
+#: apps/fl-settings/pages/displays.cpp:140
+#: apps/fl-settings/pages/displays.cpp:156
 msgid "Displays"
 msgstr ""
 
@@ -161,26 +162,26 @@ msgstr ""
 msgid "Reply to %s:"
 msgstr ""
 
-#: apps/fl-paint/main.cpp:351
+#: apps/fl-paint/main.cpp:359
 #, c-format
 msgid "%s is not an OpenRaster file."
 msgstr ""
 
-#: apps/fl-paint/main.cpp:363
+#: apps/fl-paint/main.cpp:371
 #, c-format
 msgid "%s has no layer list (stack.xml)."
 msgstr ""
 
-#: apps/fl-paint/main.cpp:374
+#: apps/fl-paint/main.cpp:382
 msgid "Layer"
 msgstr ""
 
-#: apps/fl-paint/main.cpp:382
+#: apps/fl-paint/main.cpp:390
 #, c-format
 msgid "%s has no layers fl-paint can read."
 msgstr ""
 
-#: apps/fl-paint/main.cpp:491
+#: apps/fl-paint/main.cpp:499
 msgid "Saved (the layers are merged in the PNG; OpenRaster .ora keeps them)."
 msgstr ""
 
@@ -210,7 +211,7 @@ msgstr ""
 msgid "The microphone could not be opened."
 msgstr ""
 
-#: apps/fl-recorder/main.cpp:207 shell/desktop.cpp:468
+#: apps/fl-recorder/main.cpp:207 shell/desktop.cpp:469
 msgid "New name:"
 msgstr ""
 
@@ -292,12 +293,12 @@ msgstr ""
 msgid "More"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:289
+#: apps/fl-settings/main.cpp:318
 #, c-format
 msgid "%s – Settings"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:458 apps/fl-settings/main.cpp:459
+#: apps/fl-settings/main.cpp:487 apps/fl-settings/main.cpp:488
 msgid "Search settings"
 msgstr ""
 
@@ -690,36 +691,42 @@ msgstr ""
 msgid "default applications browser mail email file manager terminal editor image viewer music video pdf open with"
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:72
+#: apps/fl-settings/pages/displays.cpp:77
 msgid "Rotate the built-in screen with the device"
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:73
+#: apps/fl-settings/pages/displays.cpp:78
 msgid "For convertibles and tablets with a rotation sensor (iio-sensor-proxy)"
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:89 shell/panel_power.cpp:168
+#: apps/fl-settings/pages/displays.cpp:94 shell/panel_power.cpp:168
 msgid "Brightness"
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:90
+#: apps/fl-settings/pages/displays.cpp:95
 msgid "Built-in screen:"
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:101
+#: apps/fl-settings/pages/displays.cpp:106
 msgid "The brightness keys change it too."
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:107
-msgid "Warmer colours at night: Night Light."
+#: apps/fl-settings/pages/displays.cpp:112
+msgid "Warmer colours at night: the Night Light tab."
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:108
+#: apps/fl-settings/pages/displays.cpp:113
 msgid "How the screen is drawn (graphics card or software): Advanced."
 msgstr ""
 
-#: apps/fl-settings/pages/displays.cpp:132
-msgid "display monitor screen resolution scale hidpi rotation position output refresh brightness backlight"
+#: apps/fl-settings/pages/displays.cpp:142
+#: apps/fl-settings/pages/nightlight.cpp:33
+#: apps/fl-settings/pages/nightlight.cpp:135 shell/panel_quick.cpp:78
+msgid "Night Light"
+msgstr ""
+
+#: apps/fl-settings/pages/displays.cpp:157
+msgid "display monitor screen resolution scale hidpi rotation position output refresh brightness backlight night light"
 msgstr ""
 
 #: apps/fl-settings/pages/drives.cpp:24 apps/fl-settings/pages/drives.cpp:68
@@ -775,6 +782,34 @@ msgstr ""
 msgid "firewall firewalld zone port service security masquerade forwarding nat"
 msgstr ""
 
+#: apps/fl-settings/pages/input.cpp:26 apps/fl-settings/pages/input.cpp:49
+msgid "Input"
+msgstr ""
+
+#: apps/fl-settings/pages/input.cpp:32 apps/fl-settings/pages/keyboard.cpp:58
+#: apps/fl-settings/pages/keyboard.cpp:279
+msgid "Keyboard"
+msgstr ""
+
+#: apps/fl-settings/pages/input.cpp:33 apps/fl-settings/pages/shortcuts.cpp:228
+#: apps/fl-settings/pages/shortcuts.cpp:414
+msgid "Shortcuts"
+msgstr ""
+
+#: apps/fl-settings/pages/input.cpp:34 apps/fl-settings/pages/mouse.cpp:55
+#: apps/fl-settings/pages/mouse.cpp:139
+msgid "Mouse & Touchpad"
+msgstr ""
+
+#: apps/fl-settings/pages/input.cpp:35 apps/fl-settings/pages/tablet.cpp:41
+#: apps/fl-settings/pages/tablet.cpp:92
+msgid "Tablet & Pen"
+msgstr ""
+
+#: apps/fl-settings/pages/input.cpp:50
+msgid "input keyboard mouse touchpad trackpad tablet pen stylus shortcuts keys pointer"
+msgstr ""
+
 #: apps/fl-settings/pages/keyboard.cpp:33
 msgid "Switch layout with:"
 msgstr ""
@@ -824,11 +859,6 @@ msgstr ""
 
 #: apps/fl-settings/pages/keyboard.cpp:41
 msgid "Disabled"
-msgstr ""
-
-#: apps/fl-settings/pages/keyboard.cpp:58
-#: apps/fl-settings/pages/keyboard.cpp:276
-msgid "Keyboard"
 msgstr ""
 
 #: apps/fl-settings/pages/keyboard.cpp:64
@@ -904,7 +934,7 @@ msgstr ""
 msgid "(default)"
 msgstr ""
 
-#: apps/fl-settings/pages/keyboard.cpp:277
+#: apps/fl-settings/pages/keyboard.cpp:280
 msgid "keyboard layout language input xkb compose caps lock repeat delay rate switch input method ime fcitx ibus chinese japanese korean"
 msgstr ""
 
@@ -997,7 +1027,7 @@ msgstr ""
 msgid "or press Super+L"
 msgstr ""
 
-#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1090
+#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1091
 msgid "Lock Screen"
 msgstr ""
 
@@ -1141,10 +1171,6 @@ msgstr ""
 msgid "Nothing"
 msgstr ""
 
-#: apps/fl-settings/pages/mouse.cpp:55 apps/fl-settings/pages/mouse.cpp:136
-msgid "Mouse & Touchpad"
-msgstr ""
-
 #: apps/fl-settings/pages/mouse.cpp:60
 msgid "Pointer"
 msgstr ""
@@ -1237,7 +1263,7 @@ msgstr ""
 msgid "Focus follows the mouse: Windows & Workspaces."
 msgstr ""
 
-#: apps/fl-settings/pages/mouse.cpp:137
+#: apps/fl-settings/pages/mouse.cpp:140
 msgid "mouse touchpad pointer speed acceleration tap click scroll natural left handed gestures swipe fingers"
 msgstr ""
 
@@ -1252,11 +1278,6 @@ msgstr ""
 
 #: apps/fl-settings/pages/network.cpp:49
 msgid "network wifi wi-fi wireless ethernet wired ip address dns gateway vpn networkmanager proxy"
-msgstr ""
-
-#: apps/fl-settings/pages/nightlight.cpp:33
-#: apps/fl-settings/pages/nightlight.cpp:132 shell/panel_quick.cpp:78
-msgid "Night Light"
 msgstr ""
 
 #: apps/fl-settings/pages/nightlight.cpp:41
@@ -1287,7 +1308,7 @@ msgstr ""
 msgid "Sunset and sunrise are worked out from the time zone (Date & Time)."
 msgstr ""
 
-#: apps/fl-settings/pages/nightlight.cpp:133
+#: apps/fl-settings/pages/nightlight.cpp:136
 msgid "night light warm colour color temperature blue light evening sunset sunrise redshift"
 msgstr ""
 
@@ -1755,11 +1776,6 @@ msgstr ""
 msgid "No application has asked for shortcuts."
 msgstr ""
 
-#: apps/fl-settings/pages/shortcuts.cpp:228
-#: apps/fl-settings/pages/shortcuts.cpp:411
-msgid "Shortcuts"
-msgstr ""
-
 #: apps/fl-settings/pages/shortcuts.cpp:232
 msgid "Alt+Tab, snapping, moving windows and hot corners: Windows & Workspaces"
 msgstr ""
@@ -1821,7 +1837,7 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
-#: apps/fl-settings/pages/shortcuts.cpp:412
+#: apps/fl-settings/pages/shortcuts.cpp:415
 msgid "keyboard shortcuts hotkeys bindings keys super launcher"
 msgstr ""
 
@@ -1873,10 +1889,6 @@ msgstr ""
 msgid "startup applications autostart login start programs session"
 msgstr ""
 
-#: apps/fl-settings/pages/tablet.cpp:41 apps/fl-settings/pages/tablet.cpp:89
-msgid "Tablet & Pen"
-msgstr ""
-
 #: apps/fl-settings/pages/tablet.cpp:45
 msgid "The tablet covers:"
 msgstr ""
@@ -1893,7 +1905,7 @@ msgstr ""
 msgid "All screens"
 msgstr ""
 
-#: apps/fl-settings/pages/tablet.cpp:90
+#: apps/fl-settings/pages/tablet.cpp:93
 msgid "tablet pen stylus wacom drawing graphics tablet left handed screen map pressure"
 msgstr ""
 
@@ -2466,32 +2478,32 @@ msgstr ""
 msgid "Shut down the computer?"
 msgstr ""
 
-#: common/libfld/widgets.cpp:333
+#: common/libfld/widgets.cpp:347
 msgid "Close"
 msgstr ""
 
-#: shell/desktop.cpp:461
+#: shell/desktop.cpp:462
 #, c-format
 msgid ""
 "Could not move to trash:\n"
 "%s"
 msgstr ""
 
-#: shell/desktop.cpp:471
+#: shell/desktop.cpp:472
 #, c-format
 msgid "\"%s\" already exists."
 msgstr ""
 
-#: shell/desktop.cpp:472
+#: shell/desktop.cpp:473
 #, c-format
 msgid "Rename failed: %s"
 msgstr ""
 
-#: shell/desktop.cpp:503
+#: shell/desktop.cpp:504
 msgid "Empty Trash"
 msgstr ""
 
-#: shell/desktop.cpp:503
+#: shell/desktop.cpp:504
 msgid "Permanently delete all items in the Trash?"
 msgstr ""
 
@@ -2508,7 +2520,7 @@ msgstr ""
 msgid "Could not copy the launcher to %s."
 msgstr ""
 
-#: shell/launcher.cpp:307 shell/panel.cpp:855
+#: shell/launcher.cpp:307 shell/panel.cpp:856
 msgid "Remove from Quick Launch"
 msgstr ""
 
@@ -2542,95 +2554,95 @@ msgid ""
 "Also: 2*(3+4) calculates, 10 km in mi converts, >command runs in a terminal."
 msgstr ""
 
-#: shell/panel.cpp:717 shell/panel_privacy.cpp:126
+#: shell/panel.cpp:718 shell/panel_privacy.cpp:126
 msgid "Sound Settings…"
 msgstr ""
 
-#: shell/panel.cpp:718
+#: shell/panel.cpp:719
 msgid "Volume Mixer…"
 msgstr ""
 
-#: shell/panel.cpp:778
+#: shell/panel.cpp:779
 msgid "Mute"
 msgstr ""
 
-#: shell/panel.cpp:784
+#: shell/panel.cpp:785
 msgid "On the icon: scroll to adjust, middle-click to mute"
 msgstr ""
 
-#: shell/panel.cpp:786
+#: shell/panel.cpp:787
 msgid "Sound Settings"
 msgstr ""
 
-#: shell/panel.cpp:792
+#: shell/panel.cpp:793
 msgid "Volume Mixer"
 msgstr ""
 
-#: shell/panel.cpp:845
+#: shell/panel.cpp:846
 msgid "Move Left"
 msgstr ""
 
-#: shell/panel.cpp:850
+#: shell/panel.cpp:851
 msgid "Move Right"
 msgstr ""
 
-#: shell/panel.cpp:871
+#: shell/panel.cpp:872
 msgid "Copy Date"
 msgstr ""
 
-#: shell/panel.cpp:872
+#: shell/panel.cpp:873
 msgid "Copy Time"
 msgstr ""
 
-#: shell/panel.cpp:873
+#: shell/panel.cpp:874
 msgid "Copy Date and Time"
 msgstr ""
 
-#: shell/panel.cpp:874
+#: shell/panel.cpp:875
 msgid "Date && Time Settings…"
 msgstr ""
 
-#: shell/panel.cpp:875
+#: shell/panel.cpp:876
 msgid "Clock Format…"
 msgstr ""
 
-#: shell/panel.cpp:1082
+#: shell/panel.cpp:1083
 msgid "Panel Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1088 shell/panel.cpp:1289 shell/panel_sysmon.cpp:80
+#: shell/panel.cpp:1089 shell/panel.cpp:1290 shell/panel_sysmon.cpp:80
 msgid "Task Manager…"
 msgstr ""
 
-#: shell/panel.cpp:1089
+#: shell/panel.cpp:1090
 msgid "Applications…"
 msgstr ""
 
-#: shell/panel.cpp:1097
+#: shell/panel.cpp:1098
 msgid "Show a System Monitor"
 msgstr ""
 
-#: shell/panel.cpp:1105 shell/panel.cpp:1290
+#: shell/panel.cpp:1106 shell/panel.cpp:1291
 msgid "Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1282
+#: shell/panel.cpp:1283
 msgid "Apps"
 msgstr ""
 
-#: shell/panel.cpp:1288
+#: shell/panel.cpp:1289
 msgid "Open Applications"
 msgstr ""
 
-#: shell/panel.cpp:1329
+#: shell/panel.cpp:1330
 msgid "Show On-screen Keyboard"
 msgstr ""
 
-#: shell/panel.cpp:1330
+#: shell/panel.cpp:1331
 msgid "Keyboard Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1381 shell/panel_power.cpp:247
+#: shell/panel.cpp:1382 shell/panel_power.cpp:247
 msgid "Power Settings…"
 msgstr ""
 

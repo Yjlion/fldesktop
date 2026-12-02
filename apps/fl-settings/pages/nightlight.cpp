@@ -28,9 +28,9 @@ public:
 
   ConfigFile desk_file{desktop_ini_path()};
 
-  NightLightPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+  NightLightPage(int X, int Y, int W, int H, bool tab = false) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Night Light"), cy);
+    Fl_Group *g = tab ? tab_group(X, Y, W, H, cy) : page_group(X, Y, W, H, N_("Night Light"), cy);
     resizable(g);
     Form nf(g, X + 24, cy, std::min(W - 48, 640));
     int wx, wy, ww;
@@ -128,9 +128,12 @@ Fl_Group *create(int x, int y, int w, int h) { return new NightLightPage(x, y, w
 
 } // namespace
 
+// a tab of Displays (pages/displays.cpp)
+Fl_Group *nightlight_tab(int x, int y, int w, int h) { return new NightLightPage(x, y, w, h, true); }
+
 PageInfo page_nightlight() {
   return {"nightlight", _("Night Light"), "weather-clear-night", "Hardware",
-          _("night light warm colour color temperature blue light evening sunset sunrise redshift"), create};
+          _("night light warm colour color temperature blue light evening sunset sunrise redshift"), create, "displays"};
 }
 
 } // namespace fld

@@ -21,6 +21,7 @@
 #include "backlight.h"
 #endif
 #include <FL/Fl_Slider.H>
+#include <FL/Fl_Tabs.H>
 
 #include <algorithm>
 #include <cmath>
@@ -36,6 +37,9 @@
 #include "settings_page.h"
 
 namespace fld {
+
+Fl_Group *nightlight_tab(int x, int y, int w, int h);  // pages/nightlight.cpp
+
 namespace {
 
 // a rotation sensor (iio-sensor-proxy reads it): convertibles and tablets
@@ -49,14 +53,15 @@ bool has_accelerometer() {
 
 // The arrangement editor (common/displays, shared with fl-displays) and,
 // below it, what only fldesktop has: rotation with the device, the
-// built-in screen's brightness, pointers to Night Light and Advanced.
-class DisplaysPage : public Fl_Group {
+// built-in screen's brightness, a pointer to Advanced. The first tab of the
+// page; Night Light is the second.
+class DisplaysTab : public Fl_Group {
 public:
   DisplaysView *view;
 
-  DisplaysPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+  DisplaysTab(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Displays"), cy);
+    Fl_Group *g = tab_group(X, Y, W, H, cy);
     resizable(g);
     int lw = std::min(W - 48, 680);
     outputs::connect(fl_wl_display());
@@ -104,7 +109,7 @@ public:
 #endif
     (void)wx; (void)wy; (void)ww;
     Form nf(g, X + 24, ny, lw);
-    nf.note(_("Warmer colours at night: Night Light."));
+    nf.note(_("Warmer colours at night: the Night Light tab."));
     nf.note(_("How the screen is drawn (graphics card or software): Advanced."));
     g->end();
     end();
@@ -120,7 +125,27 @@ public:
     if (view->h() != DisplaysView::kHeight) view->on_resize(view->h() - DisplaysView::kHeight);
     outputs::on_changed = [this] { view->refresh(); };
   }
-  ~DisplaysPage() { outputs::on_changed = nullptr; }
+  ~DisplaysTab() { outputs::on_changed = nullptr; }
+};
+
+class DisplaysPage : public Fl_Group {
+public:
+  DisplaysPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+    int cy;
+    Fl_Group *g = page_group(X, Y, W, H, N_("Displays"), cy);
+    resizable(g);
+    Fl_Tabs *tabs = new fld::Tabs(X + 8, cy - 8, W - 16, H - (cy - Y));
+    int ty = cy - 8 + 30, tw = W - 16, th = H - (ty - Y);
+    Fl_Group *d = new DisplaysTab(X + 8, ty, tw, th);
+    d->label(_("Displays"));
+    // the label is Night Light's page title: fl-settings nightlight finds it
+    nightlight_tab(X + 8, ty, tw, th)->label(_("Night Light"));
+    tabs->end();
+    tabs->resizable(d);
+    g->resizable(tabs);
+    g->end();
+    end();
+  }
 };
 
 Fl_Group *create(int x, int y, int w, int h) { return new DisplaysPage(x, y, w, h); }
@@ -129,7 +154,7 @@ Fl_Group *create(int x, int y, int w, int h) { return new DisplaysPage(x, y, w, 
 
 PageInfo page_displays() {
   return {"displays", _("Displays"), "video-display", "Hardware",
-          _("display monitor screen resolution scale hidpi rotation position output refresh brightness backlight"), create};
+          _("display monitor screen resolution scale hidpi rotation position output refresh brightness backlight night light"), create};
 }
 
 } // namespace fld

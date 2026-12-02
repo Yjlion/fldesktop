@@ -59,6 +59,7 @@ public:
 protected:
   void draw() override;
   void draw_tab(int x1, int x2, int W, int H, Fl_Widget *o, int flags, int what) override;
+  int tab_positions() override; // measured in bold, as the shown tab's label is drawn
 };
 
 class CheckButton : public Fl_Check_Button {

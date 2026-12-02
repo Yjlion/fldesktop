@@ -237,6 +237,33 @@ static bool fills_window(Fl_Group *g) {
   return false;
 }
 
+// whether g stretches a widget to its size (a list, a view) rather than
+// keeping its rows in place
+static bool stretches(Fl_Group *g) {
+  Fl_Widget *r = g->resizable();
+  if (!r || r == g) return false;
+  Fl_Group *rg = r->as_group();
+  return !rg || dynamic_cast<Fl_Scroll *>(rg) || stretches(rg);
+}
+
+// The bottom of the tallest form tab in a page with tabs (Input: Keyboard,
+// Mouse...), hidden tabs too: the page is at least that tall, so a short
+// window scrolls to the rows below instead of cutting them off. Tabs that
+// stretch a list fit any height and do not count.
+static void form_tabs_bottom(Fl_Group *g, int y0, int &bottom) {
+  for (int i = 0; i < g->children(); i++) {
+    Fl_Group *cg = g->child(i)->as_group();
+    if (!cg) continue;
+    if (dynamic_cast<Fl_Tabs *>(g)) {
+      if (stretches(cg)) continue;
+      int r = 0;
+      content_extent(cg, cg->x(), y0, r, bottom);
+    } else {
+      form_tabs_bottom(cg, y0, bottom);
+    }
+  }
+}
+
 // shows the tab of `w` in every Fl_Tabs it is in
 static void select_tabs_of(Fl_Widget *w) {
   for (Fl_Widget *c = w; c && c->parent(); c = c->parent())
@@ -276,7 +303,9 @@ static void show_page(const std::string &asked) {
     g_created[id] = g;
     int right = 0, bottom = 0;
     content_extent(g, g->x(), g->y(), right, bottom);
-    g_page_min_h[g] = fills_window(g) ? kMinPageH : std::max(kMinPageH, bottom + 16);
+    int tabs_bottom = 0;
+    form_tabs_bottom(g, g->y(), tabs_bottom);
+    g_page_min_h[g] = fills_window(g) ? std::max(kMinPageH, tabs_bottom + 16) : std::max(kMinPageH, bottom + 16);
     g_page_min_w[g] = std::max(kMinPageW, std::min(right + 12, 1400));
   } else {
     g = it->second;

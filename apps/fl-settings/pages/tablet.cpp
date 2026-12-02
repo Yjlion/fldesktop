@@ -36,9 +36,9 @@ public:
   Fl_Check_Button *left;
   std::vector<std::string> outputs;
 
-  TabletPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+  TabletPage(int X, int Y, int W, int H, bool tab = false) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Tablet & Pen"), cy);
+    Fl_Group *g = tab ? tab_group(X, Y, W, H, cy) : page_group(X, Y, W, H, N_("Tablet & Pen"), cy);
     resizable(g);
     Form f(g, X + 24, cy, std::min(W - 48, 640));
     int wx, wy, ww;
@@ -85,9 +85,12 @@ Fl_Group *create(int x, int y, int w, int h) { return new TabletPage(x, y, w, h)
 
 } // namespace
 
+// a tab of Input (pages/input.cpp)
+Fl_Group *tablet_tab(int x, int y, int w, int h) { return new TabletPage(x, y, w, h, true); }
+
 PageInfo page_tablet() {
   return {"tablet", _("Tablet & Pen"), "input-tablet", "Hardware",
-          _("tablet pen stylus wacom drawing graphics tablet left handed screen map pressure"), create};
+          _("tablet pen stylus wacom drawing graphics tablet left handed screen map pressure"), create, "input"};
 }
 
 } // namespace fld

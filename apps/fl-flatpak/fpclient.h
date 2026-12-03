@@ -24,6 +24,7 @@ struct App {
   std::string remote;          // remote it comes from (or is installed from)
   std::string installation;    // "system" / "user" when installed
   std::vector<std::string> categories;
+  std::map<std::string, std::string> oars; // content rating: OARS attribute -> none/mild/moderate/intense
   bool installed = false, update = false, in_catalog = false;
   bool runtime = false;        // an installed runtime or extension, not an app
   uint64_t installed_size = 0;

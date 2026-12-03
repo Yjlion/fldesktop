@@ -27,6 +27,7 @@ struct DesktopEntry {
   std::vector<std::string> keywords;
   std::vector<std::string> only_show_in, not_show_in;
   std::vector<std::string> replaces; // X-FLD-Replaces: ids this entry stands in for
+  std::string flatpak_id;            // X-Flatpak: the Flatpak app it starts
   bool terminal = false;
   bool no_display = false;
   bool hidden = false;
@@ -37,7 +38,8 @@ struct DesktopEntry {
   bool visible() const;
   // Expand Exec into argv, substituting %f/%F/%u/%U etc.
   std::vector<std::string> command(const std::vector<std::string> &files = {}) const;
-  // Launch it (wraps in a terminal if Terminal=true).
+  // Launch it (wraps in a terminal if Terminal=true). Parental controls
+  // (malcontent) that block the app for this user make it fail.
   bool launch(const std::vector<std::string> &files = {}) const;
   // Launch one of its actions (by id); false when there is no such action.
   bool launch_action(const std::string &action_id) const;
@@ -46,7 +48,8 @@ struct DesktopEntry {
 };
 
 // All application entries from $XDG_DATA_DIRS/applications (deduplicated by id,
-// earlier dirs win), sorted by name.
+// earlier dirs win), sorted by name. Unless include_hidden, apps the user's
+// parental controls block are left out too.
 std::vector<DesktopEntry> all_applications(bool include_hidden = false);
 // Finds an application entry by desktop id (with or without ".desktop").
 bool find_application(const std::string &id, DesktopEntry &out);

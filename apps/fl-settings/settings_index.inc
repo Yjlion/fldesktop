@@ -203,6 +203,7 @@
 {"users", "No Picture"},
 {"users", "Change Password…"},
 {"users", "Fingerprints…"},
+{"users", "Parental Controls…"},
 {"users", "Log in automatically when the computer starts"},
 {"users", "Apply…"},
 {"users", "Revert"},

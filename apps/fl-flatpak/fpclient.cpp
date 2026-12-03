@@ -17,6 +17,7 @@
 
 #include "fld/glib_bridge.h"
 #include "fld/ini.h"
+#include "fld/parental.h"
 #include "fld/util.h"
 
 namespace fp {
@@ -70,6 +71,7 @@ struct Comp {
   bool have_version = false;
   std::vector<std::string> categories;
   std::vector<IconCand> icons;
+  std::map<std::string, std::string> oars;
 };
 
 std::string markup_escape(const std::string &s) {
@@ -186,6 +188,9 @@ struct AsParser {
         c.version = v;
         c.have_version = true;
       }
+    } else if (e == "content_attribute" && parent() == "content_rating") {
+      const char *id = attr(an, av, "id");
+      text_lang = id ? id : "";
     } else if (e == "icon" && parent() == "component") {
       icon = IconCand();
       const char *t = attr(an, av, "type");
@@ -238,6 +243,8 @@ struct AsParser {
         c.dev_name[text_lang] = v;
       } else if (p == "categories" && e == "category" && !v.empty()) {
         c.categories.push_back(v);
+      } else if (p == "content_rating" && e == "content_attribute" && !text_lang.empty()) {
+        c.oars[text_lang] = v;
       }
       text.clear();
     }
@@ -259,6 +266,7 @@ struct AsParser {
     a.license = c.license;
     a.homepage = c.homepage;
     a.categories = c.categories;
+    a.oars = c.oars;
     a.version = c.version;
     // cached icons: icons/<size>x<size>[@<scale>]/<name> (or icons/flatpak/...);
     // the one closest to 128 px (sharp at 64 and on HiDPI), remote icons
@@ -386,7 +394,7 @@ bool get(const char *&p, const char *end, std::string &v) {
 std::string catalog_key(const std::string &path, const std::vector<std::string> &langs) {
   struct stat st;
   if (stat(path.c_str(), &st) != 0) return "";
-  return "fl-flatpak-catalog 1 " + std::to_string((long long)st.st_mtime) + " " + std::to_string((long long)st.st_size) +
+  return "fl-flatpak-catalog 2 " + std::to_string((long long)st.st_mtime) + " " + std::to_string((long long)st.st_size) +
          " " + fld::join(langs, ",") + "\n";
 }
 
@@ -405,11 +413,15 @@ bool read_catalog_cache(const std::string &cache, const std::string &key, std::m
   std::map<std::string, App> apps;
   while (p < end) {
     App a;
-    std::string cats, flags;
+    std::string cats, flags, oars;
     for (std::string *f : {&a.id, &a.name, &a.summary, &a.description, &a.developer, &a.license, &a.version,
-                           &a.homepage, &a.icon, &a.icon_stock, &a.icon_url, &a.ref, &a.remote, &cats, &flags})
+                           &a.homepage, &a.icon, &a.icon_stock, &a.icon_url, &a.ref, &a.remote, &cats, &flags, &oars})
       if (!get(p, end, *f)) return false;
     if (!cats.empty()) a.categories = fld::split(cats, '\x1f');
+    for (auto &kv : fld::split(oars, '\x1f')) {
+      size_t eq = kv.find('=');
+      if (eq != std::string::npos) a.oars[kv.substr(0, eq)] = kv.substr(eq + 1);
+    }
     a.in_catalog = flags.find('c') != std::string::npos;
     a.runtime = flags.find('r') != std::string::npos;
     apps[a.id] = std::move(a);
@@ -428,6 +440,9 @@ void write_catalog_cache(const std::string &cache, const std::string &key, const
       put(o, *f);
     put(o, fld::join(a.categories, "\x1f"));
     put(o, std::string(a.in_catalog ? "c" : "") + (a.runtime ? "r" : ""));
+    std::vector<std::string> oars;
+    for (auto &r : a.oars) oars.push_back(r.first + "=" + r.second);
+    put(o, fld::join(oars, "\x1f"));
   }
   fld::mkdir_p(fld::dirname(cache), 0700);
   std::string tmp = cache + ".tmp";
@@ -758,7 +773,15 @@ void load_catalog(bool refresh, std::function<void(Catalog &)> done, ProgressFn 
       if (a.icon_stock.empty()) a.icon_stock = kv.second.icon_stock;
       if (a.icon_url.empty()) a.icon_url = kv.second.icon_url;
     }
-    for (auto &kv : apps) cat.apps.push_back(kv.second);
+    // parental controls: apps the user may not run, or that are rated for
+    // older people, are not offered (installed ones stay, to be removed)
+    const fld::parental::AppFilter &pf = fld::parental::current_user_filter();
+    for (auto &kv : apps) {
+      const App &a = kv.second;
+      if (!a.installed && (!fld::parental::flatpak_app_allowed(pf, a.id) || !fld::parental::oars_allowed(pf, a.oars)))
+        continue;
+      cat.apps.push_back(kv.second);
+    }
     for (auto &r : runtimes) cat.apps.push_back(r);
     std::sort(cat.apps.begin(), cat.apps.end(),
               [](const App &a, const App &b) { return fld::lower(a.name) < fld::lower(b.name); });

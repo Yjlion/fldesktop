@@ -27,6 +27,7 @@
 #include "fld/avatar.h"
 #include "fld/file_dialog.h"
 #include "fld/icons.h"
+#include "fld/parental.h"
 #include "fld/theme.h"
 #include "fld/util.h"
 #include "fld/widgets.h"
@@ -62,7 +63,7 @@ public:
   bool greetd = false, busy = false;
   Fl_Hold_Browser *list;
   Fl_Button *add_b, *remove_b, *pic_b, *pic_rm, *pw_b, *apply, *revert;
-  Fl_Button *fp_b = nullptr;
+  Fl_Button *fp_b = nullptr, *pc_b = nullptr;
   Picture *pic;
   Fl_Input *full;
   Fl_Box *uname, *status;
@@ -119,6 +120,13 @@ public:
       }, this);
     }
 #endif
+    // malcontent (optional): what a standard account may run, install and when
+    f.row(_("Parental controls:"), 28, wx, wy, ww);
+    pc_b = new Fl_Button(wx, wy, 180, 28, _("Parental Controls…"));
+    pc_b->callback([](Fl_Widget *, void *d) {
+      UsersPage *p = (UsersPage *)d;
+      if (const Account *a = p->current()) parental_dialog(*a);
+    }, this);
     f.row("", 26, wx, wy, ww);
     auto_b = new fld::CheckButton(wx, wy, ww, 26, _("Log in automatically when the computer starts"));
     auto_b->callback(changed, this);
@@ -196,7 +204,7 @@ public:
 
   void show_selected() {
     const Account *a = current();
-    Fl_Widget *ws[] = {pic_b, pic_rm, full, type, pw_b, auto_b, grp, remove_b};
+    Fl_Widget *ws[] = {pic_b, pic_rm, full, type, pw_b, pc_b, auto_b, grp, remove_b};
     for (auto w : ws) a && !busy ? w->activate() : w->deactivate();
     busy ? add_b->deactivate() : add_b->activate();
     grp->clear();
@@ -222,6 +230,13 @@ public:
     if (a->uid == getuid()) remove_b->deactivate();
     // others' fingers need an administrator (fprintd asks polkit)
     if (fp_b) a->uid == getuid() || !admin.empty() ? fp_b->activate() : fp_b->deactivate();
+    // for standard accounts other than one's own, with malcontent installed
+    bool pc_ok = parental::installed() && !a->admin && a->uid != getuid() && !busy;
+    pc_ok ? pc_b->activate() : pc_b->deactivate();
+    pc_b->tooltip(!parental::installed() ? _("Install malcontent to set parental controls")
+                  : a->admin             ? _("Parental controls are for standard accounts")
+                  : a->uid == getuid()   ? _("Another administrator sets your parental controls")
+                                         : _("Which apps they may use and install, and when they may log in"));
     apply->deactivate();
     revert->deactivate();
     redraw();
@@ -391,7 +406,8 @@ Fl_Group *create(int x, int y, int w, int h) { return new UsersPage(x, y, w, h);
 PageInfo page_users() {
   return {"users", _("Users"), "system-users", "System",
           _("users accounts user password administrator admin add remove delete groups picture avatar face "
-          "autologin automatic login"),
+          "autologin automatic login parental controls child children kids family restrict block apps age rating "
+          "screen time malcontent"),
           create};
 }
 

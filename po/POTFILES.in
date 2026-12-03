@@ -40,6 +40,7 @@ apps/fl-settings/pages/tablet.cpp
 apps/fl-settings/pages/updates.cpp
 apps/fl-settings/pages/users.cpp
 apps/fl-settings/pages/users_dialogs.cpp
+apps/fl-settings/pages/users_parental.cpp
 apps/fl-settings/pages/wallpaper.cpp
 apps/fl-settings/pages/windows.cpp
 apps/fl-snip/capture.cpp

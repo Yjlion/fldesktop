@@ -90,7 +90,7 @@ add_library(fl-settings-xkb STATIC xkb_rules.cpp locale_env.cpp proxy_env.cpp gr
 target_include_directories(fl-settings-xkb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(fl-settings-xkb PUBLIC fld)
 
-add_executable(fl-settings main.cpp settings_common.cpp pages/users_dialogs.cpp ${FLD_SETTINGS_PAGE_SRCS}
+add_executable(fl-settings main.cpp settings_common.cpp pages/users_dialogs.cpp pages/users_parental.cpp ${FLD_SETTINGS_PAGE_SRCS}
                ${CMAKE_CURRENT_BINARY_DIR}/pages_registry.cpp)
 target_include_directories(fl-settings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${FLD_PROTO_OUT})
 target_link_libraries(fl-settings PRIVATE fld fl-settings-xkb PkgConfig::WAYLAND_CLIENT ${FLD_SETTINGS_PAGE_LIBS})
@@ -117,7 +117,7 @@ install(TARGETS fl-settings-helper RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDI
 
 # fl-users: the Users and Login Screen pages as a program of their own
 if(FLD_BUILD_USERS)
-  add_executable(fl-users users_app.cpp settings_common.cpp pages/users.cpp pages/users_dialogs.cpp pages/login.cpp)
+  add_executable(fl-users users_app.cpp settings_common.cpp pages/users.cpp pages/users_dialogs.cpp pages/users_parental.cpp pages/login.cpp)
   target_link_libraries(fl-users PRIVATE fld fl-settings-xkb)
   target_compile_definitions(fl-users PRIVATE FLD_LIBEXECDIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/fldesktop")
   if(TARGET fld-fprint)

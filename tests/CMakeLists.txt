@@ -232,6 +232,14 @@ if(TARGET fld-fp-perms)
   add_test(NAME flatpak COMMAND test_flatpak)
 endif()
 
+# parental controls (malcontent) over D-Bus; the rules are in test_libfld
+if(TARGET fld-glib)  # libfld reaches D-Bus when GIO is there
+  add_executable(test_parental test_parental.cpp)
+  target_link_libraries(test_parental PRIVATE fld)
+  add_test(NAME parental-mock COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/parental-mock.sh $<TARGET_FILE:test_parental>)
+  set_tests_properties(parental-mock PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 40)
+endif()
+
 if(TARGET fld-fw)
   add_executable(test_firewall test_firewall.cpp)
   target_link_libraries(test_firewall PRIVATE fld-fw)

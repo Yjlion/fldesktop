@@ -30,6 +30,7 @@ add_library(fld STATIC
   atspi_model.cpp
   avatar.cpp
   toolkit_theme.cpp
+  parental.cpp
 )
 target_include_directories(fld PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 set_source_files_properties(i18n.cpp PROPERTIES COMPILE_DEFINITIONS FLD_LOCALEDIR="${CMAKE_INSTALL_FULL_LOCALEDIR}")

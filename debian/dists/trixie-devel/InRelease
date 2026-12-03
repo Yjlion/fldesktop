@@ -1,0 +1,39 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: fldesktop
+Label: fldesktop
+Suite: trixie-devel
+Codename: trixie-devel
+Date: Thu, 03 Dec 2026 21:45:24 UTC
+Architectures: amd64 arm64
+Components: main
+Description: fldesktop, a Wayland desktop built with FLTK (development builds of main)
+MD5Sum:
+ b05820b4b3471bbc3305d4a2f01bbe7c 55219 main/binary-amd64/Packages
+ 669dbe2ed6943a6040c53449cf22ecaf 14757 main/binary-amd64/Packages.gz
+ a057fab58e59640b2723cce2cf3c741b 180 main/binary-amd64/Release
+ c4285775dc6b458705e966c0f46ad377 55215 main/binary-arm64/Packages
+ 730394dd8c2c7668607ddbc25a56466b 14754 main/binary-arm64/Packages.gz
+ 1302e2998a45f8a9f749bf58973475cc 180 main/binary-arm64/Release
+SHA1:
+ 582b30aca9bc2e59184987e99a8aa8f3b7d735b5 55219 main/binary-amd64/Packages
+ 857dbaa0ba31354d9a33ddd6ddcc984193b7bb6d 14757 main/binary-amd64/Packages.gz
+ 2b4a99879efa3120df8b5381cbe80fd3c83ec098 180 main/binary-amd64/Release
+ 11ec921bb5df724a3a469184eb7be148f9fc0c42 55215 main/binary-arm64/Packages
+ 98587fe3940d8cb4ee2a9d58325f86b2aba5765f 14754 main/binary-arm64/Packages.gz
+ e86912c608f4ca486c9168887ea7e347c97b8340 180 main/binary-arm64/Release
+SHA256:
+ 0f88721b52c6871fba0b3ef491f0571ce2b24a9a8a0329db1cebda923e6e2e14 55219 main/binary-amd64/Packages
+ 0944eb7f9366aef6b30f01d72336df2b7c2cdcc7e6e68cf05938d56937cda305 14757 main/binary-amd64/Packages.gz
+ 7b50e0fb7ddecd9e6ba9e39833996297a021cc8e622560b83724857fde7f769d 180 main/binary-amd64/Release
+ 79c18042a441c379a8d45a7c2d73870241c4165257fbc3e33a5fc099f8841b80 55215 main/binary-arm64/Packages
+ c901a1976a3e7d4dd12971db5ac8a2117c28f377549d834f9496a4196b1f3838 14754 main/binary-arm64/Packages.gz
+ 78e5506ed92cc37e545f0eb871cf5daf9e638ec94e5eb54b40b214b952fb32ba 180 main/binary-arm64/Release
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQRKST0Deyb3YZRw+DBg+XM7B72qewUCaxHi9AAKCRBg+XM7B72q
+e5WPAQDUclxwP9QMt+JqXjT5x0xv58n16Piwz7LW3jVIRKmaAgD/bUHys7dfgr6m
+7Zf7iEHiwp3QQe2WTxvd/0uxPzs/2Ag=
+=fd3Q
+-----END PGP SIGNATURE-----

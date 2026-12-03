@@ -1,0 +1,39 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: fldesktop
+Label: fldesktop
+Suite: trixie
+Codename: trixie
+Date: Thu, 03 Dec 2026 21:45:24 UTC
+Architectures: amd64 arm64
+Components: main
+Description: fldesktop, a Wayland desktop built with FLTK (releases)
+MD5Sum:
+ 87a40830b4f98714ea87072d5d80c13e 53267 main/binary-amd64/Packages
+ 64b6491bc2e3912ee81af7e6b2b98f8a 14677 main/binary-amd64/Packages.gz
+ 25553377663e552cb1e8986a006db101 156 main/binary-amd64/Release
+ 57a4423f2c0ee5babc5c436abea2e767 53263 main/binary-arm64/Packages
+ b6a058315bf11cf251354614a8e1e833 14660 main/binary-arm64/Packages.gz
+ b9a05bb869429c61bd1e019ea8acb371 156 main/binary-arm64/Release
+SHA1:
+ a232ae862a58ebb88c824e8be04850547751bd1a 53267 main/binary-amd64/Packages
+ f8d9fa48cd47cb085f4ed019fb2dc8a260356060 14677 main/binary-amd64/Packages.gz
+ 02f81d30d814e478fef3971e9e6d8d0617ed5ee1 156 main/binary-amd64/Release
+ abd9f61f61dec78c3dcb3594beadd329e69c1de9 53263 main/binary-arm64/Packages
+ cba277ecaa7c208529b0b2cc3eb674a75a33d55f 14660 main/binary-arm64/Packages.gz
+ 8a1d39c8f26dff6d8dafa18fa0ee8ddb5c90b05b 156 main/binary-arm64/Release
+SHA256:
+ 711707cdb65530603e5bd63d6af548d3902859b7994d65b6d27b2b018b5e8b25 53267 main/binary-amd64/Packages
+ 7fd55795f5296d4367ea1de1707321a7810b7b1928516c2fd78899c34cd736b2 14677 main/binary-amd64/Packages.gz
+ 5f3af6df3c8d56c3aad914f606ae1bb0e54834e9e69a0e83e0e9adbca1f1ccee 156 main/binary-amd64/Release
+ 7438e5c80ef9b0ab6fb39bb45f5cf22e1e2a3fffd69d6490ab7c246b6d37d113 53263 main/binary-arm64/Packages
+ 4ce4515fc95d9f7f47b47ce81c6df1168b3f49f04f17732495d8b450b87ba2f0 14660 main/binary-arm64/Packages.gz
+ 8d6451fd194af3e7b6311b0086e6d4ad695f87a7c80bf2aa402f612e819fbbb2 156 main/binary-arm64/Release
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQRKST0Deyb3YZRw+DBg+XM7B72qewUCaxHi9AAKCRBg+XM7B72q
+e51aAQD1Pli+wrcnt0ET3DfkrDXrSCnJ15Ai5yqpl4V0atEjoQEA26i+NnIcPTZG
+pK6xWFHfp3t2mb6Kd5nhTL6OsLBkSAE=
+=cRQI
+-----END PGP SIGNATURE-----

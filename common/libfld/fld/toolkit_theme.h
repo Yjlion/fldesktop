@@ -6,9 +6,12 @@
 //         (libadwaita also reads the accent from the desktop portal)
 //  Qt:    qt5ct / qt6ct colour schemes, ~/.config/qt{5,6}ct/colors/fldesktop.conf,
 //         and qt{5,6}ct.conf when it is missing or already ours
-//  Flatpak: a read-only xdg-config/gtk-3.0 and gtk-4.0 grant for all apps in
-//         $XDG_DATA_HOME/flatpak/overrides/global, so sandboxed GTK programs
-//         read the same gtk.css
+//  KDE:   a "FLDesktop" colour scheme in ~/.config/kdeglobals (unless the
+//         user has a scheme of their own there)
+//  Flatpak: read-only xdg-config/gtk-3.0, gtk-4.0 and kdeglobals grants and
+//         QT_QPA_PLATFORMTHEME=kde for all apps in
+//         $XDG_DATA_HOME/flatpak/overrides/global, so sandboxed GTK and Qt
+//         programs take the same colours
 //
 // Everything outside the marked block of gtk.css, and other keys of the
 // settings files, are kept. [Appearance] ToolkitColors=false turns it off.
@@ -36,9 +39,13 @@ std::string replace_marked_block(const std::string &css, const std::string &bloc
 // A qt5ct / qt6ct colour scheme file (qt 6 has one more role: Accent)
 std::string qtct_color_scheme(const ToolkitTheme &t, int qt_major);
 
-// The Flatpak overrides text with read-only GTK config grants added (other
-// groups, keys and filesystems kept; a "!" revocation by the user is respected)
-std::string flatpak_gtk_overrides(const std::string &overrides);
+// kdeglobals with the theme's colour scheme merged in; returned unchanged
+// when it names a colour scheme other than ours
+std::string kdeglobals_colors(const std::string &existing, const ToolkitTheme &t);
+// The Flatpak overrides text with the read-only GTK and KDE config grants and
+// QT_QPA_PLATFORMTHEME=kde added (other groups, keys and filesystems kept; a
+// "!" revocation or a platform theme set by the user is respected)
+std::string flatpak_theme_overrides(const std::string &overrides);
 
 // Writes all the files under config_dir (default: $XDG_CONFIG_HOME) and the
 // Flatpak overrides under data_dir (default: $XDG_DATA_HOME, but only when

@@ -113,7 +113,7 @@ public:
     f.row("", 24, wx, wy, ww);
     toolkit_colors = new fld::CheckButton(wx, wy, ww, 24, _("GTK and Qt programs use these colors too"));
     toolkit_colors->tooltip(_("Writes the light or dark theme, the accent color, icons and font for GTK\n"
-                            "(gtk-3.0, gtk-4.0, also read by Flatpak apps) and Qt (qt5ct, qt6ct) programs;\n"
+                            "(gtk-3.0, gtk-4.0) and Qt (qt5ct, qt6ct, kdeglobals) programs, Flatpak apps too;\n"
                             "they apply it when they start"));
     toolkit_colors->value(desk.ini.get_bool("Appearance", "ToolkitColors", true));
     toolkit_colors->callback([](Fl_Widget *, void *d) { ((AppearancePage *)d)->save(); }, this);

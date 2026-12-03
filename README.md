@@ -88,12 +88,19 @@ accent in `gtk.css` (selections, check boxes, switches, suggested buttons,
 links, and the item under the pointer in menus, context menus and menu bars);
 Qt programs get a qt5ct/qt6ct colour scheme whose highlight is the accent, or,
 without qt5ct and qt6ct, Qt's GTK platform theme takes the same colours from
-GTK 3. Flatpak apps can't see `~/.config` from their sandbox, so the same
-export adds a read-only `xdg-config/gtk-3.0` and `xdg-config/gtk-4.0` grant to
-the user's global Flatpak overrides (`flatpak override --user --show`); a
-`!xdg-config/gtk-…` you set there yourself is left alone. Qt Flatpak apps
-still use their runtime's own colours. `[Appearance] ToolkitColors=false` in
-`desktop.ini` leaves them alone.
+GTK 3. KDE's colour file `~/.config/kdeglobals` gets an "FLDesktop" colour
+scheme with the accent for selections and the item under the pointer, unless
+it names a scheme of your own.
+
+Flatpak apps can't see `~/.config` from their sandbox, so the same export
+adds read-only `xdg-config/gtk-3.0`, `xdg-config/gtk-4.0` and
+`xdg-config/kdeglobals` grants and `QT_QPA_PLATFORMTHEME=kde` to the user's
+global Flatpak overrides (`flatpak override --user --show`). Qt apps of the
+KDE runtime then take their colours from `kdeglobals`, the way they do on
+Plasma; runtimes without KDE's platform theme fall back to their own. A grant
+you revoked there (`!xdg-config/…`) or a platform theme you set yourself is
+left alone. `[Appearance] ToolkitColors=false` in `desktop.ini` leaves them
+all alone.
 
 ### Icons, cursors and wallpapers
 
@@ -317,16 +324,16 @@ Keyboard, Shortcuts, Mouse & Touchpad and Tablet & Pen as tabs, and Night
 Light is a tab of **Displays**; their old ids (`fl-settings keyboard`,
 `fl-settings nightlight`, ...) open the tab.
 
-**Parental Controls** uses malcontent when it is installed (it is optional,
-like Orca). For a standard account it sets which apps may start, whether
+**Users > Parental Controls…** uses malcontent when it is installed (it is
+optional, like Orca; without it the button is greyed out). For a standard
+account it sets which apps may start, whether
 Flatpak apps may be installed for the account or for everyone, an age rating
 for apps, and the hours the account may log in (enforced by
 `pam_malcontent`). Settings are stored by AccountsService, and saving them asks
 for an administrator. Flatpak enforces the app list itself. fldesktop leaves
 blocked apps out of its menus, launcher and "Open with" lists, refuses to
 start them, and hides apps the account may not run, or that are rated too
-old for it, in `fl-flatpak`. Without malcontent the page explains what to
-install and nothing is filtered.
+old for it, in `fl-flatpak`. Without malcontent nothing is filtered.
 
 Programs whose desktop entry has `Categories=Settings` (or
 `X-FLDesktop-Settings=true`) appear under **More**. A new built-in page is one

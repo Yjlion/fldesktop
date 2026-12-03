@@ -1,5 +1,6 @@
 // fl-settings, Users: the dialogs of the page (new user, password with a
-// strength meter, removing, the picture picker, fingerprints) and the helper
+// strength meter, removing, the picture picker, fingerprints, parental
+// controls) and the helper
 // that runs the changes as root.
 #pragma once
 #include <FL/Fl_Box.H>
@@ -63,6 +64,8 @@ std::string find_picture(const users::Account &a);
 // a stock picture or an image file of your own; "" when cancelled
 std::string pick_picture();
 void fingerprint_dialog(const std::string &user);
+// malcontent's controls for a standard account (pages/users_parental.cpp)
+void parental_dialog(const users::Account &a);
 
 } // namespace users_ui
 } // namespace fld

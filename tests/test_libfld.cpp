@@ -508,15 +508,37 @@ static void test_toolkit_theme() {
   CHECK(fld::export_toolkit_theme(d, cfg, data));
   fld::Ini ov;
   ov.load(data + "/flatpak/overrides/global");
-  CHECK_EQ(ov.get("Context", "filesystems"), std::string("home;!xdg-config/gtk-4.0;xdg-config/gtk-3.0:ro;"));
+  CHECK_EQ(ov.get("Context", "filesystems"),
+           std::string("home;!xdg-config/gtk-4.0;xdg-config/gtk-3.0:ro;xdg-config/kdeglobals:ro;"));
   CHECK_EQ(ov.get("Environment", "FOO"), std::string("1"));
+  CHECK_EQ(ov.get("Environment", "QT_QPA_PLATFORMTHEME"), std::string("kde"));
   fld::Ini fresh;
-  fresh.parse(fld::flatpak_gtk_overrides(""));
-  CHECK_EQ(fresh.get("Context", "filesystems"), std::string("xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;"));
-  std::string once = fld::flatpak_gtk_overrides(""), twice = fld::flatpak_gtk_overrides(once);
+  fresh.parse(fld::flatpak_theme_overrides(""));
+  CHECK_EQ(fresh.get("Context", "filesystems"),
+           std::string("xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;xdg-config/kdeglobals:ro;"));
+  CHECK_EQ(fld::flatpak_theme_overrides("").substr(0, 9), std::string("[Context]"));
+  std::string once = fld::flatpak_theme_overrides(""), twice = fld::flatpak_theme_overrides(once);
   CHECK_EQ(once, twice);
-  CHECK_EQ(fld::flatpak_gtk_overrides("[Context]\nfilesystems=xdg-config/gtk-3.0;xdg-config/gtk-4.0:ro\n"),
-           std::string("[Context]\nfilesystems=xdg-config/gtk-3.0;xdg-config/gtk-4.0:ro\n"));
+  // the user's own grants and platform theme stay as they are
+  std::string mine = "[Context]\nfilesystems=xdg-config/gtk-3.0;xdg-config/gtk-4.0:ro;!xdg-config/kdeglobals\n\n"
+                     "[Environment]\nQT_QPA_PLATFORMTHEME=gtk3\n";
+  CHECK_EQ(fld::flatpak_theme_overrides(mine), mine);
+  // KDE's colour file: our scheme, with the accent where KDE puts it
+  fld::Ini kg;
+  kg.load(cfg + "/kdeglobals");
+  CHECK_EQ(kg.get("General", "ColorScheme"), std::string("FLDesktop"));
+  CHECK_EQ(kg.get("General", "AccentColor"), std::string("224,27,36"));
+  CHECK_EQ(kg.get("Colors:Selection", "BackgroundNormal"), std::string("224,27,36"));
+  CHECK_EQ(kg.get("Colors:View", "DecorationHover"), std::string("224,27,36"));
+  CHECK_EQ(kg.get("Colors:Window", "BackgroundNormal"), std::string("43,45,49")); // dark
+  std::string kg_text;
+  fld::read_file(cfg + "/kdeglobals", kg_text);
+  fld::ToolkitTheme tt = fld::toolkit_theme_from(d);
+  CHECK_EQ(fld::kdeglobals_colors(kg_text, tt), kg_text); // a second run changes nothing
+  std::string plasma = "[General]\nColorScheme=BreezeDark\n\n[Colors:Selection]\nBackgroundNormal=1,2,3\n";
+  CHECK_EQ(fld::kdeglobals_colors(plasma, tt), plasma);
+  std::string other = fld::kdeglobals_colors("[KDE]\nSingleClick=false\n", tt);
+  CHECK(other.find("SingleClick=false") != std::string::npos && other.find("ColorScheme=FLDesktop") != std::string::npos);
   d.set_bool("Appearance", "ToolkitColors", false);
   CHECK(!fld::export_toolkit_theme(d, cfg));
 }

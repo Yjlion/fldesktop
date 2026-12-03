@@ -1,13 +1,13 @@
-// Parental Controls: what a standard account may run and install, the age
-// rating of apps it sees, and when it may log in, kept by malcontent. Like
-// Orca on the Accessibility page, malcontent is optional: without it the
-// page explains how to get it.
+// Users > Parental Controls…: what a standard account may run and install,
+// the age rating of apps it sees, and when it may log in, kept by malcontent
+// (optional: the button is greyed out without it).
 #include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Check_Browser.H>
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Choice.H>
+#include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Input.H>
 
 #include <algorithm>
@@ -18,30 +18,21 @@
 
 #include "fld/desktop_entry.h"
 #include "fld/parental.h"
+#include "fld/theme.h"
 #include "fld/util.h"
 #include "fld/widgets.h"
 #include "settings_common.h"
-#include "settings_page.h"
-#include "users_model.h"
+#include "users_dialogs.h"
 
 namespace fld {
+namespace users_ui {
 namespace {
 
 namespace pc = parental;
 
 const int kAges[] = {-1, 3, 7, 12, 16, 18};
 
-// a choice item's label: no submenus or shortcuts
-std::string menu_label(const std::string &s) {
-  std::string e;
-  for (char ch : escape_at(s)) {
-    if (ch == '/' || ch == '\\' || ch == '&' || ch == '_') e += '\\';
-    e += ch;
-  }
-  return e;
-}
-
-// runs work on a thread, then done on the FLTK thread while the page lives
+// runs work on a thread, then done on the FLTK thread while the dialog lives
 void in_background(std::shared_ptr<bool> alive, std::function<void()> work, std::function<void()> done) {
   std::thread([alive, work, done] {
     work();
@@ -61,66 +52,49 @@ struct AppRow {
   std::string key; // what the filter lists: the Flatpak ref or the program's path
 };
 
-class ParentalPage : public Fl_Group {
+class ParentalDialog : public Fl_Double_Window {
 public:
   std::shared_ptr<bool> alive = std::make_shared<bool>(true);
-  std::vector<users::Account> children;
+  unsigned uid;
+  std::string title;
   std::vector<AppRow> rows;
   pc::AppFilter filter;
   pc::SessionLimits limits;
   bool busy = false;
   bool age_changed = false; // the stored rating is kept unless the choice changes
 
-  Fl_Choice *who = nullptr, *age = nullptr;
+  Fl_Choice *age = nullptr;
   Fl_Box *status = nullptr;
   Fl_Check_Browser *apps = nullptr;
   Fl_Check_Button *user_install = nullptr, *system_install = nullptr, *schedule = nullptr;
   Fl_Input *from = nullptr, *to = nullptr;
-  Fl_Button *apply = nullptr, *revert = nullptr;
+  Fl_Button *apply = nullptr, *revert = nullptr, *close_b = nullptr;
   std::vector<Fl_Widget *> controls;
 
-  ~ParentalPage() override { *alive = false; }
+  ~ParentalDialog() override { *alive = false; }
 
-  ParentalPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
-    int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Parental Controls"), cy);
-    resizable(g);
-    Form f(g, X + 24, cy, std::min(W - 48, 640));
+  // two columns: the apps on the left, the rest on the right
+  ParentalDialog(const users::Account &a) : Fl_Double_Window(800, 480), uid(a.uid) {
+    std::string who = a.real_name.empty() ? a.name : a.real_name;
+    title = std::string(_("Parental Controls")) + " – " + who;
+    label(title.c_str());
+    set_modal();
+    // Form measures from its group's top: a group at 0,0 (a window's y() is
+    // where it is on the screen)
+    Fl_Group *g = new Fl_Group(0, 0, 800, 480);
+    g->box(FL_FLAT_BOX);
+    g->color(palette().bg2);
+    auto changed = [](Fl_Widget *, void *d) { ((ParentalDialog *)d)->update(); };
     int wx, wy, ww;
-    bool have = pc::installed();
-    auto changed = [](Fl_Widget *, void *d) { ((ParentalPage *)d)->update(); };
 
-    {
-      std::string pw, gt;
-      read_file("/etc/passwd", pw);
-      read_file("/etc/group", gt);
-      auto gs = users::parse_group(gt);
-      auto as = users::parse_passwd(pw);
-      users::attach_groups(as, gs, users::admin_group(gs));
-      for (auto &a : as)
-        if (!a.admin) children.push_back(a);
-    }
-
-    f.row(_("Account:"), 28, wx, wy, ww);
-    who = new Fl_Choice(wx, wy, std::min(ww, 280), 28);
-    for (auto &a : children) {
-      std::string l = a.real_name.empty() ? a.name : a.real_name + " (" + a.name + ")";
-      who->add(menu_label(l).c_str());
-    }
-    if (!children.empty()) who->value(0);
-    who->callback([](Fl_Widget *, void *d) { ((ParentalPage *)d)->load(); }, this);
-    f.row("", 20, wx, wy, ww);
-    status = new Fl_Box(wx, wy, ww, 20);
-    status->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
-    status->labelcolor(fl_inactive(FL_FOREGROUND_COLOR));
-
-    f.heading(_("Applications"));
-    f.row(_("Allowed apps:"), 240, wx, wy, ww);
-    apps = new Fl_Check_Browser(wx, wy, ww, 240);
+    Form left(g, 20, 14, 360, 0);
+    left.heading(_("Allowed Apps"));
+    left.row("", 300, wx, wy, ww);
+    apps = new Fl_Check_Browser(wx, wy, ww, 300);
     apps->when(FL_WHEN_CHANGED);
     apps->callback(changed, this);
-    f.note(_("Unticked apps are left out of the menus and the launcher, and unticked Flatpak apps can't be "
-             "started at all."), 2);
+    left.note(_("Unticked apps are left out of the menus and the launcher, and unticked Flatpak apps can't be "
+                "started at all."), 3);
     for (auto &e : all_applications(true)) {
       if (e.no_display || e.hidden || e.type != "Application") continue;
       AppRow r{e, e.flatpak_id.empty() ? pc::entry_program(e) : pc::flatpak_ref_for(e.flatpak_id)};
@@ -129,18 +103,17 @@ public:
       apps->add(escape_at(e.name).c_str(), 1);
     }
 
+    Form f(g, 404, 14, 376, 0);
     f.heading(_("Installing Apps"));
     user_install = check(f, _("Can install Flatpak apps for their own account"));
     system_install = check(f, _("Can install Flatpak apps for everyone"));
 
     f.heading(_("Age Rating"));
-    f.row(_("Apps suitable for:"), 28, wx, wy, ww);
+    f.row("", 28, wx, wy, ww);
     age = new Fl_Choice(wx, wy, 220, 28);
     age->add(_("Any age (no limit)|Ages 3 and up|Ages 7 and up|Ages 12 and up|Ages 16 and up|Ages 18 and up"));
     age->value(0);
-    age->callback([](Fl_Widget *, void *d) {
-      ((ParentalPage *)d)->age_changed = true;
-    }, this);
+    age->callback([](Fl_Widget *, void *d) { ((ParentalDialog *)d)->age_changed = true; }, this);
     f.note(_("App stores hide apps rated for older people."));
 
     f.heading(_("Screen Time"));
@@ -157,40 +130,35 @@ public:
     from->value("08:00");
     to->value("20:00");
 
-    f.space(8);
-    f.row("", 30, wx, wy, ww);
-    apply = new Fl_Button(wx, wy, 120, 30, _("Apply…"));
+    int by = std::max(left.y(), f.y()) + 10;
+    status = new Fl_Box(20, by, 760, 20);
+    status->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
+    status->labelcolor(palette().fg_dim);
+    by += 26;
+    apply = new Fl_Button(20, by, 120, 30, _("Apply…"));
     apply->tooltip(_("Asks for an administrator's password"));
-    apply->callback([](Fl_Widget *, void *d) { ((ParentalPage *)d)->save(); }, this);
-    revert = new Fl_Button(wx + 128, wy, 120, 30, _("Revert"));
-    revert->callback([](Fl_Widget *, void *d) { ((ParentalPage *)d)->load(); }, this);
-
-    if (!have)
-      f.note(_("Install malcontent to set parental controls. Flatpak and the fldesktop menus and launcher "
-               "follow them."), 2);
-    else if (children.empty())
-      f.note(_("Parental controls are for standard accounts. Add one on the Users page."), 2);
+    apply->callback([](Fl_Widget *, void *d) { ((ParentalDialog *)d)->save(); }, this);
+    revert = new Fl_Button(148, by, 120, 30, _("Revert"));
+    revert->callback([](Fl_Widget *, void *d) { ((ParentalDialog *)d)->load(); }, this);
+    close_b = new Fl_Button(680, by, 100, 30, _("Close"));
+    close_b->callback([](Fl_Widget *, void *d) { ((ParentalDialog *)d)->hide(); }, this);
+    int h = by + 30 + 16;
+    g->size(800, h);
     g->end();
+    size(800, h);
     end();
 
-    controls = {who, apps, user_install, system_install, age, schedule, from, to, apply, revert};
-    if (!have || children.empty()) {
-      for (auto *w : controls) w->deactivate();
-      status->copy_label(!have ? _("malcontent is not installed") : _("No standard accounts"));
-    } else {
-      load();
-    }
+    controls = {apps, user_install, system_install, age, schedule, from, to, apply, revert};
+    load();
   }
 
   Fl_Check_Button *check(Form &f, const char *label) {
     int wx, wy, ww;
     f.row("", 26, wx, wy, ww);
     Fl_Check_Button *b = new fld::CheckButton(wx, wy, ww, 26, label);
-    b->callback([](Fl_Widget *, void *d) { ((ParentalPage *)d)->update(); }, this);
+    b->callback([](Fl_Widget *, void *d) { ((ParentalDialog *)d)->update(); }, this);
     return b;
   }
-
-  unsigned uid() const { return children[std::max(0, who->value())].uid; }
 
   void set_busy(bool b, const std::string &msg) {
     busy = b;
@@ -217,8 +185,7 @@ public:
   }
 
   void load() {
-    if (children.empty()) return;
-    unsigned u = uid();
+    unsigned u = uid;
     auto res = std::make_shared<std::tuple<pc::Status, pc::AppFilter, pc::SessionLimits, std::string>>();
     set_busy(true, _("Reading…"));
     in_background(alive, [u, res] {
@@ -235,7 +202,6 @@ public:
         // what is shown isn't the account's: nothing to change until it is read
         fill();
         for (auto *w : controls) w->deactivate();
-        who->activate();
         revert->activate();
         return;
       }
@@ -293,7 +259,7 @@ public:
 
   void save() {
     collect();
-    unsigned u = uid();
+    unsigned u = uid;
     auto f = filter;
     auto l = limits;
     auto res = std::make_shared<std::pair<pc::Status, std::string>>();
@@ -306,13 +272,14 @@ public:
   }
 };
 
-Fl_Group *create(int x, int y, int w, int h) { return new ParentalPage(x, y, w, h); }
 } // namespace
 
-PageInfo page_parental() {
-  return {"parental", _("Parental Controls"), "preferences-system-parental-controls", "System",
-          _("parental controls child children kids family restrict block apps age rating screen time malcontent"),
-          create};
+void parental_dialog(const users::Account &a) {
+  auto *d = new ParentalDialog(a);
+  d->show();
+  while (d->shown()) Fl::wait();
+  delete d; // a load or save still running finds it gone (alive)
 }
 
+} // namespace users_ui
 } // namespace fld

@@ -201,14 +201,62 @@ bool merge_ini(const std::string &path, const std::string &group,
 }
 } // namespace
 
-std::string flatpak_gtk_overrides(const std::string &overrides) {
+namespace {
+// "#3584e4" -> "53,132,228", how kdeglobals writes colours
+std::string kde_rgb(const std::string &hex) {
+  unsigned v = (unsigned)strtoul(hex.c_str() + 1, nullptr, 16);
+  return std::to_string((v >> 16) & 255) + "," + std::to_string((v >> 8) & 255) + "," + std::to_string(v & 255);
+}
+} // namespace
+
+std::string kdeglobals_colors(const std::string &existing, const ToolkitTheme &t) {
   Ini ini;
-  ini.parse(overrides);
+  if (!trim(existing).empty()) ini.parse(existing); // a new file starts without blank lines
+  std::string scheme = ini.get("General", "ColorScheme");
+  if (!scheme.empty() && scheme != "FLDesktop") return existing; // the user's own (Plasma) scheme
+  std::string link = t.dark ? mix(t.accent, "#ffffff", 0.3) : t.accent;
+  auto group = [&](const std::string &g, const std::string &bg, const std::string &alt, const std::string &fg,
+                   const std::string &fg_dim) {
+    std::string n = "Colors:" + g;
+    ini.set(n, "BackgroundNormal", kde_rgb(bg));
+    ini.set(n, "BackgroundAlternate", kde_rgb(alt));
+    ini.set(n, "ForegroundNormal", kde_rgb(fg));
+    ini.set(n, "ForegroundInactive", kde_rgb(fg_dim));
+    ini.set(n, "ForegroundActive", kde_rgb(g == "Selection" ? fg : t.accent));
+    ini.set(n, "ForegroundLink", kde_rgb(g == "Selection" ? fg : link));
+    ini.set(n, "ForegroundVisited", kde_rgb(g == "Selection" ? fg : mix(link, "#800080", 0.4)));
+    ini.set(n, "ForegroundNegative", kde_rgb(t.dark ? "#ff7b63" : "#c01c28"));
+    ini.set(n, "ForegroundNeutral", kde_rgb(t.dark ? "#f8b74a" : "#b55c00"));
+    ini.set(n, "ForegroundPositive", kde_rgb(t.dark ? "#57e389" : "#1b7b3f"));
+    // the item under the pointer and the focused one: the accent
+    ini.set(n, "DecorationFocus", kde_rgb(t.accent));
+    ini.set(n, "DecorationHover", kde_rgb(t.accent));
+  };
+  group("Window", t.window, mix(t.window, t.border, 0.3), t.text, t.text_dim);
+  group("View", t.base, mix(t.base, t.window, 0.5), t.text, t.text_dim);
+  group("Button", t.button, mix(t.button, t.border, 0.3), t.text, t.text_dim);
+  group("Header", t.window, mix(t.window, t.border, 0.3), t.text, t.text_dim);
+  group("Selection", t.accent, mix(t.accent, t.base, 0.3), t.accent_fg, t.accent_fg);
+  std::string tip = t.dark ? "#101012" : "#303236";
+  group("Tooltip", tip, tip, "#ffffff", "#c0c0c0");
+  group("Complementary", "#2a2c30", "#34363b", "#f0f0f0", "#a0a3a8");
+  ini.set("General", "ColorScheme", "FLDesktop");
+  ini.set("General", "AccentColor", kde_rgb(t.accent));
+  ini.set("WM", "activeBackground", kde_rgb(t.window));
+  ini.set("WM", "activeForeground", kde_rgb(t.text));
+  ini.set("WM", "inactiveBackground", kde_rgb(t.window));
+  ini.set("WM", "inactiveForeground", kde_rgb(t.text_dim));
+  return ini.to_string();
+}
+
+std::string flatpak_theme_overrides(const std::string &overrides) {
+  Ini ini;
+  if (!trim(overrides).empty()) ini.parse(overrides);
   std::vector<std::string> fs;
   for (auto &f : split(ini.get("Context", "filesystems"), ';'))
     if (!f.empty()) fs.push_back(f);
   bool changed = false;
-  for (const char *want : {"xdg-config/gtk-3.0", "xdg-config/gtk-4.0"}) {
+  for (const char *want : {"xdg-config/gtk-3.0", "xdg-config/gtk-4.0", "xdg-config/kdeglobals"}) {
     std::string w = want;
     bool present = false;
     // any mention, read-only or not, or the user's own "!" revocation, stays as it is
@@ -223,11 +271,18 @@ std::string flatpak_gtk_overrides(const std::string &overrides) {
       changed = true;
     }
   }
-  if (!changed) return overrides;
-  std::string v;
-  for (auto &f : fs) v += f + ";";
-  ini.set("Context", "filesystems", v);
-  return ini.to_string();
+  if (changed) {
+    std::string v;
+    for (auto &f : fs) v += f + ";";
+    ini.set("Context", "filesystems", v);
+  }
+  // Qt programs of the KDE runtime take the colours from kdeglobals only
+  // with KDE's platform theme; where a runtime has none, Qt uses its next one
+  if (!ini.has("Environment", "QT_QPA_PLATFORMTHEME")) {
+    ini.set("Environment", "QT_QPA_PLATFORMTHEME", "kde");
+    changed = true;
+  }
+  return changed ? ini.to_string() : overrides;
 }
 
 bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, const std::string &data_dir) {
@@ -273,6 +328,15 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, con
     ok &= write_if_changed(conf, q.to_string());
   }
 
+  // KDE's colour file: Qt programs with KDE's platform theme (those of
+  // Flatpak's KDE runtime) take the accent from it
+  {
+    std::string path = dir + "/kdeglobals", text;
+    read_file(path, text);
+    std::string out = kdeglobals_colors(text, t);
+    if (out != text) ok &= write_if_changed(path, out);
+  }
+
   // Flatpak: sandboxed GTK programs can't see ~/.config/gtk-*; a read-only
   // grant for every app (what `flatpak override --user --filesystem=` writes
   // to "global") lets them read the accent from gtk.css too. A test that
@@ -281,7 +345,7 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, con
   if (!data.empty() && (is_dir(data + "/flatpak") || !which("flatpak").empty())) {
     std::string path = data + "/flatpak/overrides/global", text;
     read_file(path, text);
-    ok &= write_if_changed(path, flatpak_gtk_overrides(text));
+    ok &= write_if_changed(path, flatpak_theme_overrides(text));
   }
   return ok;
 }

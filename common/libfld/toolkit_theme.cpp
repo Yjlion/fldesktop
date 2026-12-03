@@ -201,7 +201,36 @@ bool merge_ini(const std::string &path, const std::string &group,
 }
 } // namespace
 
-bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir) {
+std::string flatpak_gtk_overrides(const std::string &overrides) {
+  Ini ini;
+  ini.parse(overrides);
+  std::vector<std::string> fs;
+  for (auto &f : split(ini.get("Context", "filesystems"), ';'))
+    if (!f.empty()) fs.push_back(f);
+  bool changed = false;
+  for (const char *want : {"xdg-config/gtk-3.0", "xdg-config/gtk-4.0"}) {
+    std::string w = want;
+    bool present = false;
+    // any mention, read-only or not, or the user's own "!" revocation, stays as it is
+    for (auto &f : fs) {
+      std::string bare = f[0] == '!' ? f.substr(1) : f;
+      size_t colon = bare.find(':');
+      if (colon != std::string::npos) bare.resize(colon);
+      if (bare == w) present = true;
+    }
+    if (!present) {
+      fs.push_back(w + ":ro");
+      changed = true;
+    }
+  }
+  if (!changed) return overrides;
+  std::string v;
+  for (auto &f : fs) v += f + ";";
+  ini.set("Context", "filesystems", v);
+  return ini.to_string();
+}
+
+bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, const std::string &data_dir) {
   if (!desktop.get_bool("Appearance", "ToolkitColors", true)) return false;
   std::string dir = config_dir.empty() ? config_home() : config_dir;
   ToolkitTheme t = toolkit_theme_from(desktop);
@@ -242,6 +271,17 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir) {
     if (!t.icon_theme.empty()) q.set("Appearance", "icon_theme", t.icon_theme);
     if (!q.has("Appearance", "style")) q.set("Appearance", "style", "Fusion");
     ok &= write_if_changed(conf, q.to_string());
+  }
+
+  // Flatpak: sandboxed GTK programs can't see ~/.config/gtk-*; a read-only
+  // grant for every app (what `flatpak override --user --filesystem=` writes
+  // to "global") lets them read the accent from gtk.css too. A test that
+  // only names config_dir leaves the real data dir alone.
+  std::string data = !data_dir.empty() ? data_dir : config_dir.empty() ? data_home() : "";
+  if (!data.empty() && (is_dir(data + "/flatpak") || !which("flatpak").empty())) {
+    std::string path = data + "/flatpak/overrides/global", text;
+    read_file(path, text);
+    ok &= write_if_changed(path, flatpak_gtk_overrides(text));
   }
   return ok;
 }

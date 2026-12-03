@@ -88,7 +88,12 @@ accent in `gtk.css` (selections, check boxes, switches, suggested buttons,
 links, and the item under the pointer in menus, context menus and menu bars);
 Qt programs get a qt5ct/qt6ct colour scheme whose highlight is the accent, or,
 without qt5ct and qt6ct, Qt's GTK platform theme takes the same colours from
-GTK 3. `[Appearance] ToolkitColors=false` in `desktop.ini` leaves them alone.
+GTK 3. Flatpak apps can't see `~/.config` from their sandbox, so the same
+export adds a read-only `xdg-config/gtk-3.0` and `xdg-config/gtk-4.0` grant to
+the user's global Flatpak overrides (`flatpak override --user --show`); a
+`!xdg-config/gtk-…` you set there yourself is left alone. Qt Flatpak apps
+still use their runtime's own colours. `[Appearance] ToolkitColors=false` in
+`desktop.ini` leaves them alone.
 
 ### Icons, cursors and wallpapers
 

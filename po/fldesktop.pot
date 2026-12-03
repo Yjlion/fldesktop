@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fldesktop\n"
 "Report-Msgid-Bugs-To: https://github.com/Yjlion/fldesktop/issues\n"
-"POT-Creation-Date: 2026-12-01 18:38-0600\n"
+"POT-Creation-Date: 2026-12-03 11:09-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -58,11 +58,11 @@ msgstr ""
 #: apps/fl-settings/pages/users_dialogs.cpp:178
 #: apps/fl-settings/pages/users_dialogs.cpp:223
 #: apps/fl-settings/pages/users_dialogs.cpp:399
-#: apps/fl-settings/settings_common.cpp:107 common/libfld/file_dialog.cpp:202
+#: apps/fl-settings/settings_common.cpp:114 common/libfld/file_dialog.cpp:202
 #: common/libfld/file_dialog.cpp:441 common/libfld/file_dialog.cpp:458
 #: common/libfld/fileops_ui.cpp:127 common/libfld/fileops_ui.cpp:145
 #: common/libfld/session.cpp:258 common/libfld/session.cpp:262
-#: common/libfld/session.cpp:266 common/libfld/widgets.cpp:369
+#: common/libfld/session.cpp:266 common/libfld/widgets.cpp:382
 #: shell/desktop.cpp:504 shell/panel_printers.cpp:168
 msgid "Cancel"
 msgstr ""
@@ -80,7 +80,7 @@ msgstr ""
 msgid "Show This Folder"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:228 shell/launcher.cpp:298 shell/panel.cpp:840
+#: apps/fl-diskusage/main.cpp:228 shell/launcher.cpp:298 shell/panel.cpp:894
 msgid "Open"
 msgstr ""
 
@@ -268,37 +268,37 @@ msgstr ""
 msgid "MP3 (plays everywhere)"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:55
+#: apps/fl-settings/main.cpp:56
 msgid "Hardware"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:55 apps/fl-settings/pages/network.cpp:24
+#: apps/fl-settings/main.cpp:56 apps/fl-settings/pages/network.cpp:24
 #: apps/fl-settings/pages/network.cpp:48
 msgid "Network"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:55
+#: apps/fl-settings/main.cpp:56
 msgid "Personal"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:55
+#: apps/fl-settings/main.cpp:56
 msgid "System"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:109 shell/launcher.cpp:519
+#: apps/fl-settings/main.cpp:124 shell/launcher.cpp:519
 msgid "Settings"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:123
+#: apps/fl-settings/main.cpp:139
 msgid "More"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:318
+#: apps/fl-settings/main.cpp:336
 #, c-format
 msgid "%s – Settings"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:487 apps/fl-settings/main.cpp:488
+#: apps/fl-settings/main.cpp:507 apps/fl-settings/main.cpp:508
 msgid "Search settings"
 msgstr ""
 
@@ -456,7 +456,7 @@ msgid "advanced renderer drawing graphics card gpu opengl gles vulkan software p
 msgstr ""
 
 #: apps/fl-settings/pages/appearance.cpp:94
-#: apps/fl-settings/pages/appearance.cpp:337
+#: apps/fl-settings/pages/appearance.cpp:338
 #: apps/fl-settings/pages/login.cpp:94
 msgid "Appearance"
 msgstr ""
@@ -470,15 +470,15 @@ msgid "Style:"
 msgstr ""
 
 #: apps/fl-settings/pages/appearance.cpp:101
-#: apps/fl-settings/pages/appearance.cpp:168
-#: apps/fl-settings/pages/appearance.cpp:181
+#: apps/fl-settings/pages/appearance.cpp:169
+#: apps/fl-settings/pages/appearance.cpp:182
 #: apps/fl-settings/pages/login.cpp:97
 msgid "Light"
 msgstr ""
 
 #: apps/fl-settings/pages/appearance.cpp:102
-#: apps/fl-settings/pages/appearance.cpp:167
-#: apps/fl-settings/pages/appearance.cpp:180
+#: apps/fl-settings/pages/appearance.cpp:168
+#: apps/fl-settings/pages/appearance.cpp:181
 #: apps/fl-settings/pages/login.cpp:98
 msgid "Dark"
 msgstr ""
@@ -503,97 +503,98 @@ msgstr ""
 #: apps/fl-settings/pages/appearance.cpp:115
 msgid ""
 "Writes the light or dark theme, the accent color, icons and font for GTK\n"
-"(gtk-3.0, gtk-4.0) and Qt (qt5ct, qt6ct) programs; they apply it when they start"
+"(gtk-3.0, gtk-4.0, also read by Flatpak apps) and Qt (qt5ct, qt6ct) programs;\n"
+"they apply it when they start"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:119
+#: apps/fl-settings/pages/appearance.cpp:120
 msgid "Widget style:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:132
+#: apps/fl-settings/pages/appearance.cpp:133
 msgid "How buttons, fields and frames are drawn"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:134
+#: apps/fl-settings/pages/appearance.cpp:135
 msgid "Corners:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:137
+#: apps/fl-settings/pages/appearance.cpp:138
 msgid "Corner radius of the Rounded style"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:139
+#: apps/fl-settings/pages/appearance.cpp:140
 msgid "Preview:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:142
+#: apps/fl-settings/pages/appearance.cpp:143
 msgid "Button"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:143
+#: apps/fl-settings/pages/appearance.cpp:144
 msgid "Pressed"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:149
+#: apps/fl-settings/pages/appearance.cpp:150
 msgid "Sample text field"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:150
+#: apps/fl-settings/pages/appearance.cpp:151
 msgid "Check"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:152
+#: apps/fl-settings/pages/appearance.cpp:153
 msgid "Radio"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:164
+#: apps/fl-settings/pages/appearance.cpp:165
 msgid "Title bars:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:166
-#: apps/fl-settings/pages/appearance.cpp:179
+#: apps/fl-settings/pages/appearance.cpp:167
+#: apps/fl-settings/pages/appearance.cpp:180
 msgid "Match theme"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:169
+#: apps/fl-settings/pages/appearance.cpp:170
 msgid "Accent color"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:177
+#: apps/fl-settings/pages/appearance.cpp:178
 msgid "Panel:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:186
+#: apps/fl-settings/pages/appearance.cpp:187
 msgid "Fonts"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:188
+#: apps/fl-settings/pages/appearance.cpp:189
 msgid "Interface:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:196
+#: apps/fl-settings/pages/appearance.cpp:197
 msgid "Monospace:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:205
+#: apps/fl-settings/pages/appearance.cpp:206
 msgid "Icons and Cursor"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:207
+#: apps/fl-settings/pages/appearance.cpp:208
 #: apps/fl-settings/pages/login.cpp:103
 msgid "Icon theme:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:224
+#: apps/fl-settings/pages/appearance.cpp:225
 #: apps/fl-settings/pages/login.cpp:106
 msgid "Cursor:"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:235
+#: apps/fl-settings/pages/appearance.cpp:236
 msgid "The panel and desktop change right away; other applications use the new style the next time they start."
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:338
+#: apps/fl-settings/pages/appearance.cpp:339
 msgid "theme dark light accent color style scheme widgets buttons rounded flat font icons cursor title bar panel taskbar"
 msgstr ""
 
@@ -866,14 +867,14 @@ msgid "Layouts"
 msgstr ""
 
 #: apps/fl-settings/pages/keyboard.cpp:68
-#: apps/fl-settings/pages/notifications.cpp:86
+#: apps/fl-settings/pages/notifications.cpp:87
 #: apps/fl-settings/pages/panel.cpp:81 apps/fl-settings/pages/shortcuts.cpp:241
 #: apps/fl-settings/pages/startup.cpp:99
 msgid "Add…"
 msgstr ""
 
 #: apps/fl-settings/pages/keyboard.cpp:70
-#: apps/fl-settings/pages/notifications.cpp:88
+#: apps/fl-settings/pages/notifications.cpp:89
 #: apps/fl-settings/pages/panel.cpp:83 apps/fl-settings/pages/shortcuts.cpp:241
 #: apps/fl-settings/pages/startup.cpp:101
 #: apps/fl-settings/pages/users_dialogs.cpp:224
@@ -1027,7 +1028,7 @@ msgstr ""
 msgid "or press Super+L"
 msgstr ""
 
-#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1091
+#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1149
 msgid "Lock Screen"
 msgstr ""
 
@@ -1312,56 +1313,56 @@ msgstr ""
 msgid "night light warm colour color temperature blue light evening sunset sunrise redshift"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:34
-#: apps/fl-settings/pages/notifications.cpp:140 shell/panel_notify.cpp:283
+#: apps/fl-settings/pages/notifications.cpp:35
+#: apps/fl-settings/pages/notifications.cpp:141 shell/panel_notify.cpp:283
 msgid "Notifications"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:38
+#: apps/fl-settings/pages/notifications.cpp:39
 msgid "Popups"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:40 shell/panel_notify.cpp:287
+#: apps/fl-settings/pages/notifications.cpp:41 shell/panel_notify.cpp:287
 msgid "Do not disturb"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:43
+#: apps/fl-settings/pages/notifications.cpp:44
 msgid "Only critical notifications pop up; the others go to the history."
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:44
+#: apps/fl-settings/pages/notifications.cpp:45
 msgid "Show popups for:"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:52
+#: apps/fl-settings/pages/notifications.cpp:53
 msgid "Programs may ask for another time. Critical notifications stay until closed."
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:55
+#: apps/fl-settings/pages/notifications.cpp:56
 msgid "Send a Test Notification"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:66
+#: apps/fl-settings/pages/notifications.cpp:67
 msgid "History"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:67
+#: apps/fl-settings/pages/notifications.cpp:68
 msgid "Keep the last:"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:76 shell/panel_clipboard.cpp:195
+#: apps/fl-settings/pages/notifications.cpp:77 shell/panel_clipboard.cpp:195
 msgid "Clear History"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:79
+#: apps/fl-settings/pages/notifications.cpp:80
 msgid "Muted applications"
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:80
+#: apps/fl-settings/pages/notifications.cpp:81
 msgid "Notifications of these applications do not pop up (critical ones still do)."
 msgstr ""
 
-#: apps/fl-settings/pages/notifications.cpp:141
+#: apps/fl-settings/pages/notifications.cpp:142
 msgid "notifications popups do not disturb dnd history mute alerts"
 msgstr ""
 
@@ -1789,7 +1790,7 @@ msgid "Application Shortcuts…"
 msgstr ""
 
 #: apps/fl-settings/pages/shortcuts.cpp:242
-#: apps/fl-settings/settings_common.cpp:100
+#: apps/fl-settings/settings_common.cpp:107
 msgid "Reset to Defaults"
 msgstr ""
 
@@ -1802,7 +1803,7 @@ msgid "Replace all shortcuts with the defaults?"
 msgstr ""
 
 #: apps/fl-settings/pages/shortcuts.cpp:285
-#: apps/fl-settings/settings_common.cpp:107
+#: apps/fl-settings/settings_common.cpp:114
 msgid "Reset"
 msgstr ""
 
@@ -2262,11 +2263,11 @@ msgstr ""
 msgid "windows workspaces virtual desktops focus follows mouse snap snapping tiling assist drag move modifier super alt hot corners title bar height shadows border alt tab switcher session restore reopen"
 msgstr ""
 
-#: apps/fl-settings/settings_common.cpp:103
+#: apps/fl-settings/settings_common.cpp:110
 msgid "Use the default values for the settings on this page"
 msgstr ""
 
-#: apps/fl-settings/settings_common.cpp:107
+#: apps/fl-settings/settings_common.cpp:114
 msgid "Use the default values for the settings on this page?"
 msgstr ""
 
@@ -2478,7 +2479,7 @@ msgstr ""
 msgid "Shut down the computer?"
 msgstr ""
 
-#: common/libfld/widgets.cpp:347
+#: common/libfld/widgets.cpp:360
 msgid "Close"
 msgstr ""
 
@@ -2520,7 +2521,7 @@ msgstr ""
 msgid "Could not copy the launcher to %s."
 msgstr ""
 
-#: shell/launcher.cpp:307 shell/panel.cpp:856
+#: shell/launcher.cpp:307 shell/panel.cpp:910
 msgid "Remove from Quick Launch"
 msgstr ""
 
@@ -2554,95 +2555,95 @@ msgid ""
 "Also: 2*(3+4) calculates, 10 km in mi converts, >command runs in a terminal."
 msgstr ""
 
-#: shell/panel.cpp:718 shell/panel_privacy.cpp:126
+#: shell/panel.cpp:756 shell/panel_privacy.cpp:126
 msgid "Sound Settings…"
 msgstr ""
 
-#: shell/panel.cpp:719
+#: shell/panel.cpp:757
 msgid "Volume Mixer…"
 msgstr ""
 
-#: shell/panel.cpp:779
+#: shell/panel.cpp:763
 msgid "Mute"
 msgstr ""
 
-#: shell/panel.cpp:785
-msgid "On the icon: scroll to adjust, middle-click to mute"
-msgstr ""
-
-#: shell/panel.cpp:787
+#: shell/panel.cpp:763
 msgid "Sound Settings"
 msgstr ""
 
-#: shell/panel.cpp:793
+#: shell/panel.cpp:763
 msgid "Volume Mixer"
 msgstr ""
 
-#: shell/panel.cpp:846
+#: shell/panel.cpp:764
+msgid "On the icon: scroll to adjust, middle-click to mute"
+msgstr ""
+
+#: shell/panel.cpp:900
 msgid "Move Left"
 msgstr ""
 
-#: shell/panel.cpp:851
+#: shell/panel.cpp:905
 msgid "Move Right"
 msgstr ""
 
-#: shell/panel.cpp:872
+#: shell/panel.cpp:926
 msgid "Copy Date"
 msgstr ""
 
-#: shell/panel.cpp:873
+#: shell/panel.cpp:927
 msgid "Copy Time"
 msgstr ""
 
-#: shell/panel.cpp:874
+#: shell/panel.cpp:928
 msgid "Copy Date and Time"
 msgstr ""
 
-#: shell/panel.cpp:875
+#: shell/panel.cpp:929
 msgid "Date && Time Settings…"
 msgstr ""
 
-#: shell/panel.cpp:876
+#: shell/panel.cpp:930
 msgid "Clock Format…"
 msgstr ""
 
-#: shell/panel.cpp:1083
+#: shell/panel.cpp:1141
 msgid "Panel Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1089 shell/panel.cpp:1290 shell/panel_sysmon.cpp:80
+#: shell/panel.cpp:1147 shell/panel.cpp:1348 shell/panel_sysmon.cpp:80
 msgid "Task Manager…"
 msgstr ""
 
-#: shell/panel.cpp:1090
+#: shell/panel.cpp:1148
 msgid "Applications…"
 msgstr ""
 
-#: shell/panel.cpp:1098
+#: shell/panel.cpp:1156
 msgid "Show a System Monitor"
 msgstr ""
 
-#: shell/panel.cpp:1106 shell/panel.cpp:1291
+#: shell/panel.cpp:1164 shell/panel.cpp:1349
 msgid "Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1283
+#: shell/panel.cpp:1341
 msgid "Apps"
 msgstr ""
 
-#: shell/panel.cpp:1289
+#: shell/panel.cpp:1347
 msgid "Open Applications"
 msgstr ""
 
-#: shell/panel.cpp:1330
+#: shell/panel.cpp:1388
 msgid "Show On-screen Keyboard"
 msgstr ""
 
-#: shell/panel.cpp:1331
+#: shell/panel.cpp:1389
 msgid "Keyboard Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1382 shell/panel_power.cpp:247
+#: shell/panel.cpp:1440 shell/panel_power.cpp:247
 msgid "Power Settings…"
 msgstr ""
 

@@ -499,6 +499,23 @@ static void test_toolkit_theme() {
   CHECK_EQ(q.get("Appearance", "color_scheme_path"), cfg + "/qt6ct/colors/fldesktop.conf");
   std::string g4;
   CHECK(fld::read_file(cfg + "/gtk-4.0/gtk.css", g4) && g4.find("--accent-bg-color: #e01b24") != std::string::npos);
+  // Flatpak: the global overrides get read-only GTK config grants
+  std::string data = g_tmp + "/tk-data";
+  fld::mkdir_p(data + "/flatpak/overrides");
+  fld::write_file(data + "/flatpak/overrides/global",
+                  "[Context]\nfilesystems=home;!xdg-config/gtk-4.0;\n\n[Environment]\nFOO=1\n");
+  CHECK(fld::export_toolkit_theme(d, cfg, data));
+  fld::Ini ov;
+  ov.load(data + "/flatpak/overrides/global");
+  CHECK_EQ(ov.get("Context", "filesystems"), std::string("home;!xdg-config/gtk-4.0;xdg-config/gtk-3.0:ro;"));
+  CHECK_EQ(ov.get("Environment", "FOO"), std::string("1"));
+  fld::Ini fresh;
+  fresh.parse(fld::flatpak_gtk_overrides(""));
+  CHECK_EQ(fresh.get("Context", "filesystems"), std::string("xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;"));
+  std::string once = fld::flatpak_gtk_overrides(""), twice = fld::flatpak_gtk_overrides(once);
+  CHECK_EQ(once, twice);
+  CHECK_EQ(fld::flatpak_gtk_overrides("[Context]\nfilesystems=xdg-config/gtk-3.0;xdg-config/gtk-4.0:ro\n"),
+           std::string("[Context]\nfilesystems=xdg-config/gtk-3.0;xdg-config/gtk-4.0:ro\n"));
   d.set_bool("Appearance", "ToolkitColors", false);
   CHECK(!fld::export_toolkit_theme(d, cfg));
 }

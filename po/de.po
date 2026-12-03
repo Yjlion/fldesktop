@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fldesktop\n"
 "Report-Msgid-Bugs-To: https://github.com/Yjlion/fldesktop/issues\n"
-"POT-Creation-Date: 2026-12-03 11:09-0600\n"
+"POT-Creation-Date: 2026-12-03 12:12-0600\n"
 "PO-Revision-Date: 2026-11-25 12:00+0000\n"
 "Last-Translator: fldesktop contributors\n"
 "Language-Team: German\n"
@@ -1125,7 +1125,8 @@ msgstr ""
 msgid "Never"
 msgstr "Nie"
 
-#: apps/fl-settings/pages/login.cpp:176 apps/fl-settings/pages/users.cpp:145
+#: apps/fl-settings/pages/login.cpp:176 apps/fl-settings/pages/parental.cpp:162
+#: apps/fl-settings/pages/users.cpp:145
 msgid "Apply…"
 msgstr ""
 
@@ -1133,8 +1134,8 @@ msgstr ""
 msgid "Saving the login screen settings needs an administrator password"
 msgstr ""
 
-#: apps/fl-settings/pages/login.cpp:179 apps/fl-settings/pages/users.cpp:148
-#: common/displays/displays_ui.cpp:219
+#: apps/fl-settings/pages/login.cpp:179 apps/fl-settings/pages/parental.cpp:165
+#: apps/fl-settings/pages/users.cpp:148 common/displays/displays_ui.cpp:219
 msgid "Revert"
 msgstr "Zurücksetzen"
 
@@ -1439,6 +1440,120 @@ msgstr ""
 #: apps/fl-settings/pages/panel.cpp:191
 msgid "taskbar panel clock quick launch desktop icons position top bottom"
 msgstr ""
+
+#: apps/fl-settings/pages/parental.cpp:86
+#: apps/fl-settings/pages/parental.cpp:313
+msgid "Parental Controls"
+msgstr "Jugendschutz"
+
+#: apps/fl-settings/pages/parental.cpp:104
+msgid "Account:"
+msgstr "Konto:"
+
+#: apps/fl-settings/pages/parental.cpp:117
+#: apps/fl-settings/pages/windows.cpp:30
+msgid "Applications"
+msgstr "Anwendungen"
+
+#: apps/fl-settings/pages/parental.cpp:118
+msgid "Allowed apps:"
+msgstr "Erlaubte Apps:"
+
+#: apps/fl-settings/pages/parental.cpp:122
+msgid "Unticked apps are left out of the menus and the launcher, and unticked Flatpak apps can't be started at all."
+msgstr "Nicht angehakte Apps fehlen in den Menüs und im Starter, nicht angehakte Flatpak-Apps lassen sich gar nicht starten."
+
+#: apps/fl-settings/pages/parental.cpp:132
+msgid "Installing Apps"
+msgstr "Apps installieren"
+
+#: apps/fl-settings/pages/parental.cpp:133
+msgid "Can install Flatpak apps for their own account"
+msgstr "Darf Flatpak-Apps für das eigene Konto installieren"
+
+#: apps/fl-settings/pages/parental.cpp:134
+msgid "Can install Flatpak apps for everyone"
+msgstr "Darf Flatpak-Apps für alle installieren"
+
+#: apps/fl-settings/pages/parental.cpp:136
+msgid "Age Rating"
+msgstr "Altersfreigabe"
+
+#: apps/fl-settings/pages/parental.cpp:137
+msgid "Apps suitable for:"
+msgstr "Apps geeignet für:"
+
+#: apps/fl-settings/pages/parental.cpp:139
+msgid "Any age (no limit)|Ages 3 and up|Ages 7 and up|Ages 12 and up|Ages 16 and up|Ages 18 and up"
+msgstr "Jedes Alter (keine Grenze)|Ab 3 Jahren|Ab 7 Jahren|Ab 12 Jahren|Ab 16 Jahren|Ab 18 Jahren"
+
+#: apps/fl-settings/pages/parental.cpp:144
+msgid "App stores hide apps rated for older people."
+msgstr "App-Stores verbergen Apps, die für Ältere eingestuft sind."
+
+#: apps/fl-settings/pages/parental.cpp:146
+msgid "Screen Time"
+msgstr "Bildschirmzeit"
+
+#: apps/fl-settings/pages/parental.cpp:147
+msgid "Only allow logging in between"
+msgstr "Anmelden nur erlauben zwischen"
+
+#: apps/fl-settings/pages/parental.cpp:150
+msgid "and"
+msgstr "und"
+
+#: apps/fl-settings/pages/parental.cpp:163
+msgid "Asks for an administrator's password"
+msgstr "Fragt nach dem Passwort eines Administrators"
+
+#: apps/fl-settings/pages/parental.cpp:169
+msgid "Install malcontent to set parental controls. Flatpak and the fldesktop menus and launcher follow them."
+msgstr "Installieren Sie malcontent, um den Jugendschutz einzustellen. Flatpak sowie die Menüs und der Starter von fldesktop halten sich daran."
+
+#: apps/fl-settings/pages/parental.cpp:172
+msgid "Parental controls are for standard accounts. Add one on the Users page."
+msgstr "Der Jugendschutz gilt für Standardkonten. Legen Sie auf der Seite Benutzer eines an."
+
+#: apps/fl-settings/pages/parental.cpp:179
+msgid "No standard accounts"
+msgstr "Keine Standardkonten"
+
+#: apps/fl-settings/pages/parental.cpp:179
+msgid "malcontent is not installed"
+msgstr "malcontent ist nicht installiert"
+
+#: apps/fl-settings/pages/parental.cpp:223
+msgid "Reading…"
+msgstr "Wird gelesen …"
+
+#: apps/fl-settings/pages/parental.cpp:232
+msgid "Not allowed to read this account's controls"
+msgstr "Keine Berechtigung, den Jugendschutz dieses Kontos zu lesen"
+
+#: apps/fl-settings/pages/parental.cpp:233
+msgid "malcontent is not running (AccountsService?)"
+msgstr "malcontent läuft nicht (AccountsService?)"
+
+#: apps/fl-settings/pages/parental.cpp:265
+msgid "Only the ticked apps are allowed (set by another program)"
+msgstr "Nur die angehakten Apps sind erlaubt (von einem anderen Programm eingestellt)"
+
+#: apps/fl-settings/pages/parental.cpp:300
+msgid "Saving…"
+msgstr "Wird gespeichert …"
+
+#: apps/fl-settings/pages/parental.cpp:302
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: apps/fl-settings/pages/parental.cpp:303
+msgid "Not saved: an administrator has to allow it"
+msgstr "Nicht gespeichert: Ein Administrator muss es erlauben"
+
+#: apps/fl-settings/pages/parental.cpp:314
+msgid "parental controls child children kids family restrict block apps age rating screen time malcontent"
+msgstr "jugendschutz kindersicherung kind kinder familie einschränken sperren apps altersfreigabe bildschirmzeit malcontent"
 
 #: apps/fl-settings/pages/power.cpp:42 apps/fl-settings/pages/power.cpp:194
 msgid "Power"
@@ -2172,11 +2287,6 @@ msgstr ""
 #: apps/fl-settings/pages/windows.cpp:27
 msgid "Bottom right corner:"
 msgstr ""
-
-#: apps/fl-settings/pages/windows.cpp:30
-#, fuzzy
-msgid "Applications"
-msgstr "Standardanwendungen"
 
 #: apps/fl-settings/pages/windows.cpp:47 apps/fl-settings/pages/windows.cpp:178
 msgid "Windows & Workspaces"

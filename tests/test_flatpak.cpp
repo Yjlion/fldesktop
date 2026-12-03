@@ -113,6 +113,10 @@ int main() {
       <heading>More</heading>
     </description>
     <categories><category>Graphics</category><category>2DGraphics</category></categories>
+    <content_rating type="oars-1.1">
+      <content_attribute id="violence-cartoon">mild</content_attribute>
+      <content_attribute id="social-chat">intense</content_attribute>
+    </content_rating>
     <icon type="stock">org.example.Paint</icon>
     <icon type="cached" width="64" height="64">org.example.Paint.png</icon>
     <icon type="cached" width="128" height="128">org.example.Paint.png</icon>
@@ -148,6 +152,9 @@ int main() {
     CHECK_EQ(a.remote, std::string("flathub"));
     CHECK(a.in_catalog);
     CHECK_EQ(a.categories.size(), (size_t)2);
+    CHECK_EQ(a.oars.size(), (size_t)2);
+    CHECK_EQ(a.oars.at("social-chat"), std::string("intense"));
+    CHECK(apps["org.example.Old"].oars.empty());
     CHECK_EQ(a.icon, dir + "/icons/128x128/org.example.Paint.png");
     CHECK_EQ(a.icon_stock, std::string("org.example.Paint"));
     CHECK_EQ(a.icon_url, std::string("https://example.org/64.png"));

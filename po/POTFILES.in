@@ -28,6 +28,7 @@ apps/fl-settings/pages/network.cpp
 apps/fl-settings/pages/nightlight.cpp
 apps/fl-settings/pages/notifications.cpp
 apps/fl-settings/pages/panel.cpp
+apps/fl-settings/pages/parental.cpp
 apps/fl-settings/pages/power.cpp
 apps/fl-settings/pages/printers.cpp
 apps/fl-settings/pages/privacy.cpp

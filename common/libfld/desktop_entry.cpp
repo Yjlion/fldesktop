@@ -1,8 +1,10 @@
 #include "fld/desktop_entry.h"
 #include "fld/ini.h"
+#include "fld/parental.h"
 #include "fld/util.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <map>
 #include <set>
 #include <strings.h>
@@ -79,6 +81,7 @@ bool DesktopEntry::load(const std::string &file, const std::string &id_) {
   only_show_in = list_value(ini.get(g, "OnlyShowIn"));
   not_show_in = list_value(ini.get(g, "NotShowIn"));
   replaces = list_value(ini.get(g, "X-FLD-Replaces"));
+  flatpak_id = trim(ini.get(g, "X-Flatpak"));
   terminal = ini.get_bool(g, "Terminal");
   no_display = ini.get_bool(g, "NoDisplay");
   hidden = ini.get_bool(g, "Hidden");
@@ -155,6 +158,10 @@ std::vector<std::string> DesktopEntry::command(const std::vector<std::string> &f
 
 bool DesktopEntry::launch(const std::vector<std::string> &files) const {
   if (type == "Link" && !url.empty()) return spawn({"xdg-open", url});
+  if (!parental::entry_allowed(parental::current_user_filter(), *this)) {
+    fprintf(stderr, "%s is blocked by parental controls\n", id.c_str());
+    return false;
+  }
   std::vector<std::string> argv = command(files);
   if (argv.empty()) return false;
   if (terminal) {
@@ -223,6 +230,12 @@ std::vector<DesktopEntry> all_applications(bool include_hidden) {
   std::vector<DesktopEntry> v;
   for (auto &kv : m)
     if (include_hidden || (!replaced.count(kv.first) && kv.second.visible())) v.push_back(kv.second);
+  if (!include_hidden) {
+    const parental::AppFilter &f = parental::current_user_filter();
+    if (!f.empty())
+      v.erase(std::remove_if(v.begin(), v.end(), [&](const DesktopEntry &e) { return !parental::entry_allowed(f, e); }),
+              v.end());
+  }
   std::sort(v.begin(), v.end(), [](const DesktopEntry &a, const DesktopEntry &b) {
     return strcasecmp(a.name.c_str(), b.name.c_str()) < 0;
   });

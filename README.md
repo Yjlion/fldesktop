@@ -317,6 +317,17 @@ Keyboard, Shortcuts, Mouse & Touchpad and Tablet & Pen as tabs, and Night
 Light is a tab of **Displays**; their old ids (`fl-settings keyboard`,
 `fl-settings nightlight`, ...) open the tab.
 
+**Parental Controls** uses malcontent when it is installed (it is optional,
+like Orca). For a standard account it sets which apps may start, whether
+Flatpak apps may be installed for the account or for everyone, an age rating
+for apps, and the hours the account may log in (enforced by
+`pam_malcontent`). Settings are stored by AccountsService, and saving them asks
+for an administrator. Flatpak enforces the app list itself. fldesktop leaves
+blocked apps out of its menus, launcher and "Open with" lists, refuses to
+start them, and hides apps the account may not run, or that are rated too
+old for it, in `fl-flatpak`. Without malcontent the page explains what to
+install and nothing is filtered.
+
 Programs whose desktop entry has `Categories=Settings` (or
 `X-FLDesktop-Settings=true`) appear under **More**. A new built-in page is one
 C++ file in `apps/fl-settings/pages/` plus one `fld_settings_page()` line in

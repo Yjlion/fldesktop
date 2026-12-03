@@ -31,7 +31,7 @@ BuildRequires:  shared-mime-info xkeyboard-config
 
 Requires:       xdg-desktop-portal shared-mime-info polkit
 Recommends:     greetd xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez cups
-Recommends:     power-profiles-daemon gnome-keyring orca grim wl-clipboard
+Recommends:     power-profiles-daemon gnome-keyring orca malcontent grim wl-clipboard
 Recommends:     dmidecode gstreamer1-plugins-good
 
 %description

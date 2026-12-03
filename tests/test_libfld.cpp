@@ -16,6 +16,7 @@
 #include "fld/theme.h"
 #include "fld/config_watch.h"
 #include "fld/toolkit_theme.h"
+#include "fld/parental.h"
 #include "fld/tab_bar.h"
 #include "fld/menus.h"
 #include "fld/session.h"
@@ -550,11 +551,84 @@ static void test_dir_watcher() {
   CHECK(calls > before);
 }
 
+// parental controls: malcontent's rules, without malcontent
+static void test_parental() {
+  using namespace fld::parental;
+  AppFilter f;
+  CHECK_EQ(ref_app_id("app/org.example.Game/x86_64/stable"), std::string("org.example.Game"));
+  CHECK_EQ(ref_app_id("app/org.example.Game/x86_64/"), std::string(""));
+  CHECK_EQ(ref_app_id("/usr/bin/game"), std::string(""));
+  f.apps = {"app/org.example.Game/x86_64/stable", "/usr/bin/sh", "x-scheme-handler/irc"};
+  CHECK(!flatpak_app_allowed(f, "org.example.Game"));
+  CHECK(flatpak_app_allowed(f, "org.example.Gam"));
+  CHECK(!flatpak_ref_allowed(f, "app/org.example.Game/x86_64/stable"));
+  CHECK(flatpak_ref_allowed(f, "app/org.example.Game/aarch64/stable"));
+  CHECK(!path_allowed(f, "/usr/bin/sh"));
+  fld::DesktopEntry game, shell, irc, other;
+  game.exec = "/usr/bin/flatpak run org.example.Game";
+  game.flatpak_id = "org.example.Game";
+  shell.exec = "/usr/bin/sh -c true";
+  irc.exec = "/opt/irc %u";
+  irc.mime_types = {"x-scheme-handler/irc"};
+  other.exec = "/opt/other";
+  CHECK(!entry_allowed(f, game));
+  CHECK(!entry_allowed(f, shell));
+  CHECK(!entry_allowed(f, irc));
+  CHECK(entry_allowed(f, other));
+  CHECK(entry_allowed(AppFilter(), game));
+  // an allow-list: only what is listed
+  f.allowlist = true;
+  CHECK(entry_allowed(f, game));
+  CHECK(entry_allowed(f, shell));
+  CHECK(!entry_allowed(f, other));
+  AppFilter none;
+  none.allowlist = true;
+  CHECK(!entry_allowed(none, other));
+  // the ages
+  CHECK(oars_for_age(-1).empty());
+  auto twelve = oars_for_age(12);
+  CHECK_EQ(twelve.size(), oars_attributes().size());
+  CHECK_EQ(twelve["violence-cartoon"], std::string("intense"));
+  CHECK_EQ(twelve["violence-realistic"], std::string("moderate"));
+  CHECK_EQ(twelve["violence-bloodshed"], std::string("moderate"));
+  CHECK_EQ(twelve["money-gambling"], std::string("moderate"));
+  CHECK_EQ(twelve["social-audio"], std::string("none"));
+  CHECK_EQ(oars_for_age(0)["social-info"], std::string("mild"));
+  for (int age : {0, 3, 7, 12, 16, 18}) CHECK(age_for_oars(oars_for_age(age)) <= age);
+  CHECK_EQ(age_for_oars(oars_for_age(18)), 18);
+  CHECK_EQ(age_for_oars({}), -1);
+  CHECK_EQ(age_for_oars({{"violence-bloodshed", "moderate"}, {"social-audio", "none"}}), 11);
+  AppFilter seven;
+  seven.oars = oars_for_age(7);
+  CHECK(oars_allowed(seven, {{"violence-cartoon", "intense"}, {"language-humor", "mild"}}));
+  CHECK(!oars_allowed(seven, {{"violence-bloodshed", "mild"}}));
+  CHECK(oars_allowed(seven, {{"unknown-thing", "intense"}}));
+  // times of day
+  unsigned t = 0;
+  CHECK(parse_time_of_day("08:30", t) && t == 8 * 3600 + 30 * 60);
+  CHECK(parse_time_of_day("24:00", t) && t == 86400);
+  CHECK(!parse_time_of_day("8.30", t) && !parse_time_of_day("25:00", t) && !parse_time_of_day("07:00x", t));
+  CHECK_EQ(format_time_of_day(19 * 3600 + 5 * 60), std::string("19:05"));
+  // installed refs come from the installation's "current" link
+  std::string inst = g_tmp + "/fp-inst";
+  fld::mkdir_p(inst + "/app/org.example.Game");
+  symlink("aarch64/beta", (inst + "/app/org.example.Game/current").c_str());
+  CHECK_EQ(flatpak_ref_for("org.example.Game", {inst}), std::string("app/org.example.Game/aarch64/beta"));
+  CHECK(flatpak_ref_for("org.example.Missing", {inst}).find("app/org.example.Missing/") == 0);
+  // menus and launching follow the user's filter
+  AppFilter block;
+  block.apps = {"/opt/other"};
+  set_current_user_filter(block);
+  CHECK(!other.launch());
+  set_current_user_filter(AppFilter());
+}
+
 int main() {
   char tmpl[] = "/tmp/fld-test-XXXXXX";
   g_tmp = mkdtemp(tmpl);
   test_load_image_no_extension();
   test_toolkit_theme();
+  test_parental();
   test_dir_watcher();
   test_icon_lookup();
   test_util();

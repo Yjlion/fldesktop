@@ -99,6 +99,7 @@ package_fldesktop() {
               'fldesktop-scan: document scanner (SANE)'
               'gnome-keyring: saved passwords'
               'orca: screen reader'
+              'malcontent: parental controls'
               'plymouth: boot splash'
               'fldesktop-plymouth-theme: the fldesktop boot splash')
   arch=(any)

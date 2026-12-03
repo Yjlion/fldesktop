@@ -83,7 +83,7 @@ Recommends: fldesktop-greeter, adwaita-icon-theme, fonts-dejavu-core, fldesktop-
             fldesktop-flatpak, fldesktop-firewall, fldesktop-web, fldesktop-docs,
             fldesktop-passwords, fldesktop-pinentry, fldesktop-logs, fldesktop-services, fldesktop-paint, fldesktop-fonts, fldesktop-clock, fldesktop-remote, fldesktop-scan,
             plymouth, plymouth-themes, fldesktop-plymouth-theme, power-profiles-daemon, avahi-daemon, libnss-mdns,
-            gnome-keyring, libpam-gnome-keyring, orca
+            gnome-keyring, libpam-gnome-keyring, orca, malcontent
 Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf
 Description: lightweight Wayland desktop built with FLTK (metapackage)
  fldesktop is a small desktop environment for Wayland made with the FLTK

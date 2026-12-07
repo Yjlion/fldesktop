@@ -598,7 +598,7 @@ static void test_toolkit_theme() {
     fld::mkdir_p(c + "/chromium/System Profile");
     fld::mkdir_p(c + "/google-chrome/Default");
     fld::write_file(c + "/chromium/Default/Preferences",
-                    "{\"browser\":{\"window\":1},\"extensions\":{\"settings\":{}},\"n\":13.5}");
+                    "{\"browser\":{\"window\":1},\"extensions\":{\"settings\":{}},\"n\":5.0,\"t\":1796679011.823782}");
     fld::write_file(c + "/chromium/Profile 2/Preferences", "{\"extensions\":{\"theme\":{\"system_theme\":0}}}");
     fld::write_file(c + "/chromium/System Profile/Preferences", "{}");
     fld::write_file(c + "/google-chrome/Default/Preferences", "{\"extensions\":{\"theme\":{\"id\":\"abc\"}}}");
@@ -609,7 +609,9 @@ static void test_toolkit_theme() {
     CHECK_EQ(j["extensions"]["theme"]["system_theme"].as_number(), 1.0);
     CHECK(j["extensions"].has("settings"));
     CHECK_EQ(j["browser"]["window"].as_number(), 1.0);
-    CHECK_EQ(j["n"].as_number(), 13.5);
+    // only the insertion: Chrome's number formats (5.0 is a double) stay
+    CHECK_EQ(txt, std::string("{\"browser\":{\"window\":1},\"extensions\":{\"theme\":{\"system_theme\":1},"
+                              "\"settings\":{}},\"n\":5.0,\"t\":1796679011.823782}"));
     fld::read_file(c + "/chromium/Profile 2/Preferences", txt);
     CHECK_EQ(txt, std::string("{\"extensions\":{\"theme\":{\"system_theme\":0}}}")); // the user's Classic
     fld::read_file(c + "/chromium/System Profile/Preferences", txt);
@@ -617,18 +619,27 @@ static void test_toolkit_theme() {
     fld::read_file(c + "/google-chrome/Default/Preferences", txt);
     CHECK(txt.find("system_theme") == std::string::npos); // a theme of their own
     CHECK_EQ(fld::chrome_default_gtk_theme(c), 0); // once
-    // a browser that is running, and numbers fld::Json would round
+    // a browser that is running
     fld::write_file(c + "/chromium/Default/Preferences", "{\"a\":1}");
     char host[256] = "";
     gethostname(host, sizeof host - 1);
     std::string lock = std::string(host) + "-" + std::to_string(getpid());
     CHECK(symlink(lock.c_str(), (c + "/chromium/SingletonLock").c_str()) == 0);
-    fld::write_file(c + "/google-chrome/Default/Preferences", "{\"t\":13345678901234567}");
     CHECK_EQ(fld::chrome_default_gtk_theme(c), 0);
     fld::read_file(c + "/chromium/Default/Preferences", txt);
     CHECK_EQ(txt, std::string("{\"a\":1}"));
     unlink((c + "/chromium/SingletonLock").c_str());
     CHECK_EQ(fld::chrome_default_gtk_theme(c), 1);
+    fld::read_file(c + "/chromium/Default/Preferences", txt);
+    CHECK_EQ(txt, std::string("{\"extensions\":{\"theme\":{\"system_theme\":1}},\"a\":1}"));
+    // an empty theme object, escaped strings, and a file that isn't JSON
+    fld::write_file(c + "/chromium/Default/Preferences",
+                    "{ \"s\": \"a\\\"}{\", \"extensions\" : { \"theme\" : { } } }\n");
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 1);
+    fld::read_file(c + "/chromium/Default/Preferences", txt);
+    CHECK_EQ(txt, std::string("{ \"s\": \"a\\\"}{\", \"extensions\" : { \"theme\" : {\"system_theme\":1 } } }\n"));
+    fld::write_file(c + "/chromium/Default/Preferences", "{not json");
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 0);
   }
   // the GTK 3 theme: high contrast; Adwaita(-dark) without fldesktop's own
   {

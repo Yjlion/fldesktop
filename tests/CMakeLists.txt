@@ -674,6 +674,9 @@ find_program(FLD_PYTHON3 python3)
 if(FLD_PYTHON3)
   # fl-settings' search index is up to date with the pages (tools/settings-index.py)
   add_test(NAME settings-index COMMAND ${FLD_PYTHON3} ${CMAKE_SOURCE_DIR}/tools/settings-index.py --check)
+  # the -symbolic icons have no strokes: GTK recolors them through their fill
+  add_test(NAME symbolic-icons COMMAND ${FLD_PYTHON3} ${CMAKE_SOURCE_DIR}/tools/artwork/outline.py --check
+           ${CMAKE_SOURCE_DIR}/data/icons/fldesktop/symbolic ${CMAKE_SOURCE_DIR}/data/icons/fldesktop-mono/symbolic)
   # po/fldesktop.pot and po/POTFILES.in have every translatable text
   find_program(FLD_XGETTEXT xgettext)
   if(FLD_XGETTEXT)

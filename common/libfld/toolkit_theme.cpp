@@ -528,26 +528,96 @@ bool chrome_running(const std::string &user_data_dir) {
   return kill((pid_t)pid, 0) == 0 || errno == EPERM;
 }
 
-// fld::Json keeps numbers as doubles: leave files whose numbers it couldn't
-// write back unchanged alone (Chrome keeps large integers as strings)
-bool json_numbers_safe(const std::string &text) {
-  bool in_str = false;
-  int digits = 0;
-  for (size_t i = 0; i < text.size(); i++) {
-    char c = text[i];
-    if (in_str) {
-      if (c == '\\') i++;
-      else if (c == '"') in_str = false;
-      continue;
-    }
-    if (c == '"') in_str = true;
-    if (isdigit((unsigned char)c)) {
-      if (++digits > 15) return false;
-    } else if (c != '.') {
-      digits = 0;
+// A minimal JSON walker for Chrome's Preferences, so the change is an
+// insertion and every other byte (number formats included: Chrome tells 5
+// from 5.0) stays as Chrome wrote it.
+size_t json_skip_ws(const std::string &t, size_t i) {
+  while (i < t.size() && isspace((unsigned char)t[i])) i++;
+  return i;
+}
+
+// the end of the string starting at t[i] == '"' (after the closing quote)
+size_t json_skip_string(const std::string &t, size_t i) {
+  for (i++; i < t.size(); i++) {
+    if (t[i] == '\\') i++;
+    else if (t[i] == '"') return i + 1;
+  }
+  return std::string::npos;
+}
+
+// the end of the value starting at t[i]
+size_t json_skip_value(const std::string &t, size_t i) {
+  if (i >= t.size()) return std::string::npos;
+  if (t[i] == '"') return json_skip_string(t, i);
+  if (t[i] != '{' && t[i] != '[') {
+    while (i < t.size() && t[i] != ',' && t[i] != '}' && t[i] != ']' && !isspace((unsigned char)t[i])) i++;
+    return i;
+  }
+  int depth = 0;
+  for (; i < t.size(); i++) {
+    char c = t[i];
+    if (c == '"') {
+      i = json_skip_string(t, i);
+      if (i == std::string::npos) return i;
+      i--;
+    } else if (c == '{' || c == '[') {
+      depth++;
+    } else if (c == '}' || c == ']') {
+      if (--depth == 0) return i + 1;
     }
   }
-  return true;
+  return std::string::npos;
+}
+
+// In the object whose '{' is at t[open]: the position of `key`'s value, or npos
+size_t json_member(const std::string &t, size_t open, const std::string &key) {
+  size_t i = json_skip_ws(t, open + 1);
+  while (i < t.size() && t[i] == '"') {
+    size_t e = json_skip_string(t, i);
+    if (e == std::string::npos) return e;
+    std::string k = t.substr(i + 1, e - i - 2);
+    i = json_skip_ws(t, e);
+    if (i >= t.size() || t[i] != ':') return std::string::npos;
+    i = json_skip_ws(t, i + 1);
+    if (k == key) return i;
+    i = json_skip_ws(t, json_skip_value(t, i));
+    if (i < t.size() && t[i] == ',') i = json_skip_ws(t, i + 1);
+  }
+  return std::string::npos;
+}
+
+// Inserts `member` ("\"key\":value") first into the object at t[open]
+void json_insert_first(std::string &t, size_t open, const std::string &member) {
+  size_t next = json_skip_ws(t, open + 1);
+  bool empty = next < t.size() && t[next] == '}';
+  t.insert(open + 1, empty ? member : member + ",");
+}
+
+// Preferences with extensions.theme.system_theme = 1, or "" when the user
+// chose a mode or a theme of their own (or the text isn't what we expect)
+std::string chrome_prefs_with_gtk(const std::string &text) {
+  Json prefs;
+  if (!Json::parse(text, prefs) || !prefs.is_object()) return "";
+  const Json &theme = prefs["extensions"]["theme"];
+  if (theme.has("system_theme")) return ""; // a mode chosen
+  if (theme["id"].is_string() && !theme["id"].as_string().empty()) return ""; // a theme
+  std::string t = text;
+  size_t root = json_skip_ws(t, 0);
+  if (root >= t.size() || t[root] != '{') return "";
+  size_t ext = json_member(t, root, "extensions");
+  if (ext == std::string::npos) {
+    json_insert_first(t, root, "\"extensions\":{\"theme\":{\"system_theme\":1}}");
+  } else {
+    if (t[ext] != '{') return "";
+    size_t th = json_member(t, ext, "theme");
+    if (th == std::string::npos) json_insert_first(t, ext, "\"theme\":{\"system_theme\":1}");
+    else if (t[th] == '{') json_insert_first(t, th, "\"system_theme\":1"); // ui::SystemTheme::kGtk
+    else return "";
+  }
+  // what came out must be what we meant
+  Json check;
+  if (!Json::parse(t, check) || check["extensions"]["theme"]["system_theme"].as_number() != 1) return "";
+  return t;
 }
 } // namespace
 
@@ -561,22 +631,13 @@ int chrome_default_gtk_theme(const std::string &config_dir) {
     for (auto &name : list_dir(udd)) {
       if (name != "Default" && !starts_with(name, "Profile ")) continue;
       std::string path = udd + "/" + name + "/Preferences", text;
-      if (!read_file(path, text) || !json_numbers_safe(text)) continue;
-      Json prefs;
-      if (!Json::parse(text, prefs) || !prefs.is_object()) continue;
-      const Json &theme = prefs["extensions"]["theme"];
-      // the user chose a mode, or installed a theme: theirs
-      if (theme.has("system_theme")) continue;
-      if (theme["id"].is_string() && !theme["id"].as_string().empty()) continue;
-      Json ext = prefs["extensions"].is_object() ? prefs["extensions"] : Json::object();
-      Json th = theme.is_object() ? theme : Json::object();
-      th.set("system_theme", 1); // ui::SystemTheme::kGtk
-      ext.set("theme", th);
-      prefs.set("extensions", ext);
+      if (!read_file(path, text)) continue;
+      std::string out = chrome_prefs_with_gtk(text);
+      if (out.empty()) continue;
       struct stat st;
       bool have_mode = stat(path.c_str(), &st) == 0;
       std::string tmp = path + ".fld-new";
-      if (!write_file(tmp, prefs.dump())) continue;
+      if (!write_file(tmp, out)) continue;
       if (have_mode) chmod(tmp.c_str(), st.st_mode & 07777);
       if (rename(tmp.c_str(), path.c_str()) == 0) changed++;
       else unlink(tmp.c_str());

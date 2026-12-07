@@ -103,11 +103,17 @@ The big programs that draw with GTK follow along:
 
 - **Firefox**: with its default theme ("System theme — auto" in Add-ons and
   themes) its toolbars, tabs and menus take the header bar and window colours,
-  the accent and light or dark. Its own title bar buttons match fl-wm's; with
+  the accent and light or dark. For this the GTK theme is fldesktop's own
+  `fldesktop` / `fldesktop-dark`, GTK's Adwaita under another name: Firefox
+  puts libadwaita's colours over any theme called Adwaita. Its own title bar buttons match fl-wm's; with
   "Title bar" ticked in Customize Toolbar it uses fl-wm's title bar instead.
-- **Chrome and Chromium**: with Settings > Appearance > Mode (or Theme) set to
-  "GTK", which is their default outside KDE; "Use system title bar and
-  borders" gives them fl-wm's title bar.
+- **Chrome and Chromium** (also Brave, Vivaldi and Edge): in their "GTK" mode
+  (Settings > Appearance > Mode), with the window and header bar colours and
+  the accent. They choose it by themselves only under GNOME and a few other
+  desktops, so at login, while the browser is closed, the export sets it in
+  the profiles that never chose a mode or installed a theme; a mode or theme
+  you pick there stays. "Use system title bar and borders" gives them fl-wm's
+  title bar.
 - **LibreOffice**: `fl-session` sets `SAL_USE_VCLPLUGIN=gtk3` when its GTK 3
   backend is installed (Debian and Fedora: `libreoffice-gtk3`), so it draws
   with GTK 3 in the desktop's colours, with the accent and in dark mode. Set

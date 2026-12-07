@@ -590,6 +590,64 @@ static void test_toolkit_theme() {
     CHECK_EQ(b.mono_font, std::string("Hack"));
     CHECK_EQ(b.mono_pt, 9);
   }
+  // Chrome / Chromium: their GTK mode in profiles that never chose a mode
+  {
+    std::string c = g_tmp + "/chromecfg";
+    fld::mkdir_p(c + "/chromium/Default");
+    fld::mkdir_p(c + "/chromium/Profile 2");
+    fld::mkdir_p(c + "/chromium/System Profile");
+    fld::mkdir_p(c + "/google-chrome/Default");
+    fld::write_file(c + "/chromium/Default/Preferences",
+                    "{\"browser\":{\"window\":1},\"extensions\":{\"settings\":{}},\"n\":13.5}");
+    fld::write_file(c + "/chromium/Profile 2/Preferences", "{\"extensions\":{\"theme\":{\"system_theme\":0}}}");
+    fld::write_file(c + "/chromium/System Profile/Preferences", "{}");
+    fld::write_file(c + "/google-chrome/Default/Preferences", "{\"extensions\":{\"theme\":{\"id\":\"abc\"}}}");
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 1);
+    std::string txt;
+    fld::Json j;
+    CHECK(fld::read_file(c + "/chromium/Default/Preferences", txt) && fld::Json::parse(txt, j));
+    CHECK_EQ(j["extensions"]["theme"]["system_theme"].as_number(), 1.0);
+    CHECK(j["extensions"].has("settings"));
+    CHECK_EQ(j["browser"]["window"].as_number(), 1.0);
+    CHECK_EQ(j["n"].as_number(), 13.5);
+    fld::read_file(c + "/chromium/Profile 2/Preferences", txt);
+    CHECK_EQ(txt, std::string("{\"extensions\":{\"theme\":{\"system_theme\":0}}}")); // the user's Classic
+    fld::read_file(c + "/chromium/System Profile/Preferences", txt);
+    CHECK_EQ(txt, std::string("{}"));
+    fld::read_file(c + "/google-chrome/Default/Preferences", txt);
+    CHECK(txt.find("system_theme") == std::string::npos); // a theme of their own
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 0); // once
+    // a browser that is running, and numbers fld::Json would round
+    fld::write_file(c + "/chromium/Default/Preferences", "{\"a\":1}");
+    char host[256] = "";
+    gethostname(host, sizeof host - 1);
+    std::string lock = std::string(host) + "-" + std::to_string(getpid());
+    CHECK(symlink(lock.c_str(), (c + "/chromium/SingletonLock").c_str()) == 0);
+    fld::write_file(c + "/google-chrome/Default/Preferences", "{\"t\":13345678901234567}");
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 0);
+    fld::read_file(c + "/chromium/Default/Preferences", txt);
+    CHECK_EQ(txt, std::string("{\"a\":1}"));
+    unlink((c + "/chromium/SingletonLock").c_str());
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 1);
+  }
+  // the GTK 3 theme: high contrast; Adwaita(-dark) without fldesktop's own
+  {
+    fld::Ini hc;
+    hc.parse("[Appearance]\nContrast=high\nTheme=dark\n");
+    CHECK_EQ(fld::toolkit_theme_from(hc).gtk_theme, std::string("HighContrastInverse"));
+    std::string old = fld::getenv_or("XDG_DATA_DIRS", ""), oldh = fld::getenv_or("XDG_DATA_HOME", "");
+    std::string dd = g_tmp + "/tk-dd";
+    setenv("XDG_DATA_HOME", (dd + "/home").c_str(), 1);
+    setenv("XDG_DATA_DIRS", (dd + "/sys").c_str(), 1);
+    CHECK_EQ(fld::toolkit_theme_from(d).gtk_theme, std::string("Adwaita-dark"));
+    fld::mkdir_p(dd + "/sys/themes/fldesktop-dark/gtk-3.0");
+    fld::write_file(dd + "/sys/themes/fldesktop-dark/gtk-3.0/gtk.css", "");
+    CHECK_EQ(fld::toolkit_theme_from(d).gtk_theme, std::string("fldesktop-dark"));
+    if (old.empty()) unsetenv("XDG_DATA_DIRS");
+    else setenv("XDG_DATA_DIRS", old.c_str(), 1);
+    if (oldh.empty()) unsetenv("XDG_DATA_HOME");
+    else setenv("XDG_DATA_HOME", oldh.c_str(), 1);
+  }
   // GNOME's accent names
   CHECK_EQ(fld::gnome_accent_name("#e01b24"), std::string("red"));
   CHECK_EQ(fld::gnome_accent_name("#3584e4"), std::string("blue"));

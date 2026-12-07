@@ -5,12 +5,18 @@
 #include <cmath>
 #include <cstring>
 #include <cstdio>
+#include <cerrno>
 #include <cstdlib>
 #include <vector>
+
+#include <signal.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "fld/accents.h"
 #include "fld/icons.h"
 #include "fld/ini.h"
+#include "fld/json.h"
 #include "fld/theme.h"
 #include "fld/util.h"
 
@@ -78,6 +84,15 @@ ToolkitTheme toolkit_theme_from(const Ini &d, const Ini *wm) {
     t.text_dim = "#6b6f76"; t.border = "#c4c7cc"; t.button = "#f6f6f7";
   }
   t.accent_fg = text_on_hex(t.accent);
+  if (t.high_contrast) {
+    t.gtk_theme = t.dark ? "HighContrastInverse" : "HighContrast";
+  } else {
+    std::string own = t.dark ? "fldesktop-dark" : "fldesktop";
+    bool installed = false;
+    for (auto &dir : data_dirs())
+      if (file_exists(dir + "/themes/" + own + "/gtk-3.0/gtk.css")) installed = true;
+    t.gtk_theme = installed ? own : t.dark ? "Adwaita-dark" : "Adwaita";
+  }
   // fl-wm's title bars (compositor/config.c), or wm.ini [appearance]
   if (t.high_contrast) {
     t.headerbar = t.headerbar_backdrop = t.window;
@@ -469,12 +484,10 @@ bool export_gsettings(const ToolkitTheme &t) {
   if (be) g_object_unref(be);
   if (memory) return false;
   const char *I = "org.gnome.desktop.interface";
-  std::string gtk = t.high_contrast ? (t.dark ? "HighContrastInverse" : "HighContrast")
-                                    : (t.dark ? "Adwaita-dark" : "Adwaita");
   std::string font = t.font + " " + std::to_string(t.font_pt_unscaled);
   std::string mono = t.mono_font + " " + std::to_string(t.mono_pt);
   bool wrote = false;
-  wrote |= gsettings_set(src, I, "gtk-theme", g_variant_new_string(gtk.c_str()));
+  wrote |= gsettings_set(src, I, "gtk-theme", g_variant_new_string(t.gtk_theme.c_str()));
   wrote |= gsettings_set(src, I, "color-scheme", g_variant_new_string(t.dark ? "prefer-dark" : "default"));
   wrote |= gsettings_set(src, I, "accent-color", g_variant_new_string(gnome_accent_name(t.accent).c_str()));
   if (!t.icon_theme.empty()) wrote |= gsettings_set(src, I, "icon-theme", g_variant_new_string(t.icon_theme.c_str()));
@@ -497,6 +510,81 @@ bool export_gsettings(const ToolkitTheme &t) {
 #endif
 }
 
+namespace {
+// Chrome's SingletonLock is a symlink to "<host>-<pid>" while it runs
+bool chrome_running(const std::string &user_data_dir) {
+  char target[512];
+  ssize_t n = readlink((user_data_dir + "/SingletonLock").c_str(), target, sizeof target - 1);
+  if (n <= 0) return false;
+  target[n] = 0;
+  std::string t = target;
+  size_t dash = t.rfind('-');
+  if (dash == std::string::npos) return true; // unknown format: be careful
+  char host[256] = "";
+  gethostname(host, sizeof host - 1);
+  if (t.substr(0, dash) != host) return true; // another computer's (shared home)
+  long pid = strtol(t.c_str() + dash + 1, nullptr, 10);
+  if (pid <= 0) return true;
+  return kill((pid_t)pid, 0) == 0 || errno == EPERM;
+}
+
+// fld::Json keeps numbers as doubles: leave files whose numbers it couldn't
+// write back unchanged alone (Chrome keeps large integers as strings)
+bool json_numbers_safe(const std::string &text) {
+  bool in_str = false;
+  int digits = 0;
+  for (size_t i = 0; i < text.size(); i++) {
+    char c = text[i];
+    if (in_str) {
+      if (c == '\\') i++;
+      else if (c == '"') in_str = false;
+      continue;
+    }
+    if (c == '"') in_str = true;
+    if (isdigit((unsigned char)c)) {
+      if (++digits > 15) return false;
+    } else if (c != '.') {
+      digits = 0;
+    }
+  }
+  return true;
+}
+} // namespace
+
+int chrome_default_gtk_theme(const std::string &config_dir) {
+  std::string dir = config_dir.empty() ? config_home() : config_dir;
+  int changed = 0;
+  for (const char *browser : {"google-chrome", "google-chrome-beta", "google-chrome-unstable", "chromium",
+                              "BraveSoftware/Brave-Browser", "vivaldi", "microsoft-edge"}) {
+    std::string udd = dir + "/" + browser;
+    if (!is_dir(udd) || chrome_running(udd)) continue;
+    for (auto &name : list_dir(udd)) {
+      if (name != "Default" && !starts_with(name, "Profile ")) continue;
+      std::string path = udd + "/" + name + "/Preferences", text;
+      if (!read_file(path, text) || !json_numbers_safe(text)) continue;
+      Json prefs;
+      if (!Json::parse(text, prefs) || !prefs.is_object()) continue;
+      const Json &theme = prefs["extensions"]["theme"];
+      // the user chose a mode, or installed a theme: theirs
+      if (theme.has("system_theme")) continue;
+      if (theme["id"].is_string() && !theme["id"].as_string().empty()) continue;
+      Json ext = prefs["extensions"].is_object() ? prefs["extensions"] : Json::object();
+      Json th = theme.is_object() ? theme : Json::object();
+      th.set("system_theme", 1); // ui::SystemTheme::kGtk
+      ext.set("theme", th);
+      prefs.set("extensions", ext);
+      struct stat st;
+      bool have_mode = stat(path.c_str(), &st) == 0;
+      std::string tmp = path + ".fld-new";
+      if (!write_file(tmp, prefs.dump())) continue;
+      if (have_mode) chmod(tmp.c_str(), st.st_mode & 07777);
+      if (rename(tmp.c_str(), path.c_str()) == 0) changed++;
+      else unlink(tmp.c_str());
+    }
+  }
+  return changed;
+}
+
 bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, const std::string &data_dir,
                           const Ini *wm) {
   if (!desktop.get_bool("Appearance", "ToolkitColors", true)) return false;
@@ -514,10 +602,9 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, con
   std::string cursor_size = t.cursor_size > 0 ? std::to_string(t.cursor_size) : "";
 
   // GTK 3
-  std::string gtk3_theme = t.high_contrast ? (t.dark ? "HighContrastInverse" : "HighContrast") : "Adwaita";
   ok &= merge_ini(dir + "/gtk-3.0/settings.ini", "Settings",
                   {{"gtk-application-prefer-dark-theme", t.dark ? "1" : "0"},
-                   {"gtk-theme-name", gtk3_theme},
+                   {"gtk-theme-name", t.gtk_theme},
                    {"gtk-icon-theme-name", t.icon_theme},
                    {"gtk-cursor-theme-name", t.cursor_theme},
                    {"gtk-cursor-theme-size", cursor_size},
@@ -578,7 +665,11 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, con
 
   // GTK 3 under Wayland takes these from GSettings, not settings.ini: host
   // Firefox, Chrome and LibreOffice would otherwise stay Adwaita light
-  if (config_dir.empty()) export_gsettings(t);
+  if (config_dir.empty()) {
+    export_gsettings(t);
+    // Chrome and Chromium: their GTK mode, unless the user chose
+    chrome_default_gtk_theme();
+  }
   return ok;
 }
 

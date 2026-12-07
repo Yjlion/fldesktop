@@ -34,6 +34,10 @@ struct ToolkitTheme {
   std::string window, base, text, text_dim, border, button;
   // fl-wm's title bars: GTK header bars (Firefox's and Chrome's tab strips)
   std::string headerbar, headerbar_fg, headerbar_backdrop, headerbar_backdrop_fg;
+  // GTK 3: "fldesktop" / "fldesktop-dark" (Adwaita under a name of its own,
+  // so Firefox takes its colours from GTK) when installed, else Adwaita;
+  // HighContrast / HighContrastInverse for high contrast
+  std::string gtk_theme = "Adwaita";
   std::string icon_theme;      // "" leaves it alone
   std::string cursor_theme;    // "" leaves it alone
   int cursor_size = 0;         // 0 leaves it alone
@@ -74,6 +78,14 @@ std::string gnome_accent_name(const std::string &hex);
 // fldesktop session (XDG_CURRENT_DESKTOP), without GIO or with GSettings'
 // memory backend; returns whether it wrote.
 bool export_gsettings(const ToolkitTheme &t);
+
+// Chrome, Chromium and browsers built on them use GTK's colours only in their
+// "GTK" mode, which they pick by themselves only under GNOME, Xfce and a few
+// other desktops. This sets it (extensions.theme.system_theme = 1) in each
+// profile's Preferences under config_dir (default: $XDG_CONFIG_HOME) that
+// never chose a mode nor installed a theme, while the browser isn't running.
+// Returns the number of profiles changed.
+int chrome_default_gtk_theme(const std::string &config_dir = "");
 
 // Writes all the files under config_dir (default: $XDG_CONFIG_HOME) and the
 // Flatpak overrides under data_dir (default: $XDG_DATA_HOME, but only when

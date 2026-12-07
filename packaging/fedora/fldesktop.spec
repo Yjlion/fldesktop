@@ -70,6 +70,8 @@ center, system tools and a set of core applications.
 %{_datadir}/wayland-sessions/fldesktop.desktop
 %{_datadir}/fldesktop/
 %{_datadir}/icons/*
+%{_datadir}/themes/fldesktop/
+%{_datadir}/themes/fldesktop-dark/
 %{_datadir}/pixmaps/faces/fldesktop/
 %{_datadir}/xdg-desktop-portal/
 %{_datadir}/dbus-1/services/*

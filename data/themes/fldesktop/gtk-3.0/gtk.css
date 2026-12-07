@@ -1,0 +1,5 @@
+/* fldesktop: GTK 3's own Adwaita. The desktop's colours and accent come from
+ * ~/.config/gtk-3.0/gtk.css, which Settings > Appearance writes. A theme of
+ * its own (not named "Adwaita") lets programs that special-case Adwaita's
+ * colours, such as Firefox, take those colours from GTK. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");

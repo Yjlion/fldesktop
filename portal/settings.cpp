@@ -4,6 +4,7 @@
 
 #include "fld/config_watch.h"
 #include "fld/glib_bridge.h"
+#include "fld/util.h"
 #include "fld/theme.h"
 #include "portal.h"
 
@@ -15,9 +16,10 @@ Appearance g_app;
 bool g_loaded = false;
 
 Appearance load() {
-  fld::Ini ini;
+  fld::Ini ini, wm;
   ini.load(fld::desktop_config_path());
-  return read_appearance(ini);
+  wm.load(fld::wm_config_path());
+  return read_appearance(ini, &wm);
 }
 
 Appearance current() {
@@ -37,6 +39,9 @@ const char *kKeys[][2] = {
     {"org.freedesktop.appearance", "contrast"},
     {"org.gnome.desktop.interface", "text-scaling-factor"},
     {"org.gnome.desktop.a11y.interface", "high-contrast"},
+    {"org.gnome.desktop.interface", "cursor-theme"},
+    {"org.gnome.desktop.interface", "cursor-size"},
+    {"org.gnome.desktop.wm.preferences", "button-layout"},
 };
 
 void changed() {
@@ -67,9 +72,11 @@ void changed() {
 } // namespace
 
 void settings_watch() {
-  static std::unique_ptr<fld::ConfigWatcher> w;
+  static std::unique_ptr<fld::ConfigWatcher> w, wm;
   current();
   w = std::make_unique<fld::ConfigWatcher>(fld::desktop_config_path(), changed);
+  // the cursor is in wm.ini
+  wm = std::make_unique<fld::ConfigWatcher>(fld::wm_config_path(), changed);
 }
 
 void settings_call(const std::string &method, GVariant *params, GDBusMethodInvocation *inv) {

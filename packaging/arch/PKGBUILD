@@ -183,7 +183,7 @@ package_fldesktop-plymouth-theme() {
 }
 
 package_fldesktop-icon-theme() {
-  pkgdesc="fldesktop icon themes (accent colors, monochrome), cursor themes and user pictures"
+  pkgdesc="fldesktop icon themes (accent colors, monochrome), cursor themes, GTK theme and user pictures"
   arch=(any)
   depends=(hicolor-icon-theme)
   _stage
@@ -191,7 +191,7 @@ package_fldesktop-icon-theme() {
   for t in "$srcdir"/stage/usr/share/icons/fldesktop*; do
     _install_files usr/share/icons/$(basename "$t")
   done
-  _install_files usr/share/pixmaps/faces/fldesktop
+  _install_files usr/share/pixmaps/faces/fldesktop usr/share/themes/fldesktop usr/share/themes/fldesktop-dark
 }
 
 _app() {

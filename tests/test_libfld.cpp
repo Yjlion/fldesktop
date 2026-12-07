@@ -539,6 +539,140 @@ static void test_toolkit_theme() {
   CHECK_EQ(fld::kdeglobals_colors(plasma, tt), plasma);
   std::string other = fld::kdeglobals_colors("[KDE]\nSingleClick=false\n", tt);
   CHECK(other.find("SingleClick=false") != std::string::npos && other.find("ColorScheme=FLDesktop") != std::string::npos);
+  // the desktop's palette: windows, views and header bars like fl-wm's title bars
+  CHECK(block.find("@define-color theme_bg_color #2b2d31;") != std::string::npos);
+  CHECK(block.find("@define-color theme_base_color #1e1f22;") != std::string::npos);
+  CHECK(block.find("headerbar, .titlebar:not(headerbar)") != std::string::npos);
+  CHECK(block.find("background: #2b2d31 none;") != std::string::npos);
+  CHECK(block.find("@define-color theme_bg_color") < block.find("@define-color theme_selected_bg_color"));
+  CHECK(block4.find("--window-bg-color: #2b2d31;") != std::string::npos);
+  CHECK(block4.find("--headerbar-bg-color: #2b2d31;") != std::string::npos);
+  CHECK(block4.find("@define-color view_bg_color #1e1f22;") != std::string::npos);
+  {
+    fld::Ini hc;
+    hc.parse("[Appearance]\nContrast=high\n");
+    std::string h = fld::gtk_accent_css(fld::toolkit_theme_from(hc), 3);
+    CHECK(h.find("theme_bg_color") == std::string::npos); // the HighContrast theme's own
+    CHECK(h.find("theme_selected_bg_color #003da5") != std::string::npos);
+  }
+  // wm.ini: title bar colours and the cursor
+  {
+    fld::Ini wm;
+    wm.parse("[appearance]\nactive_title=#112233\nactive_text=#FFFFFF\n[cursor]\ntheme=Foo\nsize=32\n");
+    fld::ToolkitTheme w = fld::toolkit_theme_from(d, &wm);
+    CHECK_EQ(w.headerbar, std::string("#112233"));
+    CHECK_EQ(w.headerbar_fg, std::string("#ffffff"));
+    CHECK_EQ(w.headerbar_backdrop, std::string("#1e1f22")); // fl-wm's dark default
+    CHECK_EQ(w.cursor_theme, std::string("Foo"));
+    CHECK_EQ(w.cursor_size, 32);
+    CHECK(fld::gtk_accent_css(w, 3).find("background: #112233 none;") != std::string::npos);
+    CHECK(fld::gtk_accent_css(w, 4).find("--headerbar-bg-color: #112233;") != std::string::npos);
+    fld::Ini light;
+    light.parse("[Appearance]\nTheme=light\n");
+    fld::ToolkitTheme l = fld::toolkit_theme_from(light);
+    CHECK_EQ(l.headerbar, std::string("#f2f3f5"));
+    CHECK(l.cursor_theme.empty()); // without wm.ini: left alone
+    std::string cfg2 = g_tmp + "/tkconfig2";
+    CHECK(fld::export_toolkit_theme(d, cfg2, "", &wm));
+    for (const char *v : {"gtk-3.0", "gtk-4.0"}) {
+      fld::Ini gs;
+      gs.load(cfg2 + "/" + v + "/settings.ini");
+      CHECK_EQ(gs.get("Settings", "gtk-cursor-theme-name"), std::string("Foo"));
+      CHECK_EQ(gs.get("Settings", "gtk-cursor-theme-size"), std::string("32"));
+      CHECK_EQ(gs.get("Settings", "gtk-decoration-layout"), std::string(":minimize,maximize,close"));
+    }
+    // the fonts: unscaled for GSettings (which has text-scaling-factor)
+    fld::Ini big;
+    big.parse("[Appearance]\nFontSize=16\nTextScale=1.5\nMonoFont=Hack\nMonoFontSize=12\n");
+    fld::ToolkitTheme b = fld::toolkit_theme_from(big);
+    CHECK_EQ(b.font_pt, 18);
+    CHECK_EQ(b.font_pt_unscaled, 12);
+    CHECK_EQ(b.mono_font, std::string("Hack"));
+    CHECK_EQ(b.mono_pt, 9);
+  }
+  // Chrome / Chromium: their GTK mode in profiles that never chose a mode
+  {
+    std::string c = g_tmp + "/chromecfg";
+    fld::mkdir_p(c + "/chromium/Default");
+    fld::mkdir_p(c + "/chromium/Profile 2");
+    fld::mkdir_p(c + "/chromium/System Profile");
+    fld::mkdir_p(c + "/google-chrome/Default");
+    fld::write_file(c + "/chromium/Default/Preferences",
+                    "{\"browser\":{\"window\":1},\"extensions\":{\"settings\":{}},\"n\":5.0,\"t\":1796679011.823782}");
+    fld::write_file(c + "/chromium/Profile 2/Preferences", "{\"extensions\":{\"theme\":{\"system_theme\":0}}}");
+    fld::write_file(c + "/chromium/System Profile/Preferences", "{}");
+    fld::write_file(c + "/google-chrome/Default/Preferences", "{\"extensions\":{\"theme\":{\"id\":\"abc\"}}}");
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 1);
+    std::string txt;
+    fld::Json j;
+    CHECK(fld::read_file(c + "/chromium/Default/Preferences", txt) && fld::Json::parse(txt, j));
+    CHECK_EQ(j["extensions"]["theme"]["system_theme"].as_number(), 1.0);
+    CHECK(j["extensions"].has("settings"));
+    CHECK_EQ(j["browser"]["window"].as_number(), 1.0);
+    // only the insertion: Chrome's number formats (5.0 is a double) stay
+    CHECK_EQ(txt, std::string("{\"browser\":{\"window\":1},\"extensions\":{\"theme\":{\"system_theme\":1},"
+                              "\"settings\":{}},\"n\":5.0,\"t\":1796679011.823782}"));
+    fld::read_file(c + "/chromium/Profile 2/Preferences", txt);
+    CHECK_EQ(txt, std::string("{\"extensions\":{\"theme\":{\"system_theme\":0}}}")); // the user's Classic
+    fld::read_file(c + "/chromium/System Profile/Preferences", txt);
+    CHECK_EQ(txt, std::string("{}"));
+    fld::read_file(c + "/google-chrome/Default/Preferences", txt);
+    CHECK(txt.find("system_theme") == std::string::npos); // a theme of their own
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 0); // once
+    // a browser that is running
+    fld::write_file(c + "/chromium/Default/Preferences", "{\"a\":1}");
+    char host[256] = "";
+    gethostname(host, sizeof host - 1);
+    std::string lock = std::string(host) + "-" + std::to_string(getpid());
+    CHECK(symlink(lock.c_str(), (c + "/chromium/SingletonLock").c_str()) == 0);
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 0);
+    fld::read_file(c + "/chromium/Default/Preferences", txt);
+    CHECK_EQ(txt, std::string("{\"a\":1}"));
+    unlink((c + "/chromium/SingletonLock").c_str());
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 1);
+    fld::read_file(c + "/chromium/Default/Preferences", txt);
+    CHECK_EQ(txt, std::string("{\"extensions\":{\"theme\":{\"system_theme\":1}},\"a\":1}"));
+    // an empty theme object, escaped strings, and a file that isn't JSON
+    fld::write_file(c + "/chromium/Default/Preferences",
+                    "{ \"s\": \"a\\\"}{\", \"extensions\" : { \"theme\" : { } } }\n");
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 1);
+    fld::read_file(c + "/chromium/Default/Preferences", txt);
+    CHECK_EQ(txt, std::string("{ \"s\": \"a\\\"}{\", \"extensions\" : { \"theme\" : {\"system_theme\":1 } } }\n"));
+    fld::write_file(c + "/chromium/Default/Preferences", "{not json");
+    CHECK_EQ(fld::chrome_default_gtk_theme(c), 0);
+  }
+  // the GTK 3 theme: high contrast; Adwaita(-dark) without fldesktop's own
+  {
+    fld::Ini hc;
+    hc.parse("[Appearance]\nContrast=high\nTheme=dark\n");
+    CHECK_EQ(fld::toolkit_theme_from(hc).gtk_theme, std::string("HighContrastInverse"));
+    std::string old = fld::getenv_or("XDG_DATA_DIRS", ""), oldh = fld::getenv_or("XDG_DATA_HOME", "");
+    std::string dd = g_tmp + "/tk-dd";
+    setenv("XDG_DATA_HOME", (dd + "/home").c_str(), 1);
+    setenv("XDG_DATA_DIRS", (dd + "/sys").c_str(), 1);
+    CHECK_EQ(fld::toolkit_theme_from(d).gtk_theme, std::string("Adwaita-dark"));
+    fld::mkdir_p(dd + "/sys/themes/fldesktop-dark/gtk-3.0");
+    fld::write_file(dd + "/sys/themes/fldesktop-dark/gtk-3.0/gtk.css", "");
+    CHECK_EQ(fld::toolkit_theme_from(d).gtk_theme, std::string("fldesktop-dark"));
+    if (old.empty()) unsetenv("XDG_DATA_DIRS");
+    else setenv("XDG_DATA_DIRS", old.c_str(), 1);
+    if (oldh.empty()) unsetenv("XDG_DATA_HOME");
+    else setenv("XDG_DATA_HOME", oldh.c_str(), 1);
+  }
+  // GNOME's accent names
+  CHECK_EQ(fld::gnome_accent_name("#e01b24"), std::string("red"));
+  CHECK_EQ(fld::gnome_accent_name("#3584e4"), std::string("blue"));
+  CHECK_EQ(fld::gnome_accent_name("#33d17a"), std::string("green"));
+  CHECK_EQ(fld::gnome_accent_name("#6f8396"), std::string("slate"));
+  CHECK_EQ(fld::gnome_accent_name("bogus"), std::string("blue"));
+  // GSettings are only written in an fldesktop session
+  {
+    std::string old = fld::getenv_or("XDG_CURRENT_DESKTOP", "");
+    setenv("XDG_CURRENT_DESKTOP", "GNOME", 1);
+    CHECK(!fld::export_gsettings(t));
+    if (old.empty()) unsetenv("XDG_CURRENT_DESKTOP");
+    else setenv("XDG_CURRENT_DESKTOP", old.c_str(), 1);
+  }
   d.set_bool("Appearance", "ToolkitColors", false);
   CHECK(!fld::export_toolkit_theme(d, cfg));
 }

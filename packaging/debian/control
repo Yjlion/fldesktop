@@ -84,7 +84,7 @@ Recommends: fldesktop-greeter, adwaita-icon-theme, fonts-dejavu-core, fldesktop-
             fldesktop-passwords, fldesktop-pinentry, fldesktop-logs, fldesktop-services, fldesktop-paint, fldesktop-fonts, fldesktop-clock, fldesktop-remote, fldesktop-scan,
             plymouth, plymouth-themes, fldesktop-plymouth-theme, power-profiles-daemon, avahi-daemon, libnss-mdns,
             gnome-keyring, libpam-gnome-keyring, orca, malcontent
-Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf
+Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf, libreoffice-gtk3
 Description: lightweight Wayland desktop built with FLTK (metapackage)
  fldesktop is a small desktop environment for Wayland made with the FLTK
  toolkit: its own wlroots compositor, a taskbar panel, an application
@@ -129,11 +129,13 @@ Architecture: all
 Multi-Arch: foreign
 Depends: ${misc:Depends}
 Recommends: hicolor-icon-theme
-Description: fldesktop icon and cursor themes
+Description: fldesktop icon, cursor and GTK themes
  The fldesktop icon theme in full color (with folder colors for eight accent
  colors) and in monochrome versions for light and dark backgrounds, with
  symbolic icons, the fldesktop cursor themes (dark and light) and the stock
- user pictures that Settings offers.
+ user pictures that Settings offers, and the "fldesktop" GTK 3 themes
+ (Adwaita under a name of its own, so programs such as Firefox use the
+ desktop's colors).
 
 Package: fldesktop-plymouth-theme
 Architecture: all

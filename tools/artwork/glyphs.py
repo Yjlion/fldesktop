@@ -6,7 +6,8 @@ on tiles, folders and sheets; the monochrome icons and the -symbolic icons
 are the glyphs alone.
 
 Only plain shapes, strokes and fills are used: FLTK's SVG renderer (nanosvg)
-ignores masks, filters and clip paths.
+ignores masks, filters and clip paths. The -symbolic icons are outlined
+afterwards (outline.py): GTK recolors them through their fill alone.
 """
 
 W = 1.5  # default stroke width

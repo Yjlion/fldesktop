@@ -6,7 +6,8 @@
   fldesktop-mono       flat monochrome icons for light backgrounds
   fldesktop-mono-dark  the same for dark backgrounds
 
-Every theme also has the -symbolic icons (recolorable, #2e3436). The PNG
+Every theme also has the -symbolic icons (recolorable, #2e3436); build.sh
+then outlines their strokes (outline.py), since GTK recolors fills only. The PNG
 sizes are rendered with rsvg-convert. Run tools/artwork/build.sh.
 """
 import colorsys

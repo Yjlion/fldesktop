@@ -77,8 +77,12 @@ struct Appearance {
   int font_size = 14, mono_size = 14; // FLTK pixels
   bool high_contrast = false;
   double text_scale = 1.0;
+  // from wm.ini [cursor]; fl-wm's title bar buttons
+  std::string cursor_theme = "Adwaita";
+  int cursor_size = 24;
+  std::string button_layout = ":minimize,maximize,close";
 };
-Appearance read_appearance(const fld::Ini &desktop_ini);
+Appearance read_appearance(const fld::Ini &desktop_ini, const fld::Ini *wm_ini = nullptr);
 // all known settings as namespace -> key -> value, filtered by the
 // namespaces (exact names or a prefix ending in '*'; empty = all)
 GVariant *settings_read_all(const Appearance &a, const std::vector<std::string> &namespaces);

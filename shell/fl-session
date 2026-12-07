@@ -74,6 +74,18 @@ if [ -z "$QT_QPA_PLATFORMTHEME" ]; then
 	fi
 fi
 
+# LibreOffice: its GTK 3 backend, so it takes the desktop's colours, accent and
+# dark mode from GTK 3 (fld::export_toolkit_theme). Under a desktop it doesn't
+# know it could pick its plain X11 look instead.
+if [ -z "$SAL_USE_VCLPLUGIN" ]; then
+	for p in /usr/lib/libreoffice/program /usr/lib64/libreoffice/program /opt/libreoffice*/program; do
+		if [ -e "$p/libvclplug_gtk3lo.so" ]; then
+			export SAL_USE_VCLPLUGIN=gtk3
+			break
+		fi
+	done
+fi
+
 # Create the XDG user folders (Desktop, Documents, ...) and keep their names
 # in step with the language.
 if command -v xdg-user-dirs-update >/dev/null 2>&1; then

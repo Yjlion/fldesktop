@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=fldesktop
+Comment=GTK's Adwaita with the colours of fldesktop (they are written to ~/.config/gtk-3.0/gtk.css by Settings > Appearance)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=fldesktop
+IconTheme=fldesktop
+CursorTheme=fldesktop-cursors

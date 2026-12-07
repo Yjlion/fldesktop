@@ -67,15 +67,30 @@ int main() {
   g_free(s);
   g_variant_unref(all);
   all = g_variant_ref_sink(settings_read_all(a, {"org.gnome.*"}));
-  CHECK(g_variant_n_children(all) == 2); // desktop.interface and desktop.a11y.interface
+  CHECK(g_variant_n_children(all) == 3); // desktop.interface, a11y.interface, wm.preferences
   g_variant_unref(all);
   all = g_variant_ref_sink(settings_read_all(a, {}));
-  CHECK(g_variant_n_children(all) == 3);
+  CHECK(g_variant_n_children(all) == 4);
   g_variant_unref(all);
   GVariant *font = g_variant_ref_sink(settings_read(a, "org.gnome.desktop.interface", "font-name"));
   CHECK_EQ(std::string(g_variant_get_string(font, nullptr)), std::string("Cantarell 12"));
   g_variant_unref(font);
   CHECK(settings_read(a, "org.example", "nothing") == nullptr);
+  {
+    // the cursor from wm.ini, fl-wm's title bar buttons
+    fld::Ini wm;
+    wm.parse("[cursor]\ntheme=Bibata\nsize=48\n");
+    Appearance c = read_appearance(ini, &wm);
+    GVariant *v = g_variant_ref_sink(settings_read(c, "org.gnome.desktop.interface", "cursor-theme"));
+    CHECK_EQ(std::string(g_variant_get_string(v, nullptr)), std::string("Bibata"));
+    g_variant_unref(v);
+    v = g_variant_ref_sink(settings_read(c, "org.gnome.desktop.interface", "cursor-size"));
+    CHECK(g_variant_get_int32(v) == 48);
+    g_variant_unref(v);
+    v = g_variant_ref_sink(settings_read(c, "org.gnome.desktop.wm.preferences", "button-layout"));
+    CHECK_EQ(std::string(g_variant_get_string(v, nullptr)), std::string(":minimize,maximize,close"));
+    g_variant_unref(v);
+  }
 
   // ScreenCast restore data
   std::vector<CastSource> chosen = {{CAST_MONITOR, "DP-1", "Dell", ""}, {CAST_WINDOW, "x1", "Notes - fl-edit", "fl-edit"}};

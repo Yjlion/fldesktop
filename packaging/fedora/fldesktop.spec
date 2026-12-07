@@ -33,6 +33,7 @@ Requires:       xdg-desktop-portal shared-mime-info polkit
 Recommends:     greetd xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez cups
 Recommends:     power-profiles-daemon gnome-keyring orca malcontent grim wl-clipboard
 Recommends:     dmidecode gstreamer1-plugins-good
+Suggests:       libreoffice-gtk3
 
 %description
 fldesktop is a small desktop environment for Wayland made with the FLTK
@@ -69,6 +70,8 @@ center, system tools and a set of core applications.
 %{_datadir}/wayland-sessions/fldesktop.desktop
 %{_datadir}/fldesktop/
 %{_datadir}/icons/*
+%{_datadir}/themes/fldesktop/
+%{_datadir}/themes/fldesktop-dark/
 %{_datadir}/pixmaps/faces/fldesktop/
 %{_datadir}/xdg-desktop-portal/
 %{_datadir}/dbus-1/services/*

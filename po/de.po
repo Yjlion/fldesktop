@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fldesktop\n"
 "Report-Msgid-Bugs-To: https://github.com/Yjlion/fldesktop/issues\n"
-"POT-Creation-Date: 2026-12-03 13:18-0600\n"
+"POT-Creation-Date: 2026-12-07 19:59+0000\n"
 "PO-Revision-Date: 2026-11-25 12:00+0000\n"
 "Last-Translator: fldesktop contributors\n"
 "Language-Team: German\n"
@@ -458,7 +458,7 @@ msgid "advanced renderer drawing graphics card gpu opengl gles vulkan software p
 msgstr ""
 
 #: apps/fl-settings/pages/appearance.cpp:94
-#: apps/fl-settings/pages/appearance.cpp:338
+#: apps/fl-settings/pages/appearance.cpp:340
 #: apps/fl-settings/pages/login.cpp:94
 msgid "Appearance"
 msgstr "Erscheinungsbild"
@@ -472,15 +472,15 @@ msgid "Style:"
 msgstr "Stil:"
 
 #: apps/fl-settings/pages/appearance.cpp:101
-#: apps/fl-settings/pages/appearance.cpp:169
-#: apps/fl-settings/pages/appearance.cpp:182
+#: apps/fl-settings/pages/appearance.cpp:170
+#: apps/fl-settings/pages/appearance.cpp:183
 #: apps/fl-settings/pages/login.cpp:97
 msgid "Light"
 msgstr "Hell"
 
 #: apps/fl-settings/pages/appearance.cpp:102
-#: apps/fl-settings/pages/appearance.cpp:168
-#: apps/fl-settings/pages/appearance.cpp:181
+#: apps/fl-settings/pages/appearance.cpp:169
+#: apps/fl-settings/pages/appearance.cpp:182
 #: apps/fl-settings/pages/login.cpp:98
 msgid "Dark"
 msgstr "Dunkel"
@@ -498,108 +498,108 @@ msgstr ""
 msgid "Switches to the fldesktop icon theme in the accent color"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:114
-msgid "GTK and Qt programs use these colors too"
-msgstr ""
-
 #: apps/fl-settings/pages/appearance.cpp:115
-msgid ""
-"Writes the light or dark theme, the accent color, icons and font for GTK\n"
-"(gtk-3.0, gtk-4.0) and Qt (qt5ct, qt6ct, kdeglobals) programs, Flatpak apps too;\n"
-"they apply it when they start"
+msgid "GTK and Qt programs (Firefox, Chrome, LibreOffice) use these colors too"
 msgstr ""
-"Schreibt helles oder dunkles Design, Akzentfarbe, Symbole und Schrift für GTK-\n"
-"(gtk-3.0, gtk-4.0) und Qt-Programme (qt5ct, qt6ct, kdeglobals), auch Flatpak-Apps;\n"
-"sie übernehmen es beim Start"
 
-#: apps/fl-settings/pages/appearance.cpp:120
+#: apps/fl-settings/pages/appearance.cpp:116
+msgid ""
+"Writes the light or dark theme, the accent and title bar colors, icons, cursor,\n"
+"font and title bar buttons for GTK (gtk-3.0, gtk-4.0, GNOME settings) and Qt\n"
+"(qt5ct, qt6ct, kdeglobals) programs, Flatpak apps too; they apply it when they start"
+msgstr ""
+"Schreibt helles oder dunkles Design, Akzent- und Titelleistenfarben, Symbole, Zeiger,\n"
+"Schrift und Titelleisten-Knöpfe für GTK- (gtk-3.0, gtk-4.0, GNOME-Einstellungen) und\n"
+"Qt-Programme (qt5ct, qt6ct, kdeglobals), auch Flatpak-Apps; sie übernehmen es beim Start"
+
+#: apps/fl-settings/pages/appearance.cpp:121
 msgid "Widget style:"
 msgstr "Bedienelement-Stil:"
 
-#: apps/fl-settings/pages/appearance.cpp:133
+#: apps/fl-settings/pages/appearance.cpp:134
 msgid "How buttons, fields and frames are drawn"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:135
+#: apps/fl-settings/pages/appearance.cpp:136
 msgid "Corners:"
 msgstr "Ecken:"
 
-#: apps/fl-settings/pages/appearance.cpp:138
+#: apps/fl-settings/pages/appearance.cpp:139
 msgid "Corner radius of the Rounded style"
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:140
+#: apps/fl-settings/pages/appearance.cpp:141
 msgid "Preview:"
 msgstr "Vorschau:"
 
-#: apps/fl-settings/pages/appearance.cpp:143
+#: apps/fl-settings/pages/appearance.cpp:144
 msgid "Button"
 msgstr "Knopf"
 
-#: apps/fl-settings/pages/appearance.cpp:144
+#: apps/fl-settings/pages/appearance.cpp:145
 msgid "Pressed"
 msgstr "Gedrückt"
 
-#: apps/fl-settings/pages/appearance.cpp:150
+#: apps/fl-settings/pages/appearance.cpp:151
 msgid "Sample text field"
 msgstr "Beispiel-Textfeld"
 
-#: apps/fl-settings/pages/appearance.cpp:151
+#: apps/fl-settings/pages/appearance.cpp:152
 msgid "Check"
 msgstr "Ankreuzen"
 
-#: apps/fl-settings/pages/appearance.cpp:153
+#: apps/fl-settings/pages/appearance.cpp:154
 msgid "Radio"
 msgstr "Auswahl"
 
-#: apps/fl-settings/pages/appearance.cpp:165
+#: apps/fl-settings/pages/appearance.cpp:166
 msgid "Title bars:"
 msgstr "Titelleisten:"
 
-#: apps/fl-settings/pages/appearance.cpp:167
-#: apps/fl-settings/pages/appearance.cpp:180
+#: apps/fl-settings/pages/appearance.cpp:168
+#: apps/fl-settings/pages/appearance.cpp:181
 msgid "Match theme"
 msgstr "Wie das Thema"
 
-#: apps/fl-settings/pages/appearance.cpp:170
+#: apps/fl-settings/pages/appearance.cpp:171
 msgid "Accent color"
 msgstr "Akzentfarbe"
 
-#: apps/fl-settings/pages/appearance.cpp:178
+#: apps/fl-settings/pages/appearance.cpp:179
 msgid "Panel:"
 msgstr "Leiste:"
 
-#: apps/fl-settings/pages/appearance.cpp:187
+#: apps/fl-settings/pages/appearance.cpp:188
 msgid "Fonts"
 msgstr "Schriften"
 
-#: apps/fl-settings/pages/appearance.cpp:189
+#: apps/fl-settings/pages/appearance.cpp:190
 msgid "Interface:"
 msgstr "Oberfläche:"
 
-#: apps/fl-settings/pages/appearance.cpp:197
+#: apps/fl-settings/pages/appearance.cpp:198
 msgid "Monospace:"
 msgstr "Festbreite:"
 
-#: apps/fl-settings/pages/appearance.cpp:206
+#: apps/fl-settings/pages/appearance.cpp:207
 msgid "Icons and Cursor"
 msgstr "Symbole und Mauszeiger"
 
-#: apps/fl-settings/pages/appearance.cpp:208
+#: apps/fl-settings/pages/appearance.cpp:209
 #: apps/fl-settings/pages/login.cpp:103
 msgid "Icon theme:"
 msgstr "Symbolthema:"
 
-#: apps/fl-settings/pages/appearance.cpp:225
+#: apps/fl-settings/pages/appearance.cpp:226
 #: apps/fl-settings/pages/login.cpp:106
 msgid "Cursor:"
 msgstr "Mauszeiger:"
 
-#: apps/fl-settings/pages/appearance.cpp:236
+#: apps/fl-settings/pages/appearance.cpp:237
 msgid "The panel and desktop change right away; other applications use the new style the next time they start."
 msgstr ""
 
-#: apps/fl-settings/pages/appearance.cpp:339
+#: apps/fl-settings/pages/appearance.cpp:341
 msgid "theme dark light accent color style scheme widgets buttons rounded flat font icons cursor title bar panel taskbar"
 msgstr ""
 

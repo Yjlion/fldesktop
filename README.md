@@ -80,22 +80,52 @@ Select All, and the lists, tables and pictures of the programs have the commands
 | ![Dillo (optional package)](screenshots/dillo.png) | ![NetSurf (optional package)](screenshots/netsurf.png) |
 | ![package files](screenshots/packages-files.png) | ![flatpak runtimes](screenshots/flatpak-runtimes.png) |
 
-### GTK and Qt programs
+### GTK and Qt programs, Firefox, Chrome and LibreOffice
 
 Settings > Appearance (and every login) passes the theme on to other
-toolkits: GTK 3 and 4 get light or dark, the icon theme, the font and the
-accent in `gtk.css` (selections, check boxes, switches, suggested buttons,
-links, and the item under the pointer in menus, context menus and menu bars);
+toolkits: GTK 3 and 4 get light or dark, the icon and cursor themes, the font,
+fl-wm's title bar buttons (minimize, maximize, close) and, in `gtk.css`, the
+desktop's colours: windows, lists and text fields, menus, tooltips, tabs, and
+header bars in the colours of fl-wm's title bars, plus the accent (selections,
+check boxes, switches, suggested buttons, links, and the item under the
+pointer in menus, context menus and menu bars). Under Wayland GTK 3 takes the
+theme, cursor, fonts and title bar buttons from GNOME's settings rather than
+`settings.ini`, so in an fldesktop session they are written there too
+(`org.gnome.desktop.interface`, with `gsettings`' dconf; a GNOME session on the
+same account sees them until GNOME's own settings change them).
 Qt programs get a qt5ct/qt6ct colour scheme whose highlight is the accent, or,
 without qt5ct and qt6ct, Qt's GTK platform theme takes the same colours from
 GTK 3. KDE's colour file `~/.config/kdeglobals` gets an "FLDesktop" colour
 scheme with the accent for selections and the item under the pointer, unless
 it names a scheme of your own.
 
+The big programs that draw with GTK follow along:
+
+- **Firefox**: with its default theme ("System theme — auto" in Add-ons and
+  themes) its toolbars, tabs and menus take the header bar and window colours,
+  the accent and light or dark. For this the GTK theme is fldesktop's own
+  `fldesktop` / `fldesktop-dark`, GTK's Adwaita under another name: Firefox
+  puts libadwaita's colours over any theme called Adwaita. Its own title bar buttons match fl-wm's; with
+  "Title bar" ticked in Customize Toolbar it uses fl-wm's title bar instead.
+- **Chrome and Chromium** (also Brave, Vivaldi and Edge): in their "GTK" mode
+  (Settings > Appearance > Mode), with the window and header bar colours and
+  the accent. They choose it by themselves only under GNOME and a few other
+  desktops, so at login, while the browser is closed, the export sets it in
+  the profiles that never chose a mode or installed a theme; a mode or theme
+  you pick there stays. "Use system title bar and borders" gives them fl-wm's
+  title bar.
+- **LibreOffice**: `fl-session` sets `SAL_USE_VCLPLUGIN=gtk3` when its GTK 3
+  backend is installed (Debian and Fedora: `libreoffice-gtk3`), so it draws
+  with GTK 3 in the desktop's colours, with the accent and in dark mode. Set
+  `SAL_USE_VCLPLUGIN` in `~/.config/fldesktop/environment` to choose another
+  one (`qt6`, `kf6`).
+
 Flatpak apps can't see `~/.config` from their sandbox, so the same export
 adds read-only `xdg-config/gtk-3.0`, `xdg-config/gtk-4.0` and
 `xdg-config/kdeglobals` grants and `QT_QPA_PLATFORMTHEME=kde` to the user's
-global Flatpak overrides (`flatpak override --user --show`). Qt apps of the
+global Flatpak overrides (`flatpak override --user --show`); the cursor, the
+fonts, light or dark and the title bar buttons come to them from the desktop
+portal (xdg-desktop-portal-fl's settings). Qt apps of the
 KDE runtime then take their colours from `kdeglobals`, the way they do on
 Plasma; runtimes without KDE's platform theme fall back to their own. A grant
 you revoked there (`!xdg-config/…`) or a platform theme you set yourself is

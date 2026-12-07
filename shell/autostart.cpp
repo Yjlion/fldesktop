@@ -81,7 +81,8 @@ int main(int argc, char **argv) {
     // session's display (and fl-session's libdecor setting); also tell
     // systemd --user when there is one
     std::vector<std::string> vars = {"WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE",
-                                     "XDG_SESSION_DESKTOP", "DISPLAY", "LIBDECOR_PLUGIN_DIR"};
+                                     "XDG_SESSION_DESKTOP", "DISPLAY", "LIBDECOR_PLUGIN_DIR",
+                                     "SAL_USE_VCLPLUGIN"};
     std::vector<std::string> cmd = {"dbus-update-activation-environment", "--systemd"};
     for (auto &v : vars)
       if (getenv(v.c_str())) cmd.push_back(v);

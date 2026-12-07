@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "fld/icons.h"
 #include "fld/util.h"
 #include "portal.h"
 
@@ -107,8 +108,16 @@ static bool parse_hex(const std::string &s, double &r, double &g, double &b) {
   return true;
 }
 
-Appearance read_appearance(const fld::Ini &ini) {
+Appearance read_appearance(const fld::Ini &ini, const fld::Ini *wm) {
   Appearance a;
+  if (wm) {
+    std::string c = fld::trim(wm->get("cursor", "theme"));
+    a.cursor_theme = c.empty() ? fld::default_cursor_theme() : c;
+    a.cursor_size = wm->get_int("cursor", "size", 24);
+    if (a.cursor_size < 8 || a.cursor_size > 256) a.cursor_size = 24;
+  } else {
+    a.cursor_theme = fld::default_cursor_theme();
+  }
   a.dark = fld::lower(ini.get("Appearance", "Theme", "light")) == "dark";
   parse_hex(ini.get("Appearance", "Accent", "#3584e4"), a.accent_r, a.accent_g, a.accent_b);
   a.icon_theme = ini.get("General", "IconTheme", "Adwaita");
@@ -137,7 +146,10 @@ const Setting kSettings[] = {
     {"org.gnome.desktop.interface", "font-name"},
     {"org.gnome.desktop.interface", "monospace-font-name"},
     {"org.gnome.desktop.interface", "text-scaling-factor"},
+    {"org.gnome.desktop.interface", "cursor-theme"},
+    {"org.gnome.desktop.interface", "cursor-size"},
     {"org.gnome.desktop.a11y.interface", "high-contrast"},
+    {"org.gnome.desktop.wm.preferences", "button-layout"},
 };
 
 // FLTK sizes are pixels; GTK font names use points (96 dpi)
@@ -171,8 +183,12 @@ GVariant *settings_read(const Appearance &a, const std::string &ns, const std::s
     if (key == "font-name") return g_variant_new_string(font_name(a.font, a.font_size).c_str());
     if (key == "monospace-font-name") return g_variant_new_string(font_name(a.mono_font, a.mono_size).c_str());
     if (key == "text-scaling-factor") return g_variant_new_double(a.text_scale);
+    if (key == "cursor-theme") return g_variant_new_string(a.cursor_theme.c_str());
+    if (key == "cursor-size") return g_variant_new_int32(a.cursor_size);
   } else if (ns == "org.gnome.desktop.a11y.interface") {
     if (key == "high-contrast") return g_variant_new_boolean(a.high_contrast);
+  } else if (ns == "org.gnome.desktop.wm.preferences") {
+    if (key == "button-layout") return g_variant_new_string(a.button_layout.c_str());
   }
   return nullptr;
 }

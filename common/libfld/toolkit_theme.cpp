@@ -9,9 +9,16 @@
 #include <vector>
 
 #include "fld/accents.h"
+#include "fld/icons.h"
 #include "fld/ini.h"
 #include "fld/theme.h"
 #include "fld/util.h"
+
+#ifdef FLD_HAVE_GIO
+#define G_SETTINGS_ENABLE_BACKEND
+#include <gio/gio.h>
+#include <gio/gsettingsbackend.h>
+#endif
 
 namespace fld {
 
@@ -48,7 +55,7 @@ std::string mix(const std::string &a, const std::string &b, double t) {
 }
 } // namespace
 
-ToolkitTheme toolkit_theme_from(const Ini &d) {
+ToolkitTheme toolkit_theme_from(const Ini &d, const Ini *wm) {
   ToolkitTheme t;
   const std::string A = "Appearance";
   t.dark = lower(d.get(A, "Theme", "light")) == "dark";
@@ -71,19 +78,144 @@ ToolkitTheme toolkit_theme_from(const Ini &d) {
     t.text_dim = "#6b6f76"; t.border = "#c4c7cc"; t.button = "#f6f6f7";
   }
   t.accent_fg = text_on_hex(t.accent);
+  // fl-wm's title bars (compositor/config.c), or wm.ini [appearance]
+  if (t.high_contrast) {
+    t.headerbar = t.headerbar_backdrop = t.window;
+    t.headerbar_fg = t.headerbar_backdrop_fg = t.text;
+  } else if (t.dark) {
+    t.headerbar = "#2b2d31"; t.headerbar_fg = "#ffffff";
+    t.headerbar_backdrop = "#1e1f22"; t.headerbar_backdrop_fg = "#8a8f98";
+  } else {
+    t.headerbar = "#f2f3f5"; t.headerbar_fg = "#222428";
+    t.headerbar_backdrop = "#e3e5e8"; t.headerbar_backdrop_fg = "#8a8f98";
+  }
+  if (wm) {
+    auto color = [&](const char *key, std::string &out) {
+      std::string v = lower(trim(wm->get("appearance", key)));
+      if (valid_hex(v)) out = v;
+    };
+    if (!t.high_contrast) {
+      color("active_title", t.headerbar);
+      color("active_text", t.headerbar_fg);
+      color("inactive_title", t.headerbar_backdrop);
+      color("inactive_text", t.headerbar_backdrop_fg);
+    }
+    t.cursor_theme = trim(wm->get("cursor", "theme"));
+    if (t.cursor_theme.empty()) t.cursor_theme = default_cursor_theme();
+    t.cursor_size = wm->get_int("cursor", "size", 24);
+    if (t.cursor_size < 8 || t.cursor_size > 256) t.cursor_size = 24;
+  }
   t.icon_theme = effective_icon_theme(d, nullptr);
   t.font = trim(d.get(A, "Font", "Sans"));
   if (t.font.empty()) t.font = "Sans";
+  t.mono_font = trim(d.get(A, "MonoFont", "Monospace"));
+  if (t.mono_font.empty()) t.mono_font = "Monospace";
   double scale = d.get_double(A, "TextScale", 1.0);
   if (scale < 1.0 || scale > 2.0) scale = 1.0;
+  t.text_scale = scale;
   // FLTK sizes are pixels at 96 dpi; GTK and Qt want points
   t.font_pt = std::max(6, (int)std::lround(d.get_int(A, "FontSize", 14) * 0.75 * scale));
+  t.font_pt_unscaled = std::max(6, (int)std::lround(d.get_int(A, "FontSize", 14) * 0.75));
+  t.mono_pt = std::max(6, (int)std::lround(d.get_int(A, "MonoFontSize", 14) * 0.75));
   return t;
 }
+
+namespace {
+// The desktop's window, view, title bar, menu and tooltip colours over
+// Adwaita's own (high contrast: the HighContrast theme has them already).
+// Buttons keep Adwaita's look.
+std::string gtk_palette_css(const ToolkitTheme &t, int gtk_major) {
+  const std::string &W = t.window, &B = t.base, &T = t.text, &D = t.text_dim, &L = t.border;
+  std::string tip = t.dark ? "#101012" : "#303236";
+  std::string side = mix(W, B, 0.5), card = t.dark ? mix(B, W, 0.6) : B;
+  std::string s;
+  if (gtk_major >= 4) {
+    // libadwaita: named colours before 1.6, CSS variables from 1.6 on
+    const std::pair<const char *, std::string> named[] = {
+        {"window_bg_color", W},          {"window_fg_color", T},
+        {"view_bg_color", B},            {"view_fg_color", T},
+        {"headerbar_bg_color", t.headerbar}, {"headerbar_fg_color", t.headerbar_fg},
+        {"headerbar_backdrop_color", t.headerbar_backdrop}, {"headerbar_border_color", t.headerbar_fg},
+        {"sidebar_bg_color", side},      {"sidebar_fg_color", T},
+        {"sidebar_backdrop_color", side}, {"secondary_sidebar_bg_color", side},
+        {"card_bg_color", card},         {"card_fg_color", T},
+        {"dialog_bg_color", W},          {"dialog_fg_color", T},
+        {"popover_bg_color", B},         {"popover_fg_color", T},
+        {"thumbnail_bg_color", B},       {"thumbnail_fg_color", T},
+    };
+    std::string vars;
+    for (auto &n : named) {
+      s += std::string("@define-color ") + n.first + " " + n.second + ";\n";
+      std::string v = n.first;
+      std::replace(v.begin(), v.end(), '_', '-');
+      vars += " --" + v + ": " + n.second + ";";
+    }
+    s += ":root {" + vars + " }\n";
+    return s;
+  }
+  // GTK 3: the names GTK and applications (Firefox, Chrome, LibreOffice) look
+  // up, then Adwaita's rules, which use literal colours
+  s += "@define-color theme_bg_color " + W + ";\n";
+  s += "@define-color theme_fg_color " + T + ";\n";
+  s += "@define-color theme_base_color " + B + ";\n";
+  s += "@define-color theme_text_color " + T + ";\n";
+  s += "@define-color theme_unfocused_bg_color " + W + ";\n";
+  s += "@define-color theme_unfocused_fg_color " + T + ";\n";
+  s += "@define-color theme_unfocused_base_color " + B + ";\n";
+  s += "@define-color theme_unfocused_text_color " + T + ";\n";
+  s += "@define-color insensitive_fg_color " + D + ";\n";
+  s += "@define-color unfocused_insensitive_color " + D + ";\n";
+  s += "@define-color borders " + L + ";\n";
+  s += "@define-color unfocused_borders " + L + ";\n";
+  s += ".background, .background:backdrop { background-color: " + W + "; color: " + T + "; }\n";
+  s += ".view, iconview, .view text, iconview text, textview text, treeview.view, list,\n"
+       ".view:backdrop, iconview:backdrop, textview text:backdrop, treeview.view:backdrop, list:backdrop {\n"
+       "  background-color: " + B + "; color: " + T + "; }\n";
+  s += "treeview.view header button, treeview.view header button:backdrop {\n"
+       "  background-color: " + B + "; background-image: none; color: " + D + "; border-color: " + L + "; }\n";
+  s += "entry, entry:backdrop, spinbutton:not(.vertical), spinbutton:not(.vertical):backdrop {\n"
+       "  background-color: " + B + "; color: " + T + "; border-color: " + L + "; }\n";
+  s += "frame > border, .frame, scrolledwindow > overshoot, separator { border-color: " + L + "; }\n";
+  s += "separator { background-color: " + L + "; }\n";
+  // header bars: the colours of fl-wm's title bars
+  s += "headerbar, .titlebar:not(headerbar), window.csd > .titlebar:not(headerbar) {\n"
+       "  background: " + t.headerbar + " none; color: " + t.headerbar_fg + "; border-color: " +
+       mix(t.headerbar, t.headerbar_fg, 0.2) + "; box-shadow: none; }\n";
+  s += "headerbar:backdrop, .titlebar:not(headerbar):backdrop {\n"
+       "  background: " + t.headerbar_backdrop + " none; color: " + t.headerbar_backdrop_fg + "; }\n";
+  s += "headerbar .title, .titlebar .title { color: " + t.headerbar_fg + "; }\n";
+  s += "headerbar .subtitle, .titlebar .subtitle { color: " + mix(t.headerbar_fg, t.headerbar, 0.35) + "; }\n";
+  s += "headerbar:backdrop .title, .titlebar:backdrop .title { color: " + t.headerbar_backdrop_fg + "; }\n";
+  s += "menubar, .menubar { background-color: " + W + "; color: " + T + "; }\n";
+  s += "menu, .menu, .context-menu, popover.background, popover.menu {\n"
+       "  background-color: " + B + "; color: " + T + "; border-color: " + L + "; }\n";
+  s += "menu menuitem, .menu menuitem { color: " + T + "; }\n";
+  s += "menu menuitem:disabled, .menu menuitem:disabled { color: " + D + "; }\n";
+  s += "menu separator, .menu separator { background-color: " + L + "; }\n";
+  s += "tooltip, tooltip.background { background-color: " + tip + "; color: #ffffff; }\n";
+  s += "tooltip * { color: #ffffff; }\n";
+  s += "notebook > header, notebook > header:backdrop { background-color: " + mix(W, L, 0.3) +
+       "; border-color: " + L + "; }\n";
+  s += "notebook > header > tabs > tab { color: " + D + "; }\n";
+  s += "notebook > header > tabs > tab:checked { color: " + T + "; }\n";
+  s += "notebook > stack:not(:only-child), notebook > stack:not(:only-child):backdrop { background-color: " +
+       B + "; }\n";
+  s += ".sidebar, .sidebar:backdrop, stacksidebar.sidebar row, placessidebar row {\n"
+       "  background-color: " + side + "; }\n";
+  s += "statusbar, actionbar, searchbar, .inline-toolbar, toolbar, .toolbar { background-color: " + W + "; }\n";
+  s += "scrollbar, scrollbar:backdrop { background-color: " + mix(B, W, 0.5) + "; border-color: " + L + "; }\n";
+  s += "scrollbar slider { background-color: " + mix(T, B, 0.55) + "; }\n";
+  s += "scrollbar slider:hover { background-color: " + mix(T, B, 0.4) + "; }\n";
+  s += "label:disabled, entry:disabled { color: " + D + "; }\n";
+  return s;
+}
+} // namespace
 
 std::string gtk_accent_css(const ToolkitTheme &t, int gtk_major) {
   std::string a = t.accent, f = t.accent_fg;
   std::string s = std::string(kBegin) + "\n";
+  // first, so the accent rules below win where both match
+  if (!t.high_contrast) s += gtk_palette_css(t, gtk_major);
   s += "@define-color accent_bg_color " + a + ";\n";
   s += "@define-color accent_color " + (t.dark ? mix(a, "#ffffff", 0.25) : mix(a, "#000000", 0.1)) + ";\n";
   s += "@define-color accent_fg_color " + f + ";\n";
@@ -285,12 +417,101 @@ std::string flatpak_theme_overrides(const std::string &overrides) {
   return changed ? ini.to_string() : overrides;
 }
 
-bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, const std::string &data_dir) {
+std::string gnome_accent_name(const std::string &hex) {
+  // fldesktop's presets are GNOME's accent colours; graphite is GNOME's slate
+  int i = nearest_accent(valid_hex(hex) ? hex : "#3584e4");
+  if (i < 0 || i >= (int)accent_presets().size()) return "blue";
+  std::string id = accent_presets()[i].id;
+  return id == "graphite" ? "slate" : id;
+}
+
+#ifdef FLD_HAVE_GIO
+namespace {
+bool in_fldesktop_session() {
+  for (auto &d : split(lower(getenv_or("XDG_CURRENT_DESKTOP", "")), ':'))
+    if (d == "fldesktop") return true;
+  return false;
+}
+
+// Sets one key when its schema is installed, it has the key, the value fits
+// and differs; GVariant `v` is floating and always consumed
+bool gsettings_set(GSettingsSchemaSource *src, const char *schema_id, const char *key, GVariant *v) {
+  g_variant_ref_sink(v);
+  bool wrote = false;
+  GSettingsSchema *schema = g_settings_schema_source_lookup(src, schema_id, TRUE);
+  if (schema && g_settings_schema_has_key(schema, key)) {
+    GSettingsSchemaKey *k = g_settings_schema_get_key(schema, key);
+    if (g_variant_is_of_type(v, g_settings_schema_key_get_value_type(k)) &&
+        g_settings_schema_key_range_check(k, v)) {
+      GSettings *gs = g_settings_new_full(schema, nullptr, nullptr);
+      GVariant *cur = g_settings_get_value(gs, key);
+      if (!g_variant_equal(cur, v)) wrote = g_settings_set_value(gs, key, v);
+      g_variant_unref(cur);
+      g_object_unref(gs);
+    }
+    g_settings_schema_key_unref(k);
+  }
+  if (schema) g_settings_schema_unref(schema);
+  g_variant_unref(v);
+  return wrote;
+}
+} // namespace
+#endif
+
+bool export_gsettings(const ToolkitTheme &t) {
+#ifdef FLD_HAVE_GIO
+  if (!in_fldesktop_session()) return false;
+  GSettingsSchemaSource *src = g_settings_schema_source_get_default();
+  if (!src) return false;
+  // without dconf nothing would last beyond this process
+  GSettingsBackend *be = g_settings_backend_get_default();
+  bool memory = be && strcmp(G_OBJECT_TYPE_NAME(be), "GMemorySettingsBackend") == 0;
+  if (be) g_object_unref(be);
+  if (memory) return false;
+  const char *I = "org.gnome.desktop.interface";
+  std::string gtk = t.high_contrast ? (t.dark ? "HighContrastInverse" : "HighContrast")
+                                    : (t.dark ? "Adwaita-dark" : "Adwaita");
+  std::string font = t.font + " " + std::to_string(t.font_pt_unscaled);
+  std::string mono = t.mono_font + " " + std::to_string(t.mono_pt);
+  bool wrote = false;
+  wrote |= gsettings_set(src, I, "gtk-theme", g_variant_new_string(gtk.c_str()));
+  wrote |= gsettings_set(src, I, "color-scheme", g_variant_new_string(t.dark ? "prefer-dark" : "default"));
+  wrote |= gsettings_set(src, I, "accent-color", g_variant_new_string(gnome_accent_name(t.accent).c_str()));
+  if (!t.icon_theme.empty()) wrote |= gsettings_set(src, I, "icon-theme", g_variant_new_string(t.icon_theme.c_str()));
+  if (!t.cursor_theme.empty())
+    wrote |= gsettings_set(src, I, "cursor-theme", g_variant_new_string(t.cursor_theme.c_str()));
+  if (t.cursor_size > 0) wrote |= gsettings_set(src, I, "cursor-size", g_variant_new_int32(t.cursor_size));
+  wrote |= gsettings_set(src, I, "font-name", g_variant_new_string(font.c_str()));
+  wrote |= gsettings_set(src, I, "document-font-name", g_variant_new_string(font.c_str()));
+  wrote |= gsettings_set(src, I, "monospace-font-name", g_variant_new_string(mono.c_str()));
+  wrote |= gsettings_set(src, I, "text-scaling-factor", g_variant_new_double(t.text_scale));
+  wrote |= gsettings_set(src, "org.gnome.desktop.wm.preferences", "button-layout",
+                         g_variant_new_string(t.button_layout.c_str()));
+  wrote |= gsettings_set(src, "org.gnome.desktop.a11y.interface", "high-contrast",
+                         g_variant_new_boolean(t.high_contrast));
+  if (wrote) g_settings_sync();
+  return wrote;
+#else
+  (void)t;
+  return false;
+#endif
+}
+
+bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, const std::string &data_dir,
+                          const Ini *wm) {
   if (!desktop.get_bool("Appearance", "ToolkitColors", true)) return false;
   std::string dir = config_dir.empty() ? config_home() : config_dir;
-  ToolkitTheme t = toolkit_theme_from(desktop);
+  // the title bar colours and the cursor; a test that names config_dir
+  // passes its own wm.ini (or none)
+  Ini wm_file;
+  if (!wm && config_dir.empty()) {
+    wm_file.load(wm_config_path());
+    wm = &wm_file;
+  }
+  ToolkitTheme t = toolkit_theme_from(desktop, wm);
   bool ok = true;
   std::string font = t.font + " " + std::to_string(t.font_pt);
+  std::string cursor_size = t.cursor_size > 0 ? std::to_string(t.cursor_size) : "";
 
   // GTK 3
   std::string gtk3_theme = t.high_contrast ? (t.dark ? "HighContrastInverse" : "HighContrast") : "Adwaita";
@@ -298,6 +519,9 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, con
                   {{"gtk-application-prefer-dark-theme", t.dark ? "1" : "0"},
                    {"gtk-theme-name", gtk3_theme},
                    {"gtk-icon-theme-name", t.icon_theme},
+                   {"gtk-cursor-theme-name", t.cursor_theme},
+                   {"gtk-cursor-theme-size", cursor_size},
+                   {"gtk-decoration-layout", t.button_layout},
                    {"gtk-font-name", font}});
   for (int major : {3, 4}) {
     std::string path = dir + "/gtk-" + std::to_string(major) + ".0/gtk.css", css;
@@ -307,7 +531,11 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, con
   // GTK 4: libadwaita takes light/dark from the portal and complains about
   // gtk-application-prefer-dark-theme, so only icons and the font here
   ok &= merge_ini(dir + "/gtk-4.0/settings.ini", "Settings",
-                  {{"gtk-icon-theme-name", t.icon_theme}, {"gtk-font-name", font}});
+                  {{"gtk-icon-theme-name", t.icon_theme},
+                   {"gtk-cursor-theme-name", t.cursor_theme},
+                   {"gtk-cursor-theme-size", cursor_size},
+                   {"gtk-decoration-layout", t.button_layout},
+                   {"gtk-font-name", font}});
 
   // Qt through qt5ct / qt6ct
   for (int major : {5, 6}) {
@@ -347,6 +575,10 @@ bool export_toolkit_theme(const Ini &desktop, const std::string &config_dir, con
     read_file(path, text);
     ok &= write_if_changed(path, flatpak_theme_overrides(text));
   }
+
+  // GTK 3 under Wayland takes these from GSettings, not settings.ini: host
+  // Firefox, Chrome and LibreOffice would otherwise stay Adwaita light
+  if (config_dir.empty()) export_gsettings(t);
   return ok;
 }
 

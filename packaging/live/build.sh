@@ -22,12 +22,15 @@ lb config \
 	--distribution trixie \
 	--archive-areas "main contrib non-free-firmware" \
 	--debian-installer none \
+	--debootstrap-options "--include=ca-certificates" \
 	--binary-images iso-hybrid \
 	--iso-application "fldesktop live" \
 	--iso-volume "fldesktop-live" \
 	--bootappend-live "boot=live components quiet splash username=user hostname=fldesktop" \
 	--apt-recommends true
 cp -a "$here/config/." config/
+# apt fetches the https source below right after debootstrap, so the chroot
+# needs ca-certificates from the start (--debootstrap-options above)
 # the fldesktop repository, signed with the key fldesktop-archive-keyring has
 mkdir -p config/archives
 echo "deb https://yjlion.github.io/fldesktop/debian $suite main" >config/archives/fldesktop.list.chroot

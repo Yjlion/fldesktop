@@ -531,7 +531,7 @@ public:
     status->labelcolor(fld::palette().fg_dim);
     end();
     resizable(tabs);
-    size_range(760, 480);
+    size_range(640, 420);
     fld::set_window_icon(this, "fl-packages");
     make_context_menus();
   }

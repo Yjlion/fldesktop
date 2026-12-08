@@ -28,7 +28,7 @@ int main(int argc, char **argv) {
   prn::PrintersView *view = new prn::PrintersView(12, 12, 876, 576);
   win->resizable(view);
   win->end();
-  win->size_range(720, 480);
+  win->size_range(600, 420);
   fld::set_window_icon(win, "fl-printers");
   if (!select.empty()) view->select(select);
   win->show(); // not show(argc, argv): it resets the theme colors

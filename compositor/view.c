@@ -998,8 +998,10 @@ static void place_new_view(struct flwm_view *view) {
 		: output_at(server, server->cursor->x, server->cursor->y);
 	struct wlr_box ua = o ? o->usable_area : (struct wlr_box){0, 0, 1280, 720};
 	/* a window larger than the work area (a panel takes some of the screen,
-	 * which FLTK cannot know): ask it to fit, unless its size is fixed */
-	if (!is_x11(view) && !parent && !view->xdg_toplevel->requested.maximized &&
+	 * which FLTK cannot know): ask it to fit, unless its size is fixed.
+	 * Dialogs too: on a small screen (1024x600) a tall one would hang off
+	 * the bottom with its buttons out of reach */
+	if (!is_x11(view) && !view->xdg_toplevel->requested.maximized &&
 			!view->xdg_toplevel->requested.fullscreen) {
 		struct wlr_xdg_toplevel_state *cur = &view->xdg_toplevel->current;
 		int aw = ua.width - 2 * B, ah = ua.height - T - B;

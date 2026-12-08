@@ -545,7 +545,7 @@ int main(int argc, char **argv) {
   g_status->labelcolor(fld::palette().fg_dim);
   g_win->end();
   g_win->resizable(g_preview);
-  g_win->size_range(760, 520);
+  g_win->size_range(640, 420);
   g_win->callback([](Fl_Widget *w, void *) {
     if (!g_pages.empty() && fl_choice("Close without saving the scanned pages?", "Cancel", "Close", nullptr) != 1) return;
     w->hide();

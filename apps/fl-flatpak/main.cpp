@@ -477,7 +477,7 @@ public:
     status->labelcolor(fld::palette().fg_dim);
     end();
     resizable(list);
-    size_range(820, 520);
+    size_range(640, 420);
     fld::set_window_icon(this, "fl-flatpak");
     show_detail(nullptr);
     make_context_menus();

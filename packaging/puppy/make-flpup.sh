@@ -43,7 +43,10 @@ sed -i -e "/^PKG_DOCS_DISTRO_COMPAT=\"\$/a z|$repo/dists/$suite/main/binary-\${D
 	{ echo "could not add the fldesktop repository" >&2; exit 1; }
 
 # --- packages: labwc, sfwbar and connman out, fldesktop and NetworkManager in
-for p in labwc labwc-puppy-deps labwc-tweaks-gtk zz_trixiepup64_labwc libgnome-menu \
+# (zz_trixiepup64_labwc stays: despite its name it is TrixiePup's support
+# files, run-as-spot, firewall_ng, quicksetup, tr..., that its fix-up scripts
+# copy from; without it /usr/bin/tr is missing and rc.sysinit stops at boot)
+for p in labwc labwc-puppy-deps labwc-tweaks-gtk libgnome-menu \
 	sfwbar sfwbar-deps sfwbar_clipboard connman; do
 	sed -i "s/^yes|$p|/no|$p|/" "$specs"
 done
@@ -65,16 +68,36 @@ fl="$fl,fldesktop-clock,fldesktop-welcome,fldesktop-media-player,fldesktop-docs"
 fl="$fl,fldesktop-webcam,fldesktop-printers"
 cat >> "$specs" <<EOF
 
-# FLpup: fldesktop (https://github.com/Yjlion/fldesktop) and NetworkManager
+# FLpup: fldesktop (https://github.com/Yjlion/fldesktop) and NetworkManager;
+# polkit's gettext rules (polkit.its) in the devx only, for the gparted
+# petbuild (woof-CE's own builds take gparted from their petbuild cache)
 PKGS_SPECS_TABLE="\$PKGS_SPECS_TABLE
 yes|fldesktop|$fl|exe,dev,doc,nls||deps:yes
 yes|network-manager|network-manager,libnm0|exe,dev,doc,nls||deps:yes
+yes|polkit-dev|libpolkit-gobject-1-dev|exe>dev,dev,doc>dev,nls>dev||deps:yes
 "
 EOF
 
 # --- the session: fldesktop's own files, then build settings
 mkdir -p "$dest/support/flpup"
 cp -a "$here/rootfs" "$dest/support/flpup/"
+
+# --- the bdrv (apt support: a debootstrapped Debian that apt-installs every
+# compat package of the build) needs the fldesktop repository too: see
+# bdrv-hook.sh. woof-CE's bdrv.sh has no hook for more repositories: add a
+# line that sources ours when support/flpup has it, so other Puppies built
+# from this checkout are as before.
+cp "$here/../repo/fldesktop-archive-keyring.asc" "$here/bdrv-hook.sh" "$dest/support/flpup/"
+echo "deb [signed-by=/usr/share/keyrings/fldesktop-archive-keyring.asc] $repo $suite main" \
+	>"$dest/support/flpup/fldesktop.list"
+bdrv="$woof/woof-code/support/bdrv.sh"
+if ! grep -q 'support/flpup/bdrv-hook.sh' "$bdrv"; then
+	[ "$(grep -c '^chroot bdrv apt-get update$' "$bdrv")" = 1 ] ||
+		{ echo "$bdrv: cannot find where apt is set up" >&2; exit 1; }
+	sed -i '/^chroot bdrv apt-get update$/i\
+[ ! -f ../support/flpup/bdrv-hook.sh ] || . ../support/flpup/bdrv-hook.sh # FLpup (fldesktop packaging/puppy)' "$bdrv"
+fi
+
 cat >> "$conf" <<'EOF'
 
 ## FLpup: fldesktop in place of labwc (packaging/puppy/make-flpup.sh)
@@ -83,6 +106,7 @@ cp -a ../../support/flpup/rootfs/. .
 chmod 755 usr/bin/startfldesktop
 sed -i 's/startlabwc/startfldesktop/g' root/.profile
 echo -n fl-wm > etc/windowmanager
+[ -e usr/bin/tr ] || ln -s busybox usr/bin/tr
 grep -q '^UID_MIN' etc/login.defs 2>/dev/null && sed -i 's/^UID_MIN.*/UID_MIN 500/' etc/login.defs || echo 'UID_MIN 500' >> etc/login.defs
 sed -i 's%Exec=wl-control-panel.sh%Exec=fl-settings%' usr/local/PupControl/desktop-icons root/Desktop/settings.desktop
 echo 'FLpup64 System built on: $(date)' >> etc/system_build_date

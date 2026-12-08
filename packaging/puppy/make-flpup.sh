@@ -53,8 +53,9 @@ done
 # fldesktop's parts for Puppy: not the greeter (Puppy logs in by itself), the
 # polkit agent (no polkit: the session is root), Services (Puppy's init has
 # no backend), Packages and Flatpak (Puppy has PPM), Firewall (firewall_ng),
-# the web browser (Firefox is there)
-fl="fldesktop,fldesktop-wm,fldesktop-shell,fldesktop-lock,fldesktop-l10n,fldesktop-icon-theme"
+# the web browser (Firefox is there). Not the fldesktop meta package
+# either: it depends on the polkit agent.
+fl="fldesktop-wm,fldesktop-shell,fldesktop-lock,fldesktop-l10n,fldesktop-icon-theme"
 fl="$fl,fldesktop-settings,fldesktop-term,fldesktop-files,fldesktop-edit,fldesktop-view"
 fl="$fl,fldesktop-calc,fldesktop-sysinfo,fldesktop-disks,fldesktop-taskmgr,fldesktop-osk"
 fl="$fl,fldesktop-displays,fldesktop-diskusage,fldesktop-recorder,fldesktop-charmap"

@@ -103,6 +103,28 @@ jobs:
             petbuild-output
           key: flpup-petbuilds-${{ github.sha }}
           restore-keys: flpup-petbuilds-
+      # busybox.net does not answer GitHub's runners (connections time out),
+      # and busybox is the first petbuild: fetch its source from Launchpad or
+      # Debian instead, checked against woof-CE's own sha256.sum
+      - name: Fetch the busybox source
+        run: |
+          sum=woof-code/rootfs-petbuilds/busybox/sha256.sum
+          tar=$(awk '/busybox-.*\.tar\.bz2/ {print $2}' "$sum")
+          ver=${tar#busybox-}; ver=${ver%.tar.bz2}
+          dir=petbuild-sources/busybox
+          mkdir -p "$dir"
+          if [ -f "$dir/$tar" ] && (cd "$dir" && grep " $tar\$" "$GITHUB_WORKSPACE/$sum" | sha256sum -c -); then
+            exit 0
+          fi
+          for url in "https://launchpad.net/busybox/main/$ver/+download/$tar" \
+                     "https://deb.debian.org/debian/pool/main/b/busybox/busybox_$ver.orig.tar.bz2" \
+                     "https://busybox.net/downloads/$tar"; do
+            rm -f "$dir/$tar"
+            curl -fsSL --retry 3 --max-time 300 -o "$dir/$tar" "$url" || continue
+            (cd "$dir" && grep " $tar\$" "$GITHUB_WORKSPACE/$sum" | sha256sum -c -) && exit 0
+          done
+          echo "::error::could not download $tar"
+          exit 1
       - name: 3builddistro
         timeout-minutes: 180
         run: |

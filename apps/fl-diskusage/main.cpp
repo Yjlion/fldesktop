@@ -33,10 +33,19 @@ std::string g_scan_path;
 Fl_Box *g_path, *g_status;
 Fl_Button *g_up;
 
-Fl_Color tile_color(const du::Node *n, int depth) {
-  // folders in the accent's hue by depth, files by their kind
+// folder hues, taken in turn
+const Fl_Color kBranchHues[] = {
+    fl_rgb_color(0x42, 0x85, 0xf4), fl_rgb_color(0x26, 0xa6, 0x9a), fl_rgb_color(0x7c, 0xb3, 0x42),
+    fl_rgb_color(0xf9, 0xa8, 0x25), fl_rgb_color(0xf4, 0x7c, 0x3c), fl_rgb_color(0xe5, 0x39, 0x35),
+    fl_rgb_color(0xd8, 0x1b, 0x60), fl_rgb_color(0x8e, 0x24, 0xaa), fl_rgb_color(0x5c, 0x6b, 0xc0),
+    fl_rgb_color(0x00, 0xac, 0xc1),
+};
+
+// folders in their hue, lighter the deeper they are; files by their kind
+// (pictures, video, ...) or else in a light tint of their folder's hue
+Fl_Color tile_color(const du::Node *n, int depth, Fl_Color hue) {
   const fld::Palette &p = fld::palette();
-  if (n->dir) return fl_color_average(p.accent, p.bg2, depth == 0 ? 0.55f : 0.35f);
+  if (n->dir) return fl_color_average(hue, p.bg2, depth == 0 ? 0.8f : depth == 1 ? 0.7f : 0.6f);
   std::string ext;
   size_t dot = n->name.rfind('.');
   if (dot != std::string::npos && dot > 0) ext = fld::lower(n->name.substr(dot + 1));
@@ -49,12 +58,13 @@ Fl_Color tile_color(const du::Node *n, int depth) {
   };
   for (auto &k : kinds)
     if (!ext.empty() && std::string(k.exts).find(" " + ext + " ") != std::string::npos) return k.c;
-  return fl_rgb_color(0x90, 0xa4, 0xae);
+  return fl_color_average(hue, p.bg2, depth == 0 ? 0.6f : 0.4f);
 }
 
 class Treemap : public Fl_Widget {
 public:
   std::vector<du::Tile> tiles;
+  std::vector<Fl_Color> hues; // tiles[i]'s hue
   const du::Node *hover = nullptr;
   int laid_w = 0, laid_h = 0;
   const du::Node *laid_for = nullptr;
@@ -66,6 +76,18 @@ public:
     laid_w = w();
     laid_h = h();
     if (g_cur) tiles = du::layout(*g_cur, {0, 0, (double)w(), (double)h()}, 3, 18, 20);
+    // tiles come folder first, then what is inside it: every folder takes the
+    // next hue, files the hue of the folder they are in
+    hues.clear();
+    size_t next = 0;
+    Fl_Color in[8] = {};
+    const size_t n = sizeof kBranchHues / sizeof kBranchHues[0];
+    for (auto &t : tiles) {
+      int d = std::min(t.depth, 7);
+      Fl_Color c = t.node->dir || d == 0 ? kBranchHues[next++ % n] : in[d - 1];
+      if (t.node->dir) in[d] = c;
+      hues.push_back(c);
+    }
   }
 
   const du::Node *at(int ex, int ey) const {
@@ -87,11 +109,12 @@ public:
       fl_draw(g_progress ? _("Scanning…") : _("Choose a folder to see what takes its space."), x(), y(), w(), h(),
               FL_ALIGN_CENTER | FL_ALIGN_WRAP);
     }
-    for (auto &t : tiles) {
+    for (size_t i = 0; i < tiles.size(); i++) {
+      const du::Tile &t = tiles[i];
       int tx = x() + (int)lround(t.r.x), ty = y() + (int)lround(t.r.y);
       int tw = (int)lround(t.r.x + t.r.w) - (int)lround(t.r.x), th = (int)lround(t.r.y + t.r.h) - (int)lround(t.r.y);
       if (tw < 1 || th < 1) continue;
-      Fl_Color c = tile_color(t.node, t.depth);
+      Fl_Color c = tile_color(t.node, t.depth, hues[i]);
       if (t.node == hover) c = fl_color_average(c, FL_WHITE, 0.75f);
       fl_color(c);
       fl_rectf(tx, ty, tw, th);

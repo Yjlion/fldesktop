@@ -7,7 +7,7 @@ Debian trixie) and swaps:
 
 | dpupt64wayland | FLpup64 |
 |----------------|---------|
-| labwc, sfwbar, the labwc menu and tweaks | fldesktop (fl-wm, the panel, launcher and desktop) and its apps, from the [fldesktop apt repository](https://yjlion.github.io/fldesktop/) |
+| labwc, sfwbar, the labwc menu and tweaks (TrixiePup's support files, `zz_trixiepup64_labwc`, stay) | fldesktop (fl-wm, the panel, launcher and desktop) and its apps, from the [fldesktop apt repository](https://yjlion.github.io/fldesktop/) |
 | connman, connman-gtk | NetworkManager (fl-network, the panel's network menu) |
 | `startlabwc` (run by `/root/.profile` on tty1) | `startfldesktop` (`rootfs/usr/bin/startfldesktop`) |
 | PupControl's Settings icon: `wl-control-panel.sh` | `fl-settings` |

@@ -43,7 +43,10 @@ sed -i -e "/^PKG_DOCS_DISTRO_COMPAT=\"\$/a z|$repo/dists/$suite/main/binary-\${D
 	{ echo "could not add the fldesktop repository" >&2; exit 1; }
 
 # --- packages: labwc, sfwbar and connman out, fldesktop and NetworkManager in
-for p in labwc labwc-puppy-deps labwc-tweaks-gtk zz_trixiepup64_labwc libgnome-menu \
+# (zz_trixiepup64_labwc stays: despite its name it is TrixiePup's support
+# files, run-as-spot, firewall_ng, quicksetup, tr..., that its fix-up scripts
+# copy from; without it /usr/bin/tr is missing and rc.sysinit stops at boot)
+for p in labwc labwc-puppy-deps labwc-tweaks-gtk libgnome-menu \
 	sfwbar sfwbar-deps sfwbar_clipboard connman; do
 	sed -i "s/^yes|$p|/no|$p|/" "$specs"
 done
@@ -103,6 +106,7 @@ cp -a ../../support/flpup/rootfs/. .
 chmod 755 usr/bin/startfldesktop
 sed -i 's/startlabwc/startfldesktop/g' root/.profile
 echo -n fl-wm > etc/windowmanager
+[ -e usr/bin/tr ] || ln -s busybox usr/bin/tr
 grep -q '^UID_MIN' etc/login.defs 2>/dev/null && sed -i 's/^UID_MIN.*/UID_MIN 500/' etc/login.defs || echo 'UID_MIN 500' >> etc/login.defs
 sed -i 's%Exec=wl-control-panel.sh%Exec=fl-settings%' usr/local/PupControl/desktop-icons root/Desktop/settings.desktop
 echo 'FLpup64 System built on: $(date)' >> etc/system_build_date

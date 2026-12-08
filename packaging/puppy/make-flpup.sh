@@ -65,10 +65,13 @@ fl="$fl,fldesktop-clock,fldesktop-welcome,fldesktop-media-player,fldesktop-docs"
 fl="$fl,fldesktop-webcam,fldesktop-printers"
 cat >> "$specs" <<EOF
 
-# FLpup: fldesktop (https://github.com/Yjlion/fldesktop) and NetworkManager
+# FLpup: fldesktop (https://github.com/Yjlion/fldesktop) and NetworkManager;
+# polkit's gettext rules (polkit.its) in the devx only, for the gparted
+# petbuild (woof-CE's own builds take gparted from their petbuild cache)
 PKGS_SPECS_TABLE="\$PKGS_SPECS_TABLE
 yes|fldesktop|$fl|exe,dev,doc,nls||deps:yes
 yes|network-manager|network-manager,libnm0|exe,dev,doc,nls||deps:yes
+yes|polkit-dev|libpolkit-gobject-1-dev|exe>dev,dev,doc>dev,nls>dev||deps:yes
 "
 EOF
 

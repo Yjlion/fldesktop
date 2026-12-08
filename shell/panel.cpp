@@ -1125,6 +1125,14 @@ void relayout() {
   }
   P.tasks->resize(x, 2, std::max(10, r - x - 8), H - 4);
   relayout_tasks();
+  // hidden applets stay outside the panel: a hidden one left at 0,0 that
+  // redraws itself on a timer (battery, weather, ...) marks the menu button's
+  // place as damaged without drawing it, and on Wayland a stale buffer shows
+  // through there ("Apps" cut to "ɔs")
+  for (int i = 0; i < P.win->children(); i++) {
+    Fl_Widget *c = P.win->child(i);
+    if (!c->visible()) c->position(-c->w() - 100, 2);
+  }
   P.win->redraw();
 }
 

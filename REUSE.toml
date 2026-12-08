@@ -67,10 +67,3 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Yjlion and fldesktop contributors"
 SPDX-License-Identifier = "MIT"
 
-# FLpup's session start (packaging/puppy) is woof-CE's startlabwc changed for
-# fldesktop; woof-CE is GPL 2.
-[[annotations]]
-path = "packaging/puppy/rootfs/usr/bin/startfldesktop"
-precedence = "override"
-SPDX-FileCopyrightText = ["woof-CE contributors (Puppy Linux)", "2026 Yjlion and fldesktop contributors"]
-SPDX-License-Identifier = "GPL-2.0-only"

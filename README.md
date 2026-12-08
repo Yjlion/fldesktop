@@ -385,7 +385,7 @@ dialogs.
 | `~/.config/fldesktop/wm.ini` | compositor: appearance, keys, input, outputs, autostart, `[lock] idle_minutes`, `[environment]` variables for new programs |
 | `~/.config/fldesktop/desktop.ini` | `[Appearance]` theme (light/dark), accent, fonts, `Contrast=high`, `TextScale=1.25`; `[Desktop]` wallpaper; `[General]` icon theme, terminal; `[Lock]` lock screen; `[NightLight]` night light; `[Proxy]` proxy settings |
 | `~/.config/fldesktop/panel.ini` | `[Panel] QuickLaunch=`, `KeyboardButton=auto\|always\|never`; `[Clock] Format=` |
-| `~/.config/fldesktop/environment` | `LANG`, `LC_*` and other variables for the session |
+| `~/.config/fldesktop/environment` | `LANG`, `LC_*` and other variables for the session; in a virtual machine `fl-session` sets `WLR_NO_HARDWARE_CURSORS=1` unless this file sets it (`=0` keeps the hardware cursor) |
 | `~/.config/fldesktop/osk.ini` | `[Keyboard] Layout=us\|de\|fr`, `Height`, `MaxWidth`, `KeyPreview=true\|false` |
 | `~/.config/fldesktop/charmap.ini` | font, size, recently used characters |
 | `~/.config/fldesktop/term.ini` | `[Terminal] ColorScheme=dark\|light`, `FontSize`, `Scrollback`, `Opacity=0.2..1`, `ShowMenuBar`, `ShowTabs=auto\|always\|never` (Edit > Preferences) |

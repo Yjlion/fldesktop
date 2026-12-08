@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <set>
+#include <sstream>
 
 #include "fld/util.h"
 
@@ -35,7 +36,27 @@ std::vector<Group> parse_group(const std::string &text) {
   return out;
 }
 
-std::vector<Account> parse_passwd(const std::string &text) {
+uid_t parse_uid_min(const std::string &login_defs) {
+  uid_t v = kMinUid;
+  for (auto &raw : split(login_defs, '\n')) {
+    std::istringstream in(raw);
+    std::string key, val;
+    if ((in >> key >> val) && key == "UID_MIN") {
+      char *end = nullptr;
+      unsigned long n = strtoul(val.c_str(), &end, 10);
+      if (end && !*end && n >= 100 && n < kMaxUid) v = (uid_t)n;
+    }
+  }
+  return v;
+}
+
+uid_t uid_min() {
+  std::string t;
+  read_file("/etc/login.defs", t);
+  return parse_uid_min(t);
+}
+
+std::vector<Account> parse_passwd(const std::string &text, uid_t min_uid) {
   std::vector<Account> out;
   for (auto &line : split(text, '\n')) {
     if (line.empty() || line[0] == '#' || line[0] == '+' || line[0] == '-') continue;
@@ -48,7 +69,7 @@ std::vector<Account> parse_passwd(const std::string &text) {
     a.real_name = f[4].substr(0, f[4].find(','));
     a.home = f[5];
     a.shell = f[6];
-    if (a.uid < kMinUid || a.uid >= kMaxUid) continue;
+    if (a.uid < min_uid || a.uid >= kMaxUid) continue;
     if (ends_with(a.shell, "nologin") || ends_with(a.shell, "false")) continue;
     out.push_back(a);
   }

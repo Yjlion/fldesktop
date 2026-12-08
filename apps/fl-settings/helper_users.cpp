@@ -1,7 +1,8 @@
 // fl-settings-helper users ...: the root part of Settings > Users, run with
 // pkexec. The commands and their argument checks are in helper_args.cpp.
 //
-// Only accounts of people (uid 1000-59999 with a login shell) are touched.
+// Only accounts of people (uid UID_MIN-59999 with a login shell; UID_MIN is
+// 1000 unless /etc/login.defs says otherwise) are touched.
 // It refuses to delete the user who runs it or someone who is logged in, and
 // to leave the computer without an administrator. Errors go to stdout.
 #include <algorithm>
@@ -39,7 +40,7 @@ Db load_db() {
   read_file("/etc/passwd", p);
   read_file("/etc/group", g);
   d.groups = parse_group(g);
-  d.accounts = parse_passwd(p);
+  d.accounts = parse_passwd(p, uid_min());
   d.admin = admin_group(d.groups);
   attach_groups(d.accounts, d.groups, d.admin);
   return d;

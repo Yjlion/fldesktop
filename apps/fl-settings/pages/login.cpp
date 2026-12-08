@@ -304,7 +304,7 @@ public:
       fl_alert("%s", err.c_str());
       return;
     }
-    if (which("pkexec").empty()) {
+    if (!can_run_as_root()) {
       fl_alert("%s", _("pkexec (polkit) is needed to change the login screen."));
       return;
     }
@@ -315,8 +315,9 @@ public:
       fl_alert(_("Cannot write %s"), tmp.c_str());
       return;
     }
-    std::vector<std::string> cmd{"pkexec", settings_helper_path(), "system", "greeter-ini", tmp};
+    std::vector<std::string> cmd{settings_helper_path(), "system", "greeter-ini", tmp};
     if (!custom_background.empty()) cmd.push_back(custom_background);
+    cmd = as_root(cmd);
     apply->deactivate();
     status->copy_label(_("Saving… (polkit asks for an administrator password)"));
     status->redraw();

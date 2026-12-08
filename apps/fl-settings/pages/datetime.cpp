@@ -157,13 +157,14 @@ public:
   void change(const char *what, std::vector<std::string> timedatectl, std::vector<std::string> helper) {
     std::vector<std::string> cmd;
     if (timedated) cmd = timedatectl;
-    else if (which("pkexec").empty()) {
+    else if (!can_run_as_root()) {
       fl_alert(_("%s needs timedatectl (systemd) or pkexec (polkit)."), what);
       update();
       return;
     } else {
-      cmd = {"pkexec", settings_helper_path(), "system"};
+      cmd = {settings_helper_path(), "system"};
       cmd.insert(cmd.end(), helper.begin(), helper.end());
+      cmd = as_root(cmd);
     }
     std::string w = what;
     run_async(cmd, [this, w](int c, const std::string &o) { result(w.c_str(), c, o); });

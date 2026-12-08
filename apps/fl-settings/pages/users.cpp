@@ -138,7 +138,7 @@ public:
       read_file("/etc/passwd", pw);
       read_file("/etc/group", gt);
       std::vector<Group> gs = parse_group(gt);
-      std::vector<Account> as = parse_passwd(pw);
+      std::vector<Account> as = parse_passwd(pw, uid_min());
       std::string adm = admin_group(gs);
       attach_groups(as, gs, adm);
       grp_h = std::max(48, std::min(480, (int)editable_groups(gs, as, adm).size() * 20 + 6));
@@ -172,7 +172,7 @@ public:
     read_file("/etc/group", gtext);
     greetd = read_file("/etc/greetd/config.toml", toml);
     groups = parse_group(gtext);
-    accounts = parse_passwd(p);
+    accounts = parse_passwd(p, uid_min());
     admin = admin_group(groups);
     attach_groups(accounts, groups, admin);
     editable = editable_groups(groups, accounts, admin);
@@ -257,14 +257,17 @@ public:
   // authorization for a few minutes, so it asks once), then reloads.
   void run(std::vector<Job> jobs, const std::string &doing, const std::string &done_text) {
     if (jobs.empty()) return;
-    if (which("pkexec").empty()) {
+    if (!can_run_as_root()) {
       fl_alert("%s", _("pkexec (polkit) is needed to change user accounts."));
       return;
     }
     busy = true;
     show_selected();
-    set_status(doing + " (polkit asks for an administrator password)");
-    for (auto &j : jobs) j.args.insert(j.args.begin(), {"pkexec", settings_helper_path(), "users"});
+    set_status(geteuid() == 0 ? doing : doing + " (polkit asks for an administrator password)");
+    for (auto &j : jobs) {
+      j.args.insert(j.args.begin(), {settings_helper_path(), "users"});
+      j.args = as_root(j.args);
+    }
     struct Res {
       UsersPage *page;
       int rc = 0;

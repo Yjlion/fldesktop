@@ -660,6 +660,20 @@ std::string which(const std::string &prog) {
   return "";
 }
 
+std::vector<std::string> as_root(std::vector<std::string> argv, bool is_root, bool have_pkexec) {
+  if (is_root) return argv;
+  if (!have_pkexec) return {};
+  argv.insert(argv.begin(), "pkexec");
+  return argv;
+}
+
+std::vector<std::string> as_root(std::vector<std::string> argv) {
+  bool root = geteuid() == 0;
+  return as_root(std::move(argv), root, !root && !which("pkexec").empty());
+}
+
+bool can_run_as_root() { return geteuid() == 0 || !which("pkexec").empty(); }
+
 std::string terminal_command() {
   Ini cfg;
   cfg.load(fld_config_dir() + "/desktop.ini");

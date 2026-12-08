@@ -41,11 +41,18 @@ void log_out() {
   else exit(0);
 }
 
-std::vector<std::string> power_command(const std::string &action, bool have_loginctl, bool have_systemctl) {
+std::vector<std::string> power_command(const std::string &action, bool have_loginctl, bool have_systemctl,
+                                       bool is_root) {
   // systemctl on systemd systems: systemd's loginctl has no power verbs (only
   // elogind's has), so loginctl is only the fallback for elogind (Devuan, Alpine)
   if (have_systemctl) return {"systemctl", action};
   if (have_loginctl) return {"loginctl", action};
+  if (!is_root) return {};
+  // no logind at all: a root session on an init without one (Puppy Linux,
+  // whose poweroff and reboot run rc.shutdown, which saves the session)
+  if (action == "poweroff" || action == "reboot") return {action};
+  if (action == "suspend") return {"sh", "-c", "echo mem > /sys/power/state"};
+  if (action == "hibernate") return {"sh", "-c", "echo disk > /sys/power/state"};
   return {};
 }
 
@@ -140,7 +147,7 @@ std::string do_power(const std::string &action) {
     if (rc != 1) return err;
   }
 #endif
-  auto argv = power_command(action, !which("loginctl").empty(), !which("systemctl").empty());
+  auto argv = power_command(action, !which("loginctl").empty(), !which("systemctl").empty(), geteuid() == 0);
   if (argv.empty()) return "Neither logind (systemd-logind or elogind) nor systemctl is available.";
   std::string out;
   int st = run_capture_input(argv, "", out, true);

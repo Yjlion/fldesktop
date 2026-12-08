@@ -9,7 +9,6 @@
 | `alpine/APKBUILD` | Alpine Linux (OpenRC) | `abuild -r` in `packaging/alpine` | no |
 | `../flake.nix` | Nix / NixOS | `nix build` | no |
 | `live/` | a live image (Debian based) | `live/build.sh` | on release |
-| `puppy/` | FLpup64, a Puppy Linux (woof-CE, Debian trixie based) | `puppy/make-flpup.sh` into a woof-CE checkout, then woof-CE's build | by hand (puppy.yml) |
 
 The Fedora, Alpine and Nix files follow the Debian and Arch package lists but have not
 been built by the project yet; reports and fixes are welcome. All need FLTK 1.4 and

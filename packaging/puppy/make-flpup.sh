@@ -80,24 +80,21 @@ mkdir -p "$dest/support/flpup"
 cp -a "$here/rootfs" "$dest/support/flpup/"
 
 # --- the bdrv (apt support: a debootstrapped Debian that apt-installs every
-# compat package of the build) needs the fldesktop repository too. woof-CE's
-# bdrv.sh has no hook for more repositories: add one that only acts when
-# support/flpup exists, so other Puppies built from this checkout are as
-# before. The repository is signed with fldesktop's key.
-cp "$here/../repo/fldesktop-archive-keyring.asc" "$dest/support/flpup/"
+# compat package of the build) needs the fldesktop repository too: see
+# bdrv-hook.sh. woof-CE's bdrv.sh has no hook for more repositories: add a
+# line that sources ours when support/flpup has it, so other Puppies built
+# from this checkout are as before.
+cp "$here/../repo/fldesktop-archive-keyring.asc" "$here/bdrv-hook.sh" "$dest/support/flpup/"
 echo "deb [signed-by=/usr/share/keyrings/fldesktop-archive-keyring.asc] $repo $suite main" \
 	>"$dest/support/flpup/fldesktop.list"
 bdrv="$woof/woof-code/support/bdrv.sh"
-if ! grep -q 'support/flpup' "$bdrv"; then
+if ! grep -q 'support/flpup/bdrv-hook.sh' "$bdrv"; then
 	[ "$(grep -c '^chroot bdrv apt-get update$' "$bdrv")" = 1 ] ||
 		{ echo "$bdrv: cannot find where apt is set up" >&2; exit 1; }
 	sed -i '/^chroot bdrv apt-get update$/i\
-# FLpup (fldesktop packaging/puppy/make-flpup.sh): the fldesktop repository\
-if [ -f ../support/flpup/fldesktop.list ]; then\
-	install -D -m 644 ../support/flpup/fldesktop-archive-keyring.asc bdrv/usr/share/keyrings/fldesktop-archive-keyring.asc\
-	install -D -m 644 ../support/flpup/fldesktop.list bdrv/etc/apt/sources.list.d/fldesktop.list\
-fi' "$bdrv"
+[ ! -f ../support/flpup/bdrv-hook.sh ] || . ../support/flpup/bdrv-hook.sh # FLpup (fldesktop packaging/puppy)' "$bdrv"
 fi
+
 cat >> "$conf" <<'EOF'
 
 ## FLpup: fldesktop in place of labwc (packaging/puppy/make-flpup.sh)

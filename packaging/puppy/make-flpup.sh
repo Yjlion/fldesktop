@@ -1,0 +1,91 @@
+#!/bin/sh
+# Adds FLpup, a Puppy Linux with fldesktop, to a woof-CE checkout
+# (https://github.com/puppylinux-woof-CE/woof-CE, branch testing):
+#   woof-distro/x86_64/debian/flpup64
+# It is made from woof-CE's own Wayland Puppy (dpupt64wayland, Debian trixie)
+# each time, so it follows that build: labwc, sfwbar and connman are swapped
+# for fldesktop (from its apt repository) and NetworkManager. Then build it as
+# any Puppy:
+#   ./merge2out woof-distro/x86_64/debian/flpup64
+#   cd ../woof-out_* && ./0setup && ./1download && ./2createpackages && ./3builddistro
+# usage: make-flpup.sh WOOF_CE_DIR [stable|devel]
+set -eu
+
+woof=${1:?usage: make-flpup.sh WOOF_CE_DIR [stable|devel]}
+channel=${2:-stable}
+case "$channel" in
+	stable) suite=trixie ;;
+	devel) suite=trixie-devel ;;
+	*) echo "channel: stable or devel" >&2; exit 2 ;;
+esac
+here=$(cd "$(dirname "$0")" && pwd)
+base="$woof/woof-distro/x86_64/debian/dpupt64wayland"
+dest="$woof/woof-distro/x86_64/debian/flpup64"
+[ -f "$base/DISTRO_PKGS_SPECS-debian-trixie" ] || { echo "$base: not a woof-CE checkout with dpupt64wayland" >&2; exit 1; }
+
+rm -rf "$dest"
+cp -a "$base" "$dest"
+rm -f "$dest"/release-*.yml
+specs="$dest/DISTRO_PKGS_SPECS-debian-trixie"
+conf="$dest/_00build.conf"
+
+# --- DISTRO_SPECS: name and file names (flpup64save, puppy_flpup64.sfs, ...)
+sed -i -e "s/^DISTRO_NAME=.*/DISTRO_NAME='FLpup64'/" \
+	-e 's/dpupt64w/flpup64/g' "$dest/DISTRO_SPECS"
+
+# --- the fldesktop apt repository (signed, but woof-CE checks no signatures:
+# it reads Packages.gz over https like the Debian ones)
+repo=https://yjlion.github.io/fldesktop/debian
+sed -i -e "/^PKG_DOCS_DISTRO_COMPAT=\"\$/a z|$repo/dists/$suite/main/binary-\${DBIN_ARCH}/Packages.gz|Packages-debian-\${DISTRO_COMPAT_VERSION}-fldesktop" \
+	-e "/^REPOS_DISTRO_COMPAT=\"\$/a z|$repo|Packages-debian-\${DISTRO_COMPAT_VERSION}-fldesktop" \
+	"$dest/DISTRO_COMPAT_REPOS-debian-trixie"
+[ "$(grep -c -- '-fldesktop$' "$dest/DISTRO_COMPAT_REPOS-debian-trixie")" = 2 ] ||
+	{ echo "could not add the fldesktop repository" >&2; exit 1; }
+
+# --- packages: labwc, sfwbar and connman out, fldesktop and NetworkManager in
+for p in labwc labwc-puppy-deps labwc-tweaks-gtk zz_trixiepup64_labwc libgnome-menu \
+	sfwbar sfwbar-deps sfwbar_clipboard connman; do
+	sed -i "s/^yes|$p|/no|$p|/" "$specs"
+done
+for p in xdg-puppy-labwc xdg-puppy-sfwbar connman-puppy connman-gtk; do
+	sed -i "/^PETBUILDS=/s/ $p\\b//g" "$specs"
+done
+# fldesktop's parts for Puppy: not the greeter (Puppy logs in by itself), the
+# polkit agent (no polkit: the session is root), Services (Puppy's init has
+# no backend), Packages and Flatpak (Puppy has PPM), Firewall (firewall_ng),
+# the web browser (Firefox is there)
+fl="fldesktop,fldesktop-wm,fldesktop-shell,fldesktop-lock,fldesktop-l10n,fldesktop-icon-theme"
+fl="$fl,fldesktop-settings,fldesktop-term,fldesktop-files,fldesktop-edit,fldesktop-view"
+fl="$fl,fldesktop-calc,fldesktop-sysinfo,fldesktop-disks,fldesktop-taskmgr,fldesktop-osk"
+fl="$fl,fldesktop-displays,fldesktop-diskusage,fldesktop-recorder,fldesktop-charmap"
+fl="$fl,fldesktop-mixer,fldesktop-network,fldesktop-notifyd,xdg-desktop-portal-fl"
+fl="$fl,fldesktop-archive,fldesktop-bluetooth,fldesktop-logs,fldesktop-paint,fldesktop-fonts"
+fl="$fl,fldesktop-clock,fldesktop-welcome,fldesktop-media-player,fldesktop-docs"
+fl="$fl,fldesktop-webcam,fldesktop-printers"
+cat >> "$specs" <<EOF
+
+# FLpup: fldesktop (https://github.com/Yjlion/fldesktop) and NetworkManager
+PKGS_SPECS_TABLE="\$PKGS_SPECS_TABLE
+yes|fldesktop|$fl|exe,dev,doc,nls||deps:yes
+yes|network-manager|network-manager,libnm0|exe,dev,doc,nls||deps:yes
+"
+EOF
+
+# --- the session: fldesktop's own files, then build settings
+mkdir -p "$dest/support/flpup"
+cp -a "$here/rootfs" "$dest/support/flpup/"
+cat >> "$conf" <<'EOF'
+
+## FLpup: fldesktop in place of labwc (packaging/puppy/make-flpup.sh)
+EXTRA_COMMANDS="$EXTRA_COMMANDS
+cp -a ../../support/flpup/rootfs/. .
+chmod 755 usr/bin/startfldesktop
+sed -i 's/startlabwc/startfldesktop/g' root/.profile
+echo -n fl-wm > etc/windowmanager
+grep -q '^UID_MIN' etc/login.defs 2>/dev/null && sed -i 's/^UID_MIN.*/UID_MIN 500/' etc/login.defs || echo 'UID_MIN 500' >> etc/login.defs
+sed -i 's%Exec=wl-control-panel.sh%Exec=fl-settings%' usr/local/PupControl/desktop-icons root/Desktop/settings.desktop
+echo 'FLpup64 System built on: $(date)' >> etc/system_build_date
+"
+EOF
+
+echo "FLpup ($channel) is in $dest"

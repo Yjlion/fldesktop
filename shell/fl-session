@@ -5,6 +5,19 @@ export XDG_CURRENT_DESKTOP=fldesktop
 export XDG_SESSION_DESKTOP=fldesktop
 export XDG_SESSION_TYPE=wayland
 
+# fl-wm puts its Wayland socket in $XDG_RUNTIME_DIR, which logind (systemd or
+# elogind) or pam_rundir sets up. Without any of them (Puppy Linux, a console
+# login on a bare init), make a private one: owned by this user, mode 0700.
+if [ -z "$XDG_RUNTIME_DIR" ]; then
+	rt="/tmp/runtime-$(id -un)"
+	if mkdir -p -m 700 "$rt" 2>/dev/null && [ -O "$rt" ] && [ ! -L "$rt" ]; then
+		chmod 700 "$rt"
+		export XDG_RUNTIME_DIR="$rt"
+	else
+		echo "fl-session: XDG_RUNTIME_DIR is not set and $rt is not usable" >&2
+	fi
+fi
+
 # Per-user environment (KEY=value lines, sourced by the shell)
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/fldesktop/environment"
 if [ -r "$conf" ]; then

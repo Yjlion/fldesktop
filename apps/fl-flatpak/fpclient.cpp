@@ -986,7 +986,11 @@ Job remove_unused(const std::string &installation, ProgressFn progress, Done don
 void repair(const std::string &installation, Done done) {
   std::vector<std::string> cmd = {"flatpak", "repair", installation == "user" ? "--user" : "--system"};
   // repairing the system installation needs root
-  if (installation != "user") cmd.insert(cmd.begin(), "pkexec");
+  if (installation != "user") cmd = fld::as_root(cmd);
+  if (cmd.empty()) {
+    if (done) done("pkexec (polkit) is needed to repair the system installation.");
+    return;
+  }
   run_flatpak(cmd, done);
 }
 

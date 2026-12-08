@@ -25,13 +25,19 @@ struct Account {
   bool in(const std::string &group) const;
 };
 
-// the lowest and highest uid of the people's accounts the page manages
+// the lowest and highest uid of the people's accounts the page manages; the
+// lowest is UID_MIN in /etc/login.defs when set there (Puppy Linux: 500, so
+// its "spot" account is one)
 constexpr uid_t kMinUid = 1000;
 constexpr uid_t kMaxUid = 60000;
+// UID_MIN in the text of a login.defs, else kMinUid. Below 100 is refused.
+uid_t parse_uid_min(const std::string &login_defs);
+// parse_uid_min() of /etc/login.defs
+uid_t uid_min();
 
 std::vector<Group> parse_group(const std::string &text);
-// Login accounts with kMinUid <= uid < kMaxUid and a real shell, sorted by name.
-std::vector<Account> parse_passwd(const std::string &text);
+// Login accounts with min_uid <= uid < kMaxUid and a real shell, sorted by name.
+std::vector<Account> parse_passwd(const std::string &text, uid_t min_uid = kMinUid);
 // Fills groups and admin of each account.
 void attach_groups(std::vector<Account> &accounts, const std::vector<Group> &groups, const std::string &admin);
 // "wheel" (Arch, Fedora) when it exists, else "sudo" (Debian), else "".

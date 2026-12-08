@@ -97,6 +97,14 @@ bool process_running(const std::string &comm);
 bool ensure_running(const std::vector<std::string> &argv);
 // Finds an executable in $PATH.
 std::string which(const std::string &prog);
+// argv to run a command as root: argv itself when this process is root
+// already (a Puppy-style root session), else prefixed with pkexec. Empty when
+// it is neither root nor has pkexec.
+std::vector<std::string> as_root(std::vector<std::string> argv);
+// The same with the two facts given, for tests.
+std::vector<std::string> as_root(std::vector<std::string> argv, bool is_root, bool have_pkexec);
+// Whether as_root() can run anything.
+bool can_run_as_root();
 // Preferred terminal emulator command (fl-term, then fallbacks)
 std::string terminal_command();
 

@@ -26,8 +26,9 @@ namespace {
 
 // runs the helper through pkexec in a thread; done() in the FLTK thread
 void run_helper(std::vector<std::string> args, std::function<void(int, const std::string &)> done) {
-  std::vector<std::string> argv = {"pkexec", settings_helper_path(), "system"};
+  std::vector<std::string> argv = {settings_helper_path(), "system"};
   argv.insert(argv.end(), args.begin(), args.end());
+  argv = as_root(argv);
   struct Res { int code; std::string out; std::function<void(int, const std::string &)> done; };
   std::thread([argv, done] {
     Res *r = new Res{0, "", done};
@@ -136,7 +137,7 @@ public:
   }
 
   void run(const char *what, std::vector<std::string> args) {
-    if (which("pkexec").empty()) {
+    if (!can_run_as_root()) {
       fl_alert(_("%s needs pkexec (polkit)."), what);
       update();
       return;

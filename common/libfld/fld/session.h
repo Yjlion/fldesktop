@@ -29,8 +29,11 @@ void wait_power();
 // false when logind says the action is not possible here ("no", "na")
 bool can_power(PowerAction a);
 // the command run_power() falls back to without logind on the system bus:
-// systemctl, else loginctl (elogind; systemd's loginctl has no power verbs)
-std::vector<std::string> power_command(const std::string &action, bool have_loginctl, bool have_systemctl);
+// systemctl, else loginctl (elogind; systemd's loginctl has no power verbs),
+// else, in a root session without either (Puppy Linux), the init's own
+// poweroff / reboot and /sys/power/state for suspend and hibernate
+std::vector<std::string> power_command(const std::string &action, bool have_loginctl, bool have_systemctl,
+                                       bool is_root = false);
 
 // Asks first for log out, restart and shut down (Lock and Suspend just run);
 // returns true when the action was started.

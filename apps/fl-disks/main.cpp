@@ -378,17 +378,18 @@ void set_status(const std::string &s) {
 void run_helper(const std::vector<std::string> &args, const std::string &doing, const std::string &done_text,
                 std::function<void(const std::string &)> done = nullptr) {
   if (A.busy) return;
-  if (fld::which("pkexec").empty()) {
+  if (!fld::can_run_as_root()) {
     fl_alert("pkexec (polkit) is needed to change disks.");
     return;
   }
   A.busy = true;
   update_buttons();
-  set_status(doing + " (polkit asks for an administrator password)");
+  set_status(geteuid() == 0 ? doing : doing + " (polkit asks for an administrator password)");
   A.progress->value(0);
   A.progress->show();
-  std::vector<std::string> cmd{"pkexec", helper_path()};
+  std::vector<std::string> cmd{helper_path()};
   cmd.insert(cmd.end(), args.begin(), args.end());
+  cmd = fld::as_root(cmd);
   std::thread([cmd, done, done_text]() {
     std::vector<std::string> lines;
     int rc = fld::run_lines(cmd, [&](const std::string &line) {

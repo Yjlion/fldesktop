@@ -40,6 +40,11 @@ static void test_util() {
   CHECK_EQ(fld::extension("x/Photo.JPG"), std::string("jpg"));
   CHECK_EQ(fld::extension(".bashrc"), std::string(""));
   CHECK_EQ(fld::abs_path("/a/./b/../c"), std::string("/a/c"));
+  // as_root: as is for a root session (Puppy), through pkexec otherwise
+  using V = std::vector<std::string>;
+  CHECK(fld::as_root({"helper", "x"}, true, false) == (V{"helper", "x"}));
+  CHECK(fld::as_root({"helper", "x"}, false, true) == (V{"pkexec", "helper", "x"}));
+  CHECK(fld::as_root({"helper"}, false, false).empty());
   CHECK_EQ(fld::human_size(512), std::string("512 B"));
   CHECK_EQ(fld::human_size(1536), std::string("1.5 KiB"));
   auto w = fld::shell_split("a 'b c' \"d \\\"e\\\"\" f\\ g");
@@ -824,6 +829,12 @@ int main() {
   CHECK_EQ(fld::power_command("suspend", false, true)[0], std::string("systemctl"));
   CHECK_EQ(fld::power_command("suspend", false, true)[1], std::string("suspend"));
   CHECK(fld::power_command("reboot", false, false).empty());
+  // a root session without logind (Puppy Linux)
+  CHECK(fld::power_command("reboot", false, false, true) == std::vector<std::string>{"reboot"});
+  CHECK(fld::power_command("poweroff", false, false, true) == std::vector<std::string>{"poweroff"});
+  CHECK_EQ(fld::power_command("suspend", false, false, true)[2], std::string("echo mem > /sys/power/state"));
+  CHECK(fld::power_command("lock", false, false, true).empty());
+  CHECK_EQ(fld::power_command("reboot", false, true, true)[0], std::string("systemctl"));
 
   // moving tabs: payloads, one claimer wins, a refused tab goes back
   {

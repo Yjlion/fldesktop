@@ -231,6 +231,17 @@ int main() {
     CHECK_EQ(admin_group(parse_group("users:x:100:\n")), std::string(""));
     auto acc = parse_passwd(passwd);
     CHECK_EQ(acc.size(), 2u);
+    // UID_MIN from login.defs; Puppy's spot (uid 502) counts with UID_MIN 500
+    CHECK_EQ(parse_uid_min("# x\nUID_MIN\t\t\t 500\nUID_MAX 60000\n"), (uid_t)500);
+    CHECK_EQ(parse_uid_min(""), kMinUid);
+    CHECK_EQ(parse_uid_min("UID_MIN 0\n"), kMinUid);
+    CHECK_EQ(parse_uid_min("UID_MIN 5x\n"), kMinUid);
+    {
+      auto pup = parse_passwd("root:x:0:0:root:/root:/bin/sh\nspot:x:502:502:Linux User,,,:/home/spot:/bin/sh\n", 500);
+      CHECK_EQ(pup.size(), 1u);
+      CHECK_EQ(pup[0].name, std::string("spot"));
+      CHECK(parse_passwd("spot:x:502:502::/home/spot:/bin/sh\n").empty());
+    }
     CHECK_EQ(acc[0].name, std::string("ana"));
     CHECK_EQ(acc[1].real_name, std::string("Zoe Smith"));
     attach_groups(acc, groups, "wheel");

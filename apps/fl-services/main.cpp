@@ -304,6 +304,13 @@ int main(int argc, char **argv) {
       if (s) act(s->running() ? "restart" : "start");
     }
   });
+  fld::set_context_menu(g_list, [](fld::Menu &m) {
+    m.button(g_start).button(g_stop).button(g_restart).divider().button(g_enable).button(g_disable).divider();
+    const svc::Service *s = selected();
+    m.item("Copy Name", [] {
+      if (const svc::Service *s = selected()) Fl::copy(s->name.c_str(), (int)s->name.size(), 1);
+    }, s ? 0 : FL_MENU_INACTIVE);
+  });
   g_status_buf = new Fl_Text_Buffer();
   Fl_Text_Display *d = new Fl_Text_Display(0, y + lh, W, H - y - 26 - lh);
   d->buffer(g_status_buf);

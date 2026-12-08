@@ -1005,7 +1005,7 @@ int main(int argc, char **argv) {
   g_status->labelcolor(fld::palette().fg_dim);
   g_win->end();
   g_win->resizable(g_scroll);
-  g_win->size_range(700, 500);
+  g_win->size_range(600, 420);
   g_win->callback([](Fl_Widget *w, void *) {
     if (Fl::event() == FL_SHORTCUT && Fl::event_key() == FL_Escape) return;
     if (confirm_discard()) w->hide();

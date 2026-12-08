@@ -58,6 +58,8 @@ public:
   Fl_Progress *bar;
   Fl_Button *cancel;
   pk::Job job;
+  bool allow_cancel = true; // PackageKit's allow-cancel for the step running now
+  bool canceling = false;   // Cancel was asked for; waiting for PackageKit to stop
   ProgressWindow(const std::string &title) : Fl_Double_Window(440, 150) {
     copy_label(title.c_str());
     status = new Fl_Box(16, 14, 408, 24, "Starting");
@@ -70,25 +72,72 @@ public:
     bar->minimum(0);
     bar->maximum(100);
     bar->selection_color(fld::palette().accent);
-    cancel = new Fl_Button(324, 104, 100, 30, "Cancel");
-    cancel->callback([](Fl_Widget *w, void *) {
-      ProgressWindow *p = (ProgressWindow *)w->window();
-      p->job.cancel();
-      w->deactivate();
-    });
+    cancel = new Fl_Button(304, 104, 120, 30, "Cancel");
+    cancel->callback([](Fl_Widget *w, void *) { ((ProgressWindow *)w->window())->request_close(); });
     end();
     set_modal();
-    callback([](Fl_Widget *, void *) {}); // closing is not allowed; use Cancel
+    // the close button does what Cancel does: it never leaves the window stuck
+    callback([](Fl_Widget *w, void *) { ((ProgressWindow *)w)->request_close(); });
     fld::set_window_icon(this, "fl-packages");
   }
+  ~ProgressWindow() override { Fl::remove_timeout(cancel_timeout, this); }
   void update(const pk::Progress &p) {
     status->copy_label(p.status.c_str());
     package->copy_label(fld::escape_at(p.package).c_str());
     if (p.percent >= 0) bar->value((float)p.percent);
-    p.allow_cancel ? cancel->activate() : cancel->deactivate();
+    allow_cancel = p.allow_cancel;
+    update_button();
     redraw();
   }
+  // Cancel when PackageKit can stop the step; otherwise (or when a cancel is
+  // not answered) the window can be hidden and the change finishes unseen.
+  void request_close() {
+    if (allow_cancel && !canceling) {
+      canceling = true;
+      job.cancel();
+      status->label("Canceling");
+      Fl::add_timeout(10.0, cancel_timeout, this);
+      update_button();
+      return;
+    }
+    if (fl_choice("This step can't be stopped safely.\n\nHide this window and let it finish in the background?",
+                  "Keep Open", "Hide", nullptr) != 1)
+      return;
+    hide();
+  }
+
+  // a new transaction (after the simulation) starts with a fresh Cancel
+  void reset_cancel() {
+    Fl::remove_timeout(cancel_timeout, this);
+    canceling = cancel_unanswered = false;
+    allow_cancel = true;
+    update_button();
+  }
+
+private:
+  bool cancel_unanswered = false;
+  static void cancel_timeout(void *v) {
+    ProgressWindow *p = (ProgressWindow *)v;
+    p->cancel_unanswered = true;
+    p->update_button();
+  }
+  void update_button() {
+    bool hide_mode = !allow_cancel || cancel_unanswered;
+    cancel->label(hide_mode ? "Hide" : canceling ? "Canceling…" : "Cancel");
+    cancel->tooltip(hide_mode ? "Hide this window; the change goes on in the background" : nullptr);
+    canceling && !hide_mode ? cancel->deactivate() : cancel->activate();
+    cancel->redraw();
+  }
 };
+
+// "could not find or read package" (pacman): the lists name a file the mirror
+// no longer has
+std::string error_hint(const std::string &text) {
+  if (text.find("could not find or read package") == std::string::npos &&
+      text.find("failed retrieving file") == std::string::npos)
+    return "";
+  return "\n\nThe package lists may be out of date: click Check Now on the Updates tab, then try again.";
+}
 
 // ---- the apply flow: simulate, confirm, run, retry untrusted ------------------------
 
@@ -190,7 +239,7 @@ void apply(Action a, const std::vector<std::string> &ids, const std::string &tit
         return;
       }
       if (e) {
-        if (e.code != -1) fl_alert("%s failed.\n\n%s", title.c_str(), e.text.c_str());
+        if (e.code != -1) fl_alert("%s failed.\n\n%s%s", title.c_str(), e.text.c_str(), error_hint(e.text).c_str());
         finish(false);
         return;
       }
@@ -201,15 +250,17 @@ void apply(Action a, const std::vector<std::string> &ids, const std::string &tit
   (*win)->job = start(a, ids, true, true, [a, ids, win, finish, run_real_ptr, title](
                                               const std::vector<pk::Package> &changes, const pk::Error &e) {
     if (e && !e.untrusted()) {
-      if (e.code != -1) fl_alert("%s is not possible.\n\n%s", title.c_str(), e.text.c_str());
+      if (e.code != -1)
+        fl_alert("%s is not possible.\n\n%s%s", title.c_str(), e.text.c_str(), error_hint(e.text).c_str());
       finish(false);
       return;
     }
-    if (!e && !confirm_changes(a, ids, changes)) {
+    if ((*win)->canceling || (!e && !confirm_changes(a, ids, changes))) {
       finish(false);
       return;
     }
     (*win)->status->label("Starting");
+    (*win)->reset_cancel();
     (*run_real_ptr)(true);
   }, progress);
 }
@@ -480,7 +531,7 @@ public:
     status->labelcolor(fld::palette().fg_dim);
     end();
     resizable(tabs);
-    size_range(760, 480);
+    size_range(640, 420);
     fld::set_window_icon(this, "fl-packages");
     make_context_menus();
   }
@@ -859,7 +910,10 @@ public:
         t += "Group: " + pk::group_text(x.group) + "\n";
       }
       if (!p.repo.empty()) t += "Repository: " + p.repo + "\n";
-      if (e) t += e.text;
+      if (e) {
+        std::string h = error_hint(e.text);
+        t += "\n" + (h.empty() ? e.text : "The details could not be read." + h) + "\n";
+      }
       sw_buf->text(t.c_str());
     });
   }

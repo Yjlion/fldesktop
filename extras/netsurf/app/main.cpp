@@ -581,7 +581,7 @@ int main(int argc, char **argv) {
   }
   if (urls.empty()) urls.push_back("");
   Win *w = new Win(1000, 720);
-  w->show(1, argv);
+  w->show(); // not show(argc, argv): it resets the theme colors (menus turn navy)
   app.next_window = w;
   nsfl::open(urls[0].empty() ? home_page() : nsfl::omni_url(urls[0]));
   for (size_t i = 1; i < urls.size(); i++) nsfl::open(nsfl::omni_url(urls[i]), w->view(), true);

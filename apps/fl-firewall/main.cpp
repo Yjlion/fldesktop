@@ -24,7 +24,7 @@ int main(int argc, char **argv) {
   fw::FirewallView *view = new fw::FirewallView(12, 12, 876, 596);
   win->resizable(view);
   win->end();
-  win->size_range(760, 480);
+  win->size_range(640, 420);
   fld::set_window_icon(win, "fl-firewall");
   static bool was_panic = false, known = false;
   fw::Client::get().on_changed = [view] {

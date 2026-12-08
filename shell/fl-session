@@ -26,6 +26,23 @@ if [ -r "$conf" ]; then
 	set +a
 fi
 
+# Virtual machine display adapters (VMware SVGA, VirtualBox, QXL, virtio-gpu
+# without 3D, Hyper-V) often draw no hardware cursor, or draw it in the wrong
+# place: use a software cursor there. Set WLR_NO_HARDWARE_CURSORS=0 in
+# ~/.config/fldesktop/environment to keep the hardware one.
+is_vm() {
+	if command -v systemd-detect-virt >/dev/null 2>&1; then
+		systemd-detect-virt --vm --quiet
+		return
+	fi
+	grep -qw hypervisor /proc/cpuinfo 2>/dev/null && return 0
+	cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null |
+		grep -qiE 'vmware|qemu|kvm|virtualbox|innotek|xen|bochs|parallels|bhyve|virtual machine'
+}
+if [ -z "${WLR_NO_HARDWARE_CURSORS+x}" ] && is_vm; then
+	export WLR_NO_HARDWARE_CURSORS=1
+fi
+
 # fl-wm always draws the window decorations (xdg-decoration, server side), so
 # libdecor's plugins (GTK, cairo) would only be loaded and set up for nothing:
 # about 110 ms in every FLTK app's start on a slow machine. An empty plugin

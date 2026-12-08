@@ -13,6 +13,21 @@ elif [ -d /usr/share/icons/fldesktop-cursors/cursors ]; then
 	export XCURSOR_THEME=fldesktop-cursors
 fi
 [ -n "$size" ] && export XCURSOR_SIZE="$size"
+# Virtual machine display adapters (VMware SVGA, VirtualBox, QXL, virtio-gpu
+# without 3D, Hyper-V) often draw no hardware cursor, or draw it in the wrong
+# place: use a software cursor there. (as fl-session does)
+is_vm() {
+	if command -v systemd-detect-virt >/dev/null 2>&1; then
+		systemd-detect-virt --vm --quiet
+		return
+	fi
+	grep -qw hypervisor /proc/cpuinfo 2>/dev/null && return 0
+	cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null |
+		grep -qiE 'vmware|qemu|kvm|virtualbox|innotek|xen|bochs|parallels|bhyve|virtual machine'
+}
+if [ -z "${WLR_NO_HARDWARE_CURSORS+x}" ] && is_vm; then
+	export WLR_NO_HARDWARE_CURSORS=1
+fi
 # cage draws the frame (-d), so libdecor needs none of its plugins. Its GTK
 # plugin would load GTK, which asks xdg-desktop-portal for its settings: that
 # starts the portal, its GTK backend and the AT-SPI bus before anyone has

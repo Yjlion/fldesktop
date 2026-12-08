@@ -280,13 +280,85 @@ public:
   }
 };
 
+static const Fl_Color kCardColor = fl_rgb_color(0x10, 0x16, 0x22);
+
+// ---- the card's fields: rounded, flat, with an accent ring when focused ----
+
+static const Fl_Boxtype kFieldBox = FL_FREE_BOXTYPE;
+
+static void field_box(int x, int y, int w, int h, Fl_Color c) {
+  fl_color(kCardColor); // the corners
+  fl_rectf(x, y, w, h);
+  fl_color(c);
+  fl_rounded_rectf(x, y, w, h, 6);
+  fl_color(fl_color_average(c, FL_BLACK, 0.75f));
+  fl_rounded_rect(x, y, w, h, 6);
+}
+
+static void draw_focus_ring(Fl_Widget *w) {
+  if (Fl::focus() != w) return;
+  fl_color(fld::palette().accent);
+  fl_line_style(FL_SOLID, 2);
+  fl_rounded_rect(w->x(), w->y(), w->w(), w->h(), 6);
+  fl_line_style(0);
+}
+
+// a text field (user name, password)
+template <class Input> class Field : public Input {
+public:
+  Field(int x, int y, int w, int h, const char *l) : Input(x, y, w, h, l) {
+    this->box(kFieldBox);
+    this->color(FL_BACKGROUND2_COLOR);
+    this->textsize(15);
+    this->cursor_color(fld::palette().accent);
+  }
+  void draw() override {
+    Input::draw();
+    draw_focus_ring(this);
+  }
+  int handle(int e) override {
+    if (e == FL_FOCUS || e == FL_UNFOCUS) this->redraw();
+    return Input::handle(e);
+  }
+};
+
+// a drop-down list (user, session): the field with one chevron
+class FieldChoice : public Fl_Choice {
+public:
+  FieldChoice(int x, int y, int w, int h, const char *l) : Fl_Choice(x, y, w, h, l) {
+    box(kFieldBox);
+    down_box(FL_FLAT_BOX);
+    color(FL_BACKGROUND2_COLOR);
+    textsize(15);
+  }
+  void draw() override {
+    draw_box(kFieldBox, color());
+    int ax = x() + w() - 22, ay = y() + h() / 2;
+    fl_color(active_r() ? textcolor() : fl_inactive(textcolor()));
+    fl_line_style(FL_SOLID | FL_CAP_ROUND | FL_JOIN_ROUND, 2);
+    fl_line(ax - 5, ay - 2, ax, ay + 3, ax + 5, ay - 2);
+    fl_line_style(0);
+    if (const Fl_Menu_Item *m = mvalue()) {
+      fl_font(textfont(), textsize());
+      fl_color(active_r() ? textcolor() : fl_inactive(textcolor()));
+      fl_draw(m->label(), x() + 10, y(), w() - 44, h(), FL_ALIGN_LEFT | FL_ALIGN_CLIP);
+    }
+    draw_focus_ring(this);
+    draw_label();
+  }
+  int handle(int e) override {
+    if (e == FL_FOCUS || e == FL_UNFOCUS) redraw();
+    return Fl_Choice::handle(e);
+  }
+};
+
 class Card : public Fl_Group {
 public:
   Card(int x, int y, int w, int h) : Fl_Group(x, y, w, h) {}
   std::string pic_path_;
   std::unique_ptr<Fl_Image> pic_;
   void draw() override {
-    fl_color(fl_rgb_color(0x10, 0x16, 0x22));
+    fl_color(kCardColor);
     fl_rounded_rectf(x(), y(), w(), h(), 14);
     if (!g_pictures) {
       draw_children();
@@ -344,7 +416,7 @@ static void power(const char *what) {
   fld::run_power(what);
 }
 
-static void style_input(Fl_Widget *w) {
+static void style_input(Fl_Widget *w) { // the label above the field
   w->labelcolor(FL_WHITE);
   w->labelsize(13);
   w->align(FL_ALIGN_TOP_LEFT);
@@ -364,6 +436,7 @@ int main(int argc, char **argv) {
   const char *ini_path = "/etc/fldesktop/greeter.ini";
   if (fld::file_exists(ini_path)) fld::set_desktop_config_path(ini_path);
   fld::init_app("fl-greet", 0, nullptr);
+  Fl::set_boxtype(kFieldBox, field_box, 10, 2, 20, 4);
   fld::Ini cfg;
   cfg.load(ini_path);
   g_clock24 = cfg.get_bool("Greeter", "Clock24", true);
@@ -392,9 +465,9 @@ int main(int argc, char **argv) {
   Card *card = new Card((W - CW) / 2, g_card_y, CW, CH);
   g_card = card;
   int cx = card->x() + 30, cy = card->y() + 24 + pic_room, iw = CW - 60;
-  g_user_choice = new Fl_Choice(cx, cy + 18, iw, 32, "User");
+  g_user_choice = new FieldChoice(cx, cy + 18, iw, 32, "User");
   style_input(g_user_choice);
-  g_user_input = new Fl_Input(cx, cy + 18, iw, 32, "User name");
+  g_user_input = new Field<Fl_Input>(cx, cy + 18, iw, 32, "User name");
   style_input(g_user_input);
   for (auto &u : g_users) {
     std::string label = u.real_name.empty() ? u.name : u.real_name + " (" + u.name + ")";
@@ -404,18 +477,21 @@ int main(int argc, char **argv) {
   else g_user_input->hide();
   g_user_choice->callback([](Fl_Widget *, void *) { g_win->redraw(); g_pass->take_focus(); });
 
-  g_pass = new Fl_Secret_Input(cx, cy + 74, iw, 32, "Password");
+  g_pass = new Field<Fl_Secret_Input>(cx, cy + 74, iw, 32, "Password");
   style_input(g_pass);
   g_pass->when(FL_WHEN_ENTER_KEY_ALWAYS);
   g_pass->callback([](Fl_Widget *, void *) { login(); });
 
-  g_session_choice = new Fl_Choice(cx, cy + 130, iw - 110, 32, "Session");
+  g_session_choice = new FieldChoice(cx, cy + 130, iw - 110, 32, "Session");
   style_input(g_session_choice);
   for (auto &s : g_sessions) g_session_choice->add(fld::escape_at(s.name).c_str());
   g_session_choice->value(0);
 
   g_login_btn = new Fl_Button(cx + iw - 100, cy + 130, 100, 32, "Log In");
+  g_login_btn->box(kFieldBox);
+  g_login_btn->down_box(kFieldBox);
   g_login_btn->color(fld::palette().accent);
+  g_login_btn->selection_color(fl_darker(fld::palette().accent));
   g_login_btn->labelcolor(FL_WHITE);
   g_login_btn->callback([](Fl_Widget *, void *) { login(); });
 

@@ -290,6 +290,7 @@ static void menu_cb(Fl_Widget *, void *v) {
   Doc *d = current();
   switch (id) {
     case 1: new_doc(); break;
+    case 90: fld::spawn({fld::self_program("fl-edit"), "--new-window"}); break;
     case 2: {
       std::string dir = d && !d->path.empty() ? fld::dirname(d->path) : fld::home_dir();
       Fl_File_Chooser fc(dir.c_str(), "*", Fl_File_Chooser::MULTI, "Open Files");
@@ -664,6 +665,19 @@ public:
 };
 
 int main(int argc, char **argv) {
+  // files opened while Text Editor runs become tabs of its window
+  // (--new-window: a window of its own)
+  {
+    std::vector<std::string> files;
+    bool own = false;
+    for (int i = 1; i < argc; i++) {
+      std::string a = argv[i];
+      if (a == "--new-window" || a == "--adopt-tab" || a == "-h" || a == "--help") own = true;
+      else if (!a.empty() && a[0] != '-')
+        files.push_back(fld::abs_path(fld::starts_with(a, "file://") ? fld::uri_decode(a.substr(7)) : a));
+    }
+    if (!own && !files.empty() && fld::send_to_running("fl-edit", files)) return 0;
+  }
   fld::init_app("fl-edit", argc, argv);
   load_settings();
   make_styles();
@@ -672,6 +686,7 @@ int main(int argc, char **argv) {
   g_menu = new fld::MenuBar(0, 0, W, MH);
   g_menu->box(FL_FLAT_BOX);
   g_menu->add("&File/&New", FL_CTRL + 'n', menu_cb, (void *)1);
+  g_menu->add("&File/New &Window", FL_CTRL + FL_SHIFT + 'n', menu_cb, (void *)90);
   g_menu->add("&File/&Open…", FL_CTRL + 'o', menu_cb, (void *)2);
   g_menu->add("&File/Open &Recent", 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER);
   g_menu->add("&File/&Save", FL_CTRL + 's', menu_cb, (void *)3);
@@ -784,7 +799,11 @@ int main(int argc, char **argv) {
   int opened = 0;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
-    if (a == "-h" || a == "--help") { printf("Usage: fl-edit [files...]\n"); return 0; }
+    if (a == "-h" || a == "--help") {
+      printf("Usage: fl-edit [--new-window] [files...]\n"
+             "Files open as tabs of the running Text Editor; --new-window opens a window of its own.\n");
+      return 0;
+    }
     if (a == "--adopt-tab" && i + 1 < argc) {
       // a tab dragged out of another window
       std::string state;
@@ -811,6 +830,11 @@ int main(int argc, char **argv) {
   sync_menus();
   fld::remember_window_size(g_win, "fl-edit");
   g_win->show(); // not show(argc, argv): it resets the theme colors
+  fld::listen_for_instances("fl-edit", [](const std::vector<std::string> &files) {
+    for (auto &f : files) open_file(f);
+    g_win->show(); // raise it
+    if (current()) current()->ed->take_focus();
+  });
   current()->ed->take_focus();
   update_status();
   return Fl::run();

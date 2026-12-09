@@ -616,6 +616,12 @@ if(TARGET fl-webcam-util)
   add_test(NAME webcam COMMAND test_webcam)
 endif()
 
+if(TARGET fl-torbrowser-util)
+  add_executable(test_torbrowser test_torbrowser.cpp)
+  target_link_libraries(test_torbrowser PRIVATE fl-torbrowser-util)
+  add_test(NAME torbrowser COMMAND test_torbrowser)
+endif()
+
 if(TARGET fl-media-player-util)
   add_executable(test_media_player test_media_player.cpp)
   target_link_libraries(test_media_player PRIVATE fl-media-player-util)

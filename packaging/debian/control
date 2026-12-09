@@ -85,7 +85,7 @@ Recommends: fldesktop-greeter, adwaita-icon-theme, fonts-dejavu-core, fldesktop-
             fldesktop-passwords, fldesktop-pinentry, fldesktop-logs, fldesktop-services, fldesktop-paint, fldesktop-fonts, fldesktop-clock, fldesktop-remote, fldesktop-scan,
             plymouth, plymouth-themes, fldesktop-plymouth-theme, power-profiles-daemon, avahi-daemon, libnss-mdns,
             gnome-keyring, libpam-gnome-keyring, orca, malcontent
-Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf, libreoffice-gtk3
+Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf, fldesktop-torbrowser, libreoffice-gtk3
 Description: lightweight Wayland desktop built with FLTK (metapackage)
  fldesktop is a small desktop environment for Wayland made with the FLTK
  toolkit: its own wlroots compositor, a taskbar panel, an application
@@ -569,3 +569,13 @@ Depends: ${shlibs:Depends}, ${misc:Depends}
 Description: fldesktop first-login tour
  fl-welcome is a short tour at the first login: light or dark, the accent
  colour, a wallpaper, the panel position, the keyboard layout and Flathub.
+
+Package: fldesktop-torbrowser
+Architecture: any
+Depends: curl, gpgv, xz-utils, tar, ${shlibs:Depends}, ${misc:Depends}
+Recommends: gpg
+Description: fldesktop Tor Browser launcher
+ fl-torbrowser downloads Tor Browser from the Tor Project for the user,
+ checks its signature against the Tor Browser Developers' key, unpacks it
+ in the home folder and starts it. Tor Browser then keeps itself up to date.
+ Builds are published for x86_64 and aarch64 (Raspberry Pi) computers.

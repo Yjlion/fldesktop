@@ -8,7 +8,8 @@ pkgname=(fldesktop fldesktop-wm fldesktop-shell fldesktop-greeter fldesktop-term
          fldesktop-polkit-agent fldesktop-network fldesktop-notifyd xdg-desktop-portal-fl
          fldesktop-printers fldesktop-bluetooth fldesktop-packages fldesktop-flatpak fldesktop-firewall
          fldesktop-lock fldesktop-icon-theme fldesktop-l10n fldesktop-plymouth-theme fldesktop-keyring
-         fldesktop-passwords fldesktop-pinentry fldesktop-logs fldesktop-services fldesktop-paint fldesktop-fonts fldesktop-clock fldesktop-remote fldesktop-scan fldesktop-welcome)
+         fldesktop-passwords fldesktop-pinentry fldesktop-logs fldesktop-services fldesktop-paint fldesktop-fonts fldesktop-clock fldesktop-remote fldesktop-scan fldesktop-welcome
+         fldesktop-torbrowser)
 pkgver=0.1.0.r18.ga0a76c4
 pkgrel=1
 pkgdesc="Lightweight Wayland desktop built with FLTK"
@@ -98,6 +99,7 @@ package_fldesktop() {
               'fldesktop-clock: clocks, alarms and timers'
               'fldesktop-remote: VNC and RDP remote desktop viewer'
               'fldesktop-scan: document scanner (SANE)'
+              'fldesktop-torbrowser: installs and starts Tor Browser'
               'gnome-keyring: saved passwords'
               'orca: screen reader'
               'malcontent: parental controls'
@@ -328,6 +330,12 @@ package_fldesktop-welcome() {
   optdepends=('flatpak: Flathub')
   _app welcome
   _install_files etc/xdg/autostart/fl-welcome.desktop
+}
+package_fldesktop-torbrowser() {
+  pkgdesc="fldesktop Tor Browser launcher (downloads Tor Browser from the Tor Project)"
+  depends=(fltk curl gnupg xz tar)
+  _app torbrowser
+  _install_files usr/share/fldesktop/torbrowser-keyring.gpg
 }
 package_fldesktop-calc()  { pkgdesc="fldesktop calculator"; depends=(fltk); _app calc; }
 package_fldesktop-view()  { pkgdesc="fldesktop image viewer"; depends=(fltk); _app view; }

@@ -1,0 +1,33 @@
+.TH FL-TORBROWSER 1 "December 2026" "fldesktop 0.2.4" "fldesktop"
+.SH NAME
+fl-torbrowser \- install and start Tor Browser
+.SH SYNOPSIS
+\fBfl-torbrowser\fR [\fB\-\-setup\fR | \fB\-\-remove\fR]
+.SH DESCRIPTION
+Starts Tor Browser. The first time, it offers to install it: it reads the
+latest release for this processor (x86_64, aarch64 such as the Raspberry
+Pi, or i686) from the Tor Project, downloads it, checks its OpenPGP
+signature with \fBgpgv\fR(1) against the Tor Browser Developers' key
+(EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290) and unpacks it into
+\fI~/.local/share/fldesktop/torbrowser\fR. From then on Tor Browser keeps
+itself up to date. When the Tor Project signs with a new subkey, the key is
+fetched again from keys.openpgp.org (with \fBgpg\fR(1)) and used only if it
+has that fingerprint.
+.PP
+The package is optional: the fldesktop desktop does not install it.
+.SH OPTIONS
+.TP
+\fB\-\-setup\fR
+Show the window even when Tor Browser is installed: reinstall or remove it.
+.TP
+\fB\-\-remove\fR
+Ask to remove Tor Browser with its profile (bookmarks, settings, history).
+.SH FILES
+.TP
+\fI~/.local/share/fldesktop/torbrowser/tor-browser\fR
+Tor Browser and its profile.
+.TP
+\fI/usr/share/fldesktop/torbrowser-keyring.gpg\fR
+The Tor Browser Developers' signing key.
+.SH SEE ALSO
+\fBfl-web\fR(1), \fBgpgv\fR(1)

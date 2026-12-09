@@ -1,0 +1,5 @@
+usr/bin/fl-torbrowser
+usr/share/applications/fl-torbrowser.desktop
+usr/share/icons/hicolor/scalable/apps/fl-torbrowser.svg
+usr/share/man/man1/fl-torbrowser.1
+usr/share/fldesktop/torbrowser-keyring.gpg

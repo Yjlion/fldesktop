@@ -157,6 +157,7 @@ APPS_MONO = {
     "fl-keyring": "dialog-password", "fl-logs": "text-x-generic", "fl-services": "applications-system",
     "fl-paint": "applications-graphics", "fl-fonts": "preferences-desktop-font", "fl-clock": "alarm",
     "fl-remote": "video-display", "fl-scan": "scanner", "fl-welcome": "help-about",
+    "fl-torbrowser": "web-browser",
 }
 
 

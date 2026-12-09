@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Tor Browser
+GenericName=Private Web Browser
+Comment=Browse privately through the Tor network (installed from the Tor Project on first use)
+Exec=fl-torbrowser
+TryExec=fl-torbrowser
+Icon=fl-torbrowser
+Terminal=false
+Categories=Network;WebBrowser;
+Keywords=tor;onion;anonymous;privacy;browser;web;
+StartupWMClass=fl-torbrowser
+Actions=setup;
+
+[Desktop Action setup]
+Name=Reinstall or Remove…
+Exec=fl-torbrowser --setup

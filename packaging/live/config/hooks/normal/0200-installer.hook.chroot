@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs in the live system's chroot while the image is built: keeps the two
+# GRUB packages so the installer can put in the one the computer needs
+# (UEFI or BIOS) without the network. They conflict, so neither is installed.
+set -e
+mkdir -p /usr/share/fldesktop-installer
+cd /usr/share/fldesktop-installer
+apt-get download grub-efi-amd64 grub-pc
+ls -l

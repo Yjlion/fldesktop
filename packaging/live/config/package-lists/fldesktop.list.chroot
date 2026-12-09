@@ -7,7 +7,6 @@ plymouth
 plymouth-themes
 fldesktop-plymouth-theme
 # hardware, network, sound
-firmware-linux-free
 network-manager
 pipewire-audio
 wireplumber

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install fldesktop
+Comment=Install this system to the computer's disk
+Exec=fldesktop-install
+Icon=calamares
+Terminal=false
+Categories=System;
+Keywords=installer;calamares;disk;

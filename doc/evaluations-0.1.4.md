@@ -93,14 +93,37 @@ risk:
   hand. It builds the amd64 ISO and keeps it as a build artifact for 14 days.
   It does not publish to Pages, because the files are large.
 
+### Installer and size (later)
+
+- **Calamares** installs the live system (`fldesktop-install`, the
+  "Install fldesktop" icon on the live desktop, and a button in Welcome).
+  The settings are in `config/includes.chroot/etc/calamares`. It copies the
+  squashfs, removes the live packages and the installer, turns off the
+  automatic login, and puts in `grub-efi-amd64` or `grub-pc` from copies kept
+  in the image. The first user is in the `sudo` group.
+- **Size.** The ISO went from 1,479 MB to 1,224 MB, with Calamares and Qt 6
+  added:
+  - a list of laptop firmware instead of all of non-free-firmware (netronome,
+    marvell-prestera and similar were 300 MB unpacked)
+  - xz squashfs with 1 MiB blocks and the x86 filter
+  - no apt indexes, memtest or zsync
+  - three large Recommends pinned out (`config/archives/live-size.pref.chroot`)
+
+  Docs and man pages are kept.
+- **Checked in QEMU** (UEFI, OVMF): the live desktop boots, Calamares erases a
+  20 GB disk and installs, and the installed system starts at fl-greet. The
+  user is in `sudo`, the Firewall works without a password, and the live and
+  installer packages are gone.
+
 ### Not done yet
 
-- **An installer.** Calamares is the usual choice for Debian live images.
 - **arm64 images.**
+- **A BIOS (legacy boot) install** has not been tried; only UEFI has.
+- **Secure Boot**: the installed system uses unsigned GRUB (no shim).
 - **Building from the packages of the same CI run.** `build.sh` already
   takes `.deb` files placed in `config/packages.chroot/`.
-- **Verification.** The workflow has not been run yet, and the ISO has not
-  been booted in QEMU.
+- **The initrd is 136 MB**: initramfs-tools copies in the firmware of the
+  graphics and Wi-Fi drivers.
 
 ## libproxy
 

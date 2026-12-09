@@ -1,0 +1,17 @@
+# Firmware for common laptops and desktops (Wi-Fi, Bluetooth, graphics,
+# sound, CPU microcode), instead of live-build's default of every
+# non-free-firmware package
+firmware-linux-free
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+firmware-amd-graphics
+firmware-intel-graphics
+firmware-sof-signed
+firmware-intel-sound
+firmware-cirrus
+amd64-microcode
+intel-microcode

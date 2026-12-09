@@ -324,6 +324,17 @@ int main(int argc, char **argv) {
                            "the panel and the keyboard. It takes a minute, and you can change everything "
                            "later in Settings.");
     t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
+    // the live system (live-boot mounts its medium at /run/live) can be
+    // installed from here; the live image ships the installer
+    if (fld::is_dir("/run/live") && !fld::which("fldesktop-install").empty()) {
+      Fl_Box *live = new Fl_Box(190, 300, W - 230, 50,
+                                "You are trying fldesktop from the live system: nothing is saved. "
+                                "Install it to keep it.");
+      live->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
+      Fl_Button *inst = new fld::ReturnButton(190, 356, 220, 34, "Install to Disk…");
+      inst->shortcut(0);
+      inst->callback([](Fl_Widget *, void *) { fld::spawn({"fldesktop-install"}); });
+    }
     g->end();
   }
   look_page();
@@ -345,7 +356,7 @@ int main(int argc, char **argv) {
     g_wiz->prev();
     update_buttons();
   });
-  g_next = new Fl_Return_Button(W - 130, H - 46, 110, 32, "Next");
+  g_next = new fld::ReturnButton(W - 130, H - 46, 110, 32, "Next");
   g_next->callback([](Fl_Widget *, void *) {
     if (g_wiz->value() == g_pages.back()) {
       finish();

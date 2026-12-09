@@ -41,6 +41,7 @@ build() {
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBEXECDIR=lib \
     -DFLD_PAM_STACK=system-auth \
+    -DFLD_ADMIN_GROUP=wheel \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DFLD_VERSION="$pkgver"
   cmake --build build
@@ -447,6 +448,9 @@ package_fldesktop-firewall() {
   depends=(fltk glib2)
   optdepends=('firewalld: the firewall service')
   _app firewall
+  # polkit's own folder is root:polkitd 0750; match it so pacman does not warn
+  install -d -o root -g 102 -m 750 "$pkgdir/usr/share/polkit-1/rules.d"
+  _install_files usr/share/polkit-1/rules.d/50-fldesktop-firewalld.rules
 }
 
 package_fldesktop-keyring() {

@@ -63,6 +63,7 @@ option(FLD_BUILD_EYES     "Build fl-eyes (eyes that follow the pointer)"  ON)
 option(FLD_BUILD_REMOTE   "Build the fl-remote VNC and RDP viewer"        ON)
 option(FLD_BUILD_SCAN     "Build the fl-scan scanner app (needs SANE)"    ON)
 option(FLD_BUILD_WELCOME  "Build the fl-welcome first-run tour"           ON)
+set(FLD_ADMIN_GROUP "sudo" CACHE STRING "Group whose members administer the system (sudo on Debian, wheel on Arch): polkit rules use it")
 # Optional browsers built from upstream sources (extras/, tools/fetch-extras.sh),
 # packaged on their own and not installed by default
 option(FLD_BUILD_DILLO    "Build fl-dillo: Dillo from its upstream source, patched, with FLTK 1.4" OFF)

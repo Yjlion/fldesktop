@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fldesktop\n"
 "Report-Msgid-Bugs-To: https://github.com/Yjlion/fldesktop/issues\n"
-"POT-Creation-Date: 2026-12-07 19:59+0000\n"
+"POT-Creation-Date: 2026-12-09 20:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,43 +17,43 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: apps/fl-diskusage/main.cpp:87
+#: apps/fl-diskusage/main.cpp:109
 msgid "Choose a folder to see what takes its space."
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:87
+#: apps/fl-diskusage/main.cpp:109
 msgid "Scanning…"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:128
+#: apps/fl-diskusage/main.cpp:151
 #, c-format
 msgid "%s in %s files"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:133
+#: apps/fl-diskusage/main.cpp:156
 #, c-format
 msgid "Scanning… %s in %s files"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:161
+#: apps/fl-diskusage/main.cpp:184
 #, c-format
 msgid "Cannot read %s."
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:170
+#: apps/fl-diskusage/main.cpp:193
 msgid "Folder to Analyse"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:171
+#: apps/fl-diskusage/main.cpp:194
 msgid "Analyse"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:183 apps/fl-settings/pages/keyboard.cpp:165
+#: apps/fl-diskusage/main.cpp:206 apps/fl-settings/pages/keyboard.cpp:165
 #: apps/fl-settings/pages/panel.cpp:145 apps/fl-settings/pages/privacy.cpp:85
 #: apps/fl-settings/pages/shortcuts.cpp:285
 #: apps/fl-settings/pages/shortcuts.cpp:357
 #: apps/fl-settings/pages/shortcuts.cpp:384
-#: apps/fl-settings/pages/startup.cpp:60 apps/fl-settings/pages/users.cpp:321
+#: apps/fl-settings/pages/startup.cpp:60 apps/fl-settings/pages/users.cpp:324
 #: apps/fl-settings/pages/users_dialogs.cpp:93
 #: apps/fl-settings/pages/users_dialogs.cpp:178
 #: apps/fl-settings/pages/users_dialogs.cpp:223
@@ -61,70 +61,70 @@ msgstr ""
 #: apps/fl-settings/settings_common.cpp:114 common/libfld/file_dialog.cpp:202
 #: common/libfld/file_dialog.cpp:441 common/libfld/file_dialog.cpp:458
 #: common/libfld/fileops_ui.cpp:127 common/libfld/fileops_ui.cpp:145
-#: common/libfld/session.cpp:258 common/libfld/session.cpp:262
-#: common/libfld/session.cpp:266 common/libfld/widgets.cpp:382
-#: shell/desktop.cpp:504 shell/panel_printers.cpp:168
+#: common/libfld/session.cpp:265 common/libfld/session.cpp:269
+#: common/libfld/session.cpp:273 common/libfld/widgets.cpp:508
+#: shell/desktop.cpp:509 shell/panel_printers.cpp:168
 msgid "Cancel"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:183 apps/fl-recorder/main.cpp:269
+#: apps/fl-diskusage/main.cpp:206 apps/fl-recorder/main.cpp:269
 msgid "Move to Trash"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:184
+#: apps/fl-diskusage/main.cpp:207
 #, c-format
 msgid "Move %s (%s) to the trash?"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:227
+#: apps/fl-diskusage/main.cpp:250
 msgid "Show This Folder"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:228 shell/launcher.cpp:298 shell/panel.cpp:894
+#: apps/fl-diskusage/main.cpp:251 shell/launcher.cpp:318 shell/panel.cpp:894
 msgid "Open"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:229
+#: apps/fl-diskusage/main.cpp:252
 msgid "Open the Folder in Files"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:231
+#: apps/fl-diskusage/main.cpp:254
 msgid "Move to Trash…"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:260
+#: apps/fl-diskusage/main.cpp:283
 msgid "Disk Usage"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:264
+#: apps/fl-diskusage/main.cpp:296
 msgid "Folder…"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:265
+#: apps/fl-diskusage/main.cpp:297
 msgid "Choose the folder to analyse (Ctrl+O)"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:268
+#: apps/fl-diskusage/main.cpp:300
 msgid "Home"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:270
+#: apps/fl-diskusage/main.cpp:302
 msgid "Whole Disk"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:271
+#: apps/fl-diskusage/main.cpp:303
 msgid "The system disk (/); folders you may not read are left out"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:273
+#: apps/fl-diskusage/main.cpp:305
 msgid "Up"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:274
+#: apps/fl-diskusage/main.cpp:306
 msgid "The folder above (Backspace)"
 msgstr ""
 
-#: apps/fl-diskusage/main.cpp:277
+#: apps/fl-diskusage/main.cpp:309
 msgid "Rescan"
 msgstr ""
 
@@ -211,7 +211,7 @@ msgstr ""
 msgid "The microphone could not be opened."
 msgstr ""
 
-#: apps/fl-recorder/main.cpp:207 shell/desktop.cpp:469
+#: apps/fl-recorder/main.cpp:207 shell/desktop.cpp:474
 msgid "New name:"
 msgstr ""
 
@@ -285,7 +285,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: apps/fl-settings/main.cpp:124 shell/launcher.cpp:519
+#: apps/fl-settings/main.cpp:124 shell/launcher.cpp:539
 msgid "Settings"
 msgstr ""
 
@@ -609,7 +609,7 @@ msgid "bluetooth pair headset headphones mouse keyboard speaker wireless"
 msgstr ""
 
 #: apps/fl-settings/pages/datetime.cpp:53
-#: apps/fl-settings/pages/datetime.cpp:189
+#: apps/fl-settings/pages/datetime.cpp:190
 msgid "Date & Time"
 msgstr ""
 
@@ -659,7 +659,7 @@ msgstr ""
 msgid "%s needs timedatectl (systemd) or pkexec (polkit)."
 msgstr ""
 
-#: apps/fl-settings/pages/datetime.cpp:190
+#: apps/fl-settings/pages/datetime.cpp:191
 msgid "date time clock timezone time zone ntp network time"
 msgstr ""
 
@@ -1028,7 +1028,7 @@ msgstr ""
 msgid "or press Super+L"
 msgstr ""
 
-#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1149
+#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1187
 msgid "Lock Screen"
 msgstr ""
 
@@ -1056,7 +1056,7 @@ msgstr ""
 msgid "lock screen locker idle timeout suspend password privacy blank screen off dpms power saving"
 msgstr ""
 
-#: apps/fl-settings/pages/login.cpp:83 apps/fl-settings/pages/login.cpp:360
+#: apps/fl-settings/pages/login.cpp:83 apps/fl-settings/pages/login.cpp:361
 msgid "Login Screen"
 msgstr ""
 
@@ -1069,7 +1069,7 @@ msgid "The image is copied to /etc/fldesktop so the login screen can read it"
 msgstr ""
 
 #: apps/fl-settings/pages/login.cpp:133 apps/fl-settings/pages/users.cpp:76
-#: apps/fl-settings/pages/users.cpp:407 apps/fl-settings/users_app.cpp:94
+#: apps/fl-settings/pages/users.cpp:410 apps/fl-settings/users_app.cpp:94
 msgid "Users"
 msgstr ""
 
@@ -1136,20 +1136,20 @@ msgstr ""
 msgid "pkexec (polkit) is needed to change the login screen."
 msgstr ""
 
-#: apps/fl-settings/pages/login.cpp:315 apps/fl-settings/pages/users.cpp:383
+#: apps/fl-settings/pages/login.cpp:315 apps/fl-settings/pages/users.cpp:386
 #, c-format
 msgid "Cannot write %s"
 msgstr ""
 
-#: apps/fl-settings/pages/login.cpp:321
+#: apps/fl-settings/pages/login.cpp:322
 msgid "Saving… (polkit asks for an administrator password)"
 msgstr ""
 
-#: apps/fl-settings/pages/login.cpp:349
+#: apps/fl-settings/pages/login.cpp:350
 msgid "Not saved: the authentication was cancelled or failed."
 msgstr ""
 
-#: apps/fl-settings/pages/login.cpp:361
+#: apps/fl-settings/pages/login.cpp:362
 msgid "login screen greeter greetd fl-greet users background display manager"
 msgstr ""
 
@@ -1581,7 +1581,7 @@ msgstr ""
 msgid "Comma separated hosts and domains that are reached directly (no_proxy)"
 msgstr ""
 
-#: apps/fl-settings/pages/proxy.cpp:116 apps/fl-settings/pages/sharing.cpp:82
+#: apps/fl-settings/pages/proxy.cpp:116 apps/fl-settings/pages/sharing.cpp:83
 #: common/displays/displays_ui.cpp:122
 msgid "Apply"
 msgstr ""
@@ -1599,61 +1599,61 @@ msgstr ""
 msgid "proxy http https socks ftp no_proxy environment internet connection"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:67 apps/fl-settings/pages/sharing.cpp:174
+#: apps/fl-settings/pages/sharing.cpp:68 apps/fl-settings/pages/sharing.cpp:175
 msgid "Sharing"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:71
+#: apps/fl-settings/pages/sharing.cpp:72
 msgid "This computer"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:72
+#: apps/fl-settings/pages/sharing.cpp:73
 msgid "Computer name:"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:75
+#: apps/fl-settings/pages/sharing.cpp:76
 msgid "Letters, digits and '-' (and '.' for a full name): how other computers and devices see this one"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:89
+#: apps/fl-settings/pages/sharing.cpp:90
 msgid "Network discovery"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:91
+#: apps/fl-settings/pages/sharing.cpp:92
 msgid "Find printers, shares and computers, and be found (mDNS)"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:92
+#: apps/fl-settings/pages/sharing.cpp:93
 msgid "The Avahi daemon: names like computer.local, and the services of the network"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:94
+#: apps/fl-settings/pages/sharing.cpp:95
 msgid "Avahi (avahi-daemon) is not installed."
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:96
+#: apps/fl-settings/pages/sharing.cpp:97
 msgid "Announce on the network"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:103
+#: apps/fl-settings/pages/sharing.cpp:104
 msgid ""
 "Others see these services in their file managers and remote desktop programs.\n"
 "Announcing a service does not start it, and the firewall may still block it."
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:140
+#: apps/fl-settings/pages/sharing.cpp:141
 #, c-format
 msgid "%s needs pkexec (polkit)."
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:150
+#: apps/fl-settings/pages/sharing.cpp:151
 #, c-format
 msgid ""
 "%s failed:\n"
 "%s"
 msgstr ""
 
-#: apps/fl-settings/pages/sharing.cpp:175
+#: apps/fl-settings/pages/sharing.cpp:176
 msgid "sharing computer name hostname mdns avahi bonjour zeroconf discovery local ssh sftp vnc samba announce"
 msgstr ""
 
@@ -2058,12 +2058,12 @@ msgstr ""
 msgid "pkexec (polkit) is needed to change user accounts."
 msgstr ""
 
-#: apps/fl-settings/pages/users.cpp:304
+#: apps/fl-settings/pages/users.cpp:307
 #, c-format
 msgid "%s is the only administrator. Make someone else an administrator first."
 msgstr ""
 
-#: apps/fl-settings/pages/users.cpp:319
+#: apps/fl-settings/pages/users.cpp:322
 #, c-format
 msgid ""
 "Log %s in automatically, without a password, when the computer starts?\n"
@@ -2071,21 +2071,21 @@ msgid ""
 "Anyone who switches the computer on can then use the account."
 msgstr ""
 
-#: apps/fl-settings/pages/users.cpp:321
+#: apps/fl-settings/pages/users.cpp:324
 msgid "Log In Automatically"
 msgstr ""
 
-#: apps/fl-settings/pages/users.cpp:345
+#: apps/fl-settings/pages/users.cpp:348
 #, c-format
 msgid "%s is the only administrator and cannot be removed."
 msgstr ""
 
-#: apps/fl-settings/pages/users.cpp:377
+#: apps/fl-settings/pages/users.cpp:380
 #, c-format
 msgid "Cannot read %s"
 msgstr ""
 
-#: apps/fl-settings/pages/users.cpp:408
+#: apps/fl-settings/pages/users.cpp:411
 msgid "users accounts user password administrator admin add remove delete groups picture avatar face autologin automatic login parental controls child children kids family restrict block apps age rating screen time malcontent"
 msgstr ""
 
@@ -2176,7 +2176,7 @@ msgstr ""
 msgid "Asks for an administrator's password"
 msgstr ""
 
-#: apps/fl-settings/pages/users_parental.cpp:143 common/libfld/widgets.cpp:360
+#: apps/fl-settings/pages/users_parental.cpp:143 common/libfld/widgets.cpp:486
 msgid "Close"
 msgstr ""
 
@@ -2557,7 +2557,7 @@ msgstr ""
 msgid "Show in Files"
 msgstr ""
 
-#: common/libfld/session.cpp:68
+#: common/libfld/session.cpp:75
 #, c-format
 msgid ""
 "Could not %s the computer.\n"
@@ -2565,97 +2565,105 @@ msgid ""
 "%s"
 msgstr ""
 
-#: common/libfld/session.cpp:258
+#: common/libfld/session.cpp:265
 msgid "Log Out"
 msgstr ""
 
-#: common/libfld/session.cpp:258
+#: common/libfld/session.cpp:265
 msgid "Log out of this session?"
 msgstr ""
 
-#: common/libfld/session.cpp:262
+#: common/libfld/session.cpp:269
 msgid "Restart"
 msgstr ""
 
-#: common/libfld/session.cpp:262
+#: common/libfld/session.cpp:269
 msgid "Restart the computer?"
 msgstr ""
 
-#: common/libfld/session.cpp:266
+#: common/libfld/session.cpp:273
 msgid "Shut Down"
 msgstr ""
 
-#: common/libfld/session.cpp:266
+#: common/libfld/session.cpp:273
 msgid "Shut down the computer?"
 msgstr ""
 
-#: shell/desktop.cpp:462
+#: shell/desktop.cpp:467
 #, c-format
 msgid ""
 "Could not move to trash:\n"
 "%s"
 msgstr ""
 
-#: shell/desktop.cpp:472
+#: shell/desktop.cpp:477
 #, c-format
 msgid "\"%s\" already exists."
 msgstr ""
 
-#: shell/desktop.cpp:473
+#: shell/desktop.cpp:478
 #, c-format
 msgid "Rename failed: %s"
 msgstr ""
 
-#: shell/desktop.cpp:504
+#: shell/desktop.cpp:509
 msgid "Empty Trash"
 msgstr ""
 
-#: shell/desktop.cpp:504
+#: shell/desktop.cpp:509
 msgid "Permanently delete all items in the Trash?"
 msgstr ""
 
-#: shell/launcher.cpp:147
+#: shell/launcher.cpp:150
 msgid "Run in a terminal"
 msgstr ""
 
-#: shell/launcher.cpp:149
+#: shell/launcher.cpp:152
 msgid "Enter copies the result"
 msgstr ""
 
-#: shell/launcher.cpp:284
+#: shell/launcher.cpp:168
+msgid "All Applications"
+msgstr ""
+
+#: shell/launcher.cpp:168
+msgid "Recent"
+msgstr ""
+
+#: shell/launcher.cpp:304
 #, c-format
 msgid "Could not copy the launcher to %s."
 msgstr ""
 
-#: shell/launcher.cpp:307 shell/panel.cpp:910
+#: shell/launcher.cpp:327 shell/panel.cpp:910
 msgid "Remove from Quick Launch"
 msgstr ""
 
-#: shell/launcher.cpp:313
+#: shell/launcher.cpp:333
 msgid "Add to Quick Launch"
 msgstr ""
 
-#: shell/launcher.cpp:318
+#: shell/launcher.cpp:338
 msgid "Add to Desktop"
 msgstr ""
 
-#: shell/launcher.cpp:320
+#: shell/launcher.cpp:340
 msgid "Remove from Recent"
 msgstr ""
 
-#: shell/launcher.cpp:325
+#: shell/launcher.cpp:345
 msgid "Show Desktop File"
 msgstr ""
 
-#: shell/launcher.cpp:523
+#: shell/launcher.cpp:543
 msgid "Open Settings"
 msgstr ""
 
-#: shell/launcher.cpp:634
+#: shell/launcher.cpp:655
 msgid "Search applications"
 msgstr ""
 
-#: shell/launcher.cpp:638
+#: shell/launcher.cpp:659
 msgid ""
 "Type to search applications and files, Enter to start, Esc to close.\n"
 "Also: 2*(3+4) calculates, 10 km in mi converts, >command runs in a terminal."
@@ -2713,44 +2721,44 @@ msgstr ""
 msgid "Clock Format…"
 msgstr ""
 
-#: shell/panel.cpp:1141
+#: shell/panel.cpp:978 shell/panel.cpp:1478 shell/panel_power.cpp:247
+msgid "Power Settings…"
+msgstr ""
+
+#: shell/panel.cpp:1179
 msgid "Panel Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1147 shell/panel.cpp:1348 shell/panel_sysmon.cpp:80
+#: shell/panel.cpp:1185 shell/panel.cpp:1386 shell/panel_sysmon.cpp:80
 msgid "Task Manager…"
 msgstr ""
 
-#: shell/panel.cpp:1148
+#: shell/panel.cpp:1186
 msgid "Applications…"
 msgstr ""
 
-#: shell/panel.cpp:1156
+#: shell/panel.cpp:1194
 msgid "Show a System Monitor"
 msgstr ""
 
-#: shell/panel.cpp:1164 shell/panel.cpp:1349
+#: shell/panel.cpp:1202 shell/panel.cpp:1387
 msgid "Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1341
+#: shell/panel.cpp:1379
 msgid "Apps"
 msgstr ""
 
-#: shell/panel.cpp:1347
+#: shell/panel.cpp:1385
 msgid "Open Applications"
 msgstr ""
 
-#: shell/panel.cpp:1388
+#: shell/panel.cpp:1426
 msgid "Show On-screen Keyboard"
 msgstr ""
 
-#: shell/panel.cpp:1389
+#: shell/panel.cpp:1427
 msgid "Keyboard Settings…"
-msgstr ""
-
-#: shell/panel.cpp:1440 shell/panel_power.cpp:247
-msgid "Power Settings…"
 msgstr ""
 
 #: shell/panel_bluetooth.cpp:131

@@ -303,6 +303,7 @@ struct flwm_server {
 	struct wlr_ext_workspace_handle_v1 *workspace_handles[FLWM_MAX_WORKSPACES];
 	int nworkspace_handles;
 	struct wl_listener workspace_commit;
+	struct flwm_ews *ews; /* before wlroots 0.20: ext_workspace.c */
 
 	struct wlr_xdg_activation_v1 *xdg_activation;
 	struct wl_listener request_activate;
@@ -502,6 +503,7 @@ struct flwm_view {
 	struct wl_listener request_fullscreen;
 	struct wl_listener set_title;
 	struct wl_listener set_app_id;
+	struct wl_listener set_parent;
 
 	struct wl_listener decoration_request_mode;
 	struct wl_listener decoration_destroy;

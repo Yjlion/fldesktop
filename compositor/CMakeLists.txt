@@ -26,6 +26,14 @@ fld_wayland_protocol(WM_PROTO_SRC ${CMAKE_SOURCE_DIR}/protocols/wlr-layer-shell-
 fld_wayland_protocol(WM_PROTO_SRC ${CMAKE_SOURCE_DIR}/protocols/fldesktop-window-v1.xml server)
 fld_wayland_protocol(WM_PROTO_SRC ${CMAKE_SOURCE_DIR}/protocols/wlr-output-power-management-unstable-v1.xml server)
 fld_wayland_protocol(WM_PROTO_SRC ${WAYLAND_PROTOCOLS_DIR}/staging/ext-session-lock/ext-session-lock-v1.xml server)
+# the panel's pager: wlroots has ext-workspace-v1 from 0.20; ext_workspace.c before
+if(WLROOTS_VERSION VERSION_LESS 0.20)
+  if(NOT EXISTS ${WAYLAND_PROTOCOLS_DIR}/staging/ext-workspace/ext-workspace-v1.xml)
+    message(FATAL_ERROR "fl-wm with wlroots ${WLROOTS_VERSION} needs wayland-protocols 1.40 or later (ext-workspace-v1)")
+  endif()
+  fld_wayland_protocol(WM_PROTO_SRC ${WAYLAND_PROTOCOLS_DIR}/staging/ext-workspace/ext-workspace-v1.xml server)
+  set(_wm_ews ext_workspace.c ${FLD_PROTO_OUT}/ext-workspace-v1-protocol.c)
+endif()
 
 foreach(p staging/tearing-control/tearing-control-v1 staging/content-type/content-type-v1
           staging/security-context/security-context-v1 staging/drm-lease/drm-lease-v1)
@@ -36,7 +44,7 @@ endforeach()
 
 add_executable(fl-wm main.c anim.c config.c output.c view.c view_layout.c decor.c layer.c input.c lock.c switcher.c workspace.c capture.c gesture.c gesture_decide.c im.c inhibit.c snap.c rules.c session.c tile.c popup_place.c zoom.c a11y.c protocols.c supervise.c supervise_policy.c)
 # wlroots has the glue code of the standard protocols; our own one is here
-target_sources(fl-wm PRIVATE ${FLD_PROTO_OUT}/fldesktop-window-v1-protocol.c)
+target_sources(fl-wm PRIVATE ${FLD_PROTO_OUT}/fldesktop-window-v1-protocol.c ${_wm_ews})
 
 # X11 programs through Xwayland, when wlroots was built with it
 option(FLD_XWAYLAND "Run X11 programs in fl-wm through Xwayland (if wlroots supports it)" ON)
@@ -81,6 +89,17 @@ if(WM_RSVG_FOUND)
   target_link_libraries(fl-wm PRIVATE PkgConfig::WM_RSVG)
 else()
   message(STATUS "fl-wm: librsvg not found, the window switcher shows only PNG icons")
+endif()
+# logind's idle inhibitors (systemd-inhibit --what=idle) keep the screen on
+pkg_check_modules(WM_SDBUS QUIET IMPORTED_TARGET libsystemd)
+if(NOT WM_SDBUS_FOUND)
+  pkg_check_modules(WM_SDBUS QUIET IMPORTED_TARGET libelogind)
+endif()
+if(WM_SDBUS_FOUND)
+  target_compile_definitions(fl-wm PRIVATE HAVE_SDBUS)
+  target_link_libraries(fl-wm PRIVATE PkgConfig::WM_SDBUS)
+else()
+  message(STATUS "fl-wm: libsystemd/libelogind not found, logind idle inhibitors are not honoured")
 endif()
 install(TARGETS fl-wm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 

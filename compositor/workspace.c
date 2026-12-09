@@ -5,8 +5,9 @@
  * (or is sticky); windows of the other workspaces are hidden, left out of the
  * panel's window list and of Alt+Tab. cur_workspace is the workspace of the
  * output the user is on, so key bindings, tiling and the pager follow it.
- * With wlroots 0.20 the set is published through ext-workspace-v1 for the
- * panel's pager (its active workspace is that of the output the user is on). */
+ * The set is published through ext-workspace-v1 for the panel's pager (its
+ * active workspace is that of the output the user is on): with wlroots' own
+ * implementation from 0.20, with ext_workspace.c before. */
 #define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
@@ -19,6 +20,8 @@
 #if FLWM_WLR_AT_LEAST(0, 20)
 #include <wlr/types/wlr_ext_workspace_v1.h>
 #define FLWM_EXT_WORKSPACE 1
+#else
+#include "ext_workspace.h"
 #endif
 
 static int count(struct flwm_server *server) {
@@ -115,6 +118,14 @@ static void workspace_commit(struct wl_listener *listener, void *data) {
 			if (server->workspace_handles[i] == req->activate.workspace) workspace_switch(server, i);
 	}
 }
+#else
+static void ews_activate(int index, void *data) {
+	workspace_switch(data, index);
+}
+
+static void publish_active(struct flwm_server *server) {
+	flwm_ews_set(server->ews, count(server), server->cur_workspace);
+}
 #endif
 
 void workspace_init(struct flwm_server *server) {
@@ -126,6 +137,9 @@ void workspace_init(struct flwm_server *server) {
 	server->workspace_commit.notify = workspace_commit;
 	wl_signal_add(&server->workspace_mgr->events.commit, &server->workspace_commit);
 	create_handles(server);
+#else
+	server->ews = flwm_ews_create(server->wl_display, ews_activate, server);
+	publish_active(server);
 #endif
 }
 
@@ -137,6 +151,9 @@ void workspace_finish(struct flwm_server *server) {
 	if (server->workspace_group) wlr_ext_workspace_group_handle_v1_destroy(server->workspace_group);
 	server->workspace_group = NULL;
 	server->workspace_mgr = NULL; /* freed with the display */
+#else
+	flwm_ews_destroy(server->ews);
+	server->ews = NULL;
 #endif
 }
 
@@ -144,7 +161,7 @@ void workspace_output_added(struct flwm_server *server, struct wlr_output *outpu
 #ifdef FLWM_EXT_WORKSPACE
 	if (server->workspace_group) wlr_ext_workspace_group_handle_v1_output_enter(server->workspace_group, output);
 #else
-	(void)server, (void)output;
+	flwm_ews_output_enter(server->ews, output);
 #endif
 }
 
@@ -152,6 +169,8 @@ void workspace_output_removed(struct flwm_server *server, struct wlr_output *out
 	if (server->ws_output && server->ws_output->wlr_output == output) server->ws_output = NULL;
 #ifdef FLWM_EXT_WORKSPACE
 	if (server->workspace_group) wlr_ext_workspace_group_handle_v1_output_leave(server->workspace_group, output);
+#else
+	flwm_ews_output_leave(server->ews, output);
 #endif
 }
 
@@ -163,6 +182,8 @@ void workspace_apply_config(struct flwm_server *server) {
 		if (v->workspace >= n) v->workspace = n - 1;
 #ifdef FLWM_EXT_WORKSPACE
 	if (server->workspace_mgr && server->nworkspace_handles != n) create_handles(server);
+#else
+	flwm_ews_set(server->ews, n, server->cur_workspace < n ? server->cur_workspace : n - 1);
 #endif
 	struct flwm_output *o;
 	wl_list_for_each(o, &server->outputs, link)
@@ -184,6 +205,8 @@ void workspace_sync(struct flwm_server *server) {
 	server->cur_workspace = o->workspace;
 #ifdef FLWM_EXT_WORKSPACE
 	if (server->workspace_mgr) publish_active(server);
+#else
+	publish_active(server);
 #endif
 }
 
@@ -218,6 +241,8 @@ void workspace_switch(struct flwm_server *server, int n) {
 	}
 #ifdef FLWM_EXT_WORKSPACE
 	if (server->workspace_mgr) publish_active(server);
+#else
+	publish_active(server);
 #endif
 	wlr_log(WLR_INFO, "workspace: %d", n + 1);
 	view_tile_arrange(server);

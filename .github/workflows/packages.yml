@@ -47,7 +47,7 @@ jobs:
             libglib2.0-dev libpipewire-0.3-dev libpolkit-agent-1-dev libnm-dev libssl-dev libfontconfig-dev \
             libcups2-dev libpackagekit-glib2-dev libflatpak-dev libappstream-dev libjxl-dev libarchive-dev libpoppler-cpp-dev libxml2-dev libwpewebkit-2.0-dev libwpe-1.0-dev libwpebackend-fdo-1.0-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libegl-dev libgles-dev libgl-dev libpam0g-dev \
             libavahi-client-dev libavahi-glib-dev libenchant-2-dev \
-            libxcb1-dev libxcb-icccm4-dev xkb-data shared-mime-info lintian
+            libxcb1-dev libxcb-icccm4-dev libsystemd-dev xkb-data shared-mime-info lintian
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

@@ -390,6 +390,8 @@ static void create_view(struct flwm_server *server, struct wlr_xwayland_surface 
 	wl_signal_add(&xs->events.set_title, &view->set_title);
 	view->set_app_id.notify = x_set_class;
 	wl_signal_add(&xs->events.set_class, &view->set_app_id);
+	/* view_free() removes it; X11 dialogs are found by their transient-for */
+	wl_list_init(&view->set_parent.link);
 	view->x_set_decorations.notify = x_set_decorations;
 	wl_signal_add(&xs->events.set_decorations, &view->x_set_decorations);
 	view->x_set_override_redirect.notify = x_set_override_redirect;

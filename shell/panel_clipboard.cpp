@@ -81,7 +81,7 @@ public:
     }
     fl_color(p.fg);
     fl_font(FL_HELVETICA, 13);
-    std::string text = fld::escape_at(e.preview);
+    const std::string &text = e.preview; // drawn with draw_symbols = 0: no '@' escaping
     fl_push_clip(tx, y() + 4, tw, h() - 22);
     fl_draw(text.c_str(), tx, y() + 6, tw, h() - 26, FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP | FL_ALIGN_INSIDE,
             nullptr, 0);

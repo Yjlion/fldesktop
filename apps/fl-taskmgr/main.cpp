@@ -302,7 +302,7 @@ public:
         }
         fl_color(sel ? pal.accent_fg : (r.p.state == 'Z' || r.p.state == 'T') ? pal.fg_dim : pal.fg);
         fl_font(FL_HELVETICA, 13);
-        std::string t = fld::escape_at(cell_text(r, C));
+        std::string t = cell_text(r, C); // drawn with draw_symbols = 0: no '@' escaping
         Fl_Align al = C == 0 || C == 2 || C == 6 || C == 8 ? FL_ALIGN_LEFT : FL_ALIGN_RIGHT;
         fl_draw(t.c_str(), X + 6, Y, W - 12, H, al | FL_ALIGN_CLIP, nullptr, 0);
         fl_pop_clip();

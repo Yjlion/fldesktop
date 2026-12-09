@@ -46,6 +46,7 @@ private:
   void fill_jobs();
   const Printer *printer() const;
   static void timer(void *);
+  static void first_refresh(void *);
 };
 
 // Opens the "Add Printer" dialog; returns the new queue name or "".

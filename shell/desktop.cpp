@@ -387,8 +387,13 @@ public:
       for (auto &l : lines) {
         int lw = (int)fl_width(l.c_str());
         int lx = it.x + (CELL_W - lw) / 2;
-        fl_color(fl_rgb_color(0, 0, 0));
-        fl_draw(l.c_str(), lx + 1, ly + 13);
+        // a dark halo all round (not only a drop shadow), so white text
+        // reads on light wallpapers too
+        fl_color(fl_rgb_color(0x10, 0x10, 0x14));
+        for (int dy = -1; dy <= 1; dy++)
+          for (int dx = -1; dx <= 1; dx++)
+            if (dx || dy) fl_draw(l.c_str(), lx + dx, ly + 12 + dy);
+        fl_draw(l.c_str(), lx + 1, ly + 14);
         fl_color(FL_WHITE);
         fl_draw(l.c_str(), lx, ly + 12);
         ly += 15;

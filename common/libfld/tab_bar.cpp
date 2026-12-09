@@ -357,13 +357,8 @@ void TabBar::draw_tab(int i, int tx, int tw, Fl_Color bar, bool lifted) {
   Fl_Color dim = tint ? fl_color_average(FL_WHITE, tint, 0.75f) : p.fg_dim;
   fl_color(ghost ? p.border : act || lifted ? p.fg : (i == hover_ ? p.fg : dim));
   std::string lab = fit(t.label.empty() ? empty_label : t.label, cx - lx - 4);
-  // '@' would start a symbol
-  std::string esc;
-  for (char c : lab) {
-    if (c == '@') esc += '@';
-    esc += c;
-  }
-  fl_draw(esc.c_str(), lx, y(), cx - lx, h(), FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP, nullptr, 0);
+  // the last argument turns symbol drawing off, so '@' needs no escaping
+  fl_draw(lab.c_str(), lx, y(), cx - lx, h(), FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP, nullptr, 0);
   bool hc = i == hover_ && hover_close_ && !dragging_;
   if (hc) {
     fl_color(fl_color_average(p.danger, p.bg, 0.8f));

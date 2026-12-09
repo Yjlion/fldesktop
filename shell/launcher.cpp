@@ -49,6 +49,7 @@ static int nx() { return (int)g_extras.size(); }
 static int row_count() { return nx() + (int)g_visible.size(); }
 static std::string g_category = "All";
 static std::vector<std::string> g_recent;  // desktop ids, most recent first
+static size_t g_recent_count = 0;           // g_apps starts with this many recent ones (order_by_recent)
 static Fl_Double_Window *g_win;
 static int g_modal = 0; // a menu or dialog is open: focus_check waits
 
@@ -98,6 +99,8 @@ static int match_score(const fld::DesktopEntry &e, const std::string &q) {
 }
 
 // ---- the application list ---------------------------------------------------
+
+static Fl_Input *g_search;
 
 class AppList : public Fl_Widget {
 public:
@@ -156,13 +159,31 @@ public:
         continue;
       }
       const fld::DesktopEntry &e = g_apps[g_visible[i - nx()]];
+      // "All" without a search: the recent ones first, then the rest; a tag
+      // at the right of the first row of each says which is which
+      const char *tag = nullptr;
+      int tag_w = 0;
+      if (g_category == "All" && !*g_search->value() && g_recent_count > 0) {
+        size_t a = (size_t)g_visible[i - nx()];
+        tag = a == 0 ? _("Recent") : a == g_recent_count ? _("All Applications") : nullptr;
+        if (a == g_recent_count && i != sel && i != top) {
+          fl_color(p.border);
+          fl_xyline(x() + 12, ry, x() + w() - 12);
+        }
+        if (tag) {
+          fl_font(FL_HELVETICA_BOLD, 11);
+          tag_w = (int)fl_width(tag) + 12;
+          fl_color(i == sel ? fl_color_average(p.accent_fg, p.accent, 0.8f) : p.fg_dim);
+          fl_draw(tag, x() + 54, ry + 4, w() - 66, 16, FL_ALIGN_RIGHT | FL_ALIGN_TOP | FL_ALIGN_CLIP);
+        }
+      }
       Fl_Image *img = fld::icon_first({e.icon, "application-x-executable"}, 32);
       if (img) img->draw(x() + 12, ry + (row_h - 32) / 2);
       Fl_Color fg = i == sel ? p.accent_fg : p.fg;
       fl_font(FL_HELVETICA_BOLD, 14);
       fl_color(fg);
       // cut with "…" (the whole text is in the search, Enter starts it)
-      fl_draw(fld::escape_at(fld::ellipsize(e.name, w() - 64)).c_str(), x() + 54, ry + 4, w() - 64, 20,
+      fl_draw(fld::escape_at(fld::ellipsize(e.name, w() - 64 - tag_w)).c_str(), x() + 54, ry + 4, w() - 64 - tag_w, 20,
               FL_ALIGN_LEFT | FL_ALIGN_CLIP);
       std::string sub = !e.comment.empty() ? e.comment : e.generic_name;
       fl_font(FL_HELVETICA, 12);
@@ -176,7 +197,6 @@ public:
 };
 
 static AppList *g_list;
-static Fl_Input *g_search;
 
 static void quit_launcher() { g_win->hide(); }
 
@@ -552,6 +572,7 @@ static void order_by_recent() {
   std::vector<fld::DesktopEntry> ordered;
   for (auto &id : g_recent)
     for (auto &a : g_apps) if (a.id == id) ordered.push_back(a);
+  g_recent_count = ordered.size();
   for (auto &a : g_apps)
     if (std::find(g_recent.begin(), g_recent.end(), a.id) == g_recent.end()) ordered.push_back(a);
   g_apps = ordered;

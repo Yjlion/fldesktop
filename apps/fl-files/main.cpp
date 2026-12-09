@@ -1,4 +1,5 @@
 #include "files_app.h"
+#include "fld/window_size.h"
 
 // ---- quick look (Space) ------------------------------------------------------
 
@@ -702,6 +703,7 @@ int main(int argc, char **argv) {
   g_win->resizable(tile);
   g_win->end();
   g_win->size_range(500, 320);
+  fld::remember_window_size(g_win, "fl-files");
   fld::set_window_icon(g_win, "fl-files");
   Fl::add_handler(global_keys);
 

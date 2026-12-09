@@ -80,6 +80,13 @@ private:
 std::string error_text(const std::string &dbus_error_name, const std::string &message);
 const char *device_icon(const std::string &bluez_icon, uint32_t device_class);
 std::string format_passkey(uint32_t passkey); // 6 digits, zero padded
+// A name that is only an identifier: hex digits (BLE advertisers with a
+// random address often send one) or an address. Not worth showing by default.
+bool name_looks_like_id(const std::string &name);
+// The devices for the "Nearby" list: unpaired ones with a real name, each
+// name once (the one with the strongest signal), or with `show_unnamed` every
+// unpaired device. In the order of State::devices.
+std::vector<const Device *> nearby_devices(const State &st, bool show_unnamed);
 // reads /sys/class/rfkill: any bluetooth switch soft / hard blocked
 void rfkill_state(const std::string &sysfs_root, bool &soft, bool &hard);
 bool rfkill_unblock(); // writes /dev/rfkill

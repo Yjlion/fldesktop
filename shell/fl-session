@@ -130,18 +130,36 @@ fi
 # rest to D-Bus and systemd activated services (a nested fl-wm doesn't)
 export FLWM_SESSION=1
 
+# Keep what the session prints (fl-wm, the panel and every program started
+# from it): in the journal (journalctl -t fldesktop), else in
+# ~/.local/state/fldesktop/session.log, with the previous session's log kept as
+# session.log.old. Started from a terminal, it stays on the terminal.
+log=""
+if [ ! -t 2 ] && [ -z "$FLD_SESSION_LOGGED" ]; then
+	export FLD_SESSION_LOGGED=1
+	if command -v systemd-cat >/dev/null 2>&1 && [ -S /run/systemd/journal/stdout ]; then
+		log="systemd-cat -t fldesktop --"
+	else
+		state="${XDG_STATE_HOME:-$HOME/.local/state}/fldesktop"
+		if mkdir -p "$state" 2>/dev/null; then
+			[ -f "$state/session.log" ] && mv -f "$state/session.log" "$state/session.log.old"
+			exec >>"$state/session.log" 2>&1
+		fi
+	fi
+fi
+
 # fl-wm falls back to software rendering itself when the GPU's renderer
 # can't be created. If it still dies right away (a driver that crashes,
 # EGL that fails later), start it once more with software rendering.
 if [ -n "$WLR_RENDERER" ]; then
-	exec fl-wm "$@"
+	exec $log fl-wm "$@"
 fi
 started=$(date +%s)
-fl-wm "$@"
+$log fl-wm "$@"
 rc=$?
 if [ $rc -ne 0 ] && [ $(( $(date +%s) - started )) -lt 5 ]; then
 	echo "fl-session: fl-wm exited at once ($rc): trying software rendering" >&2
 	export WLR_RENDERER=pixman WLR_RENDERER_ALLOW_SOFTWARE=1 WLR_NO_HARDWARE_CURSORS=1 FLWM_SOFTWARE_FALLBACK=1
-	exec fl-wm "$@"
+	exec $log fl-wm "$@"
 fi
 exit $rc

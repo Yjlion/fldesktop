@@ -22,6 +22,9 @@ int main() {
   CHECK_EQ(default_mode(b), (size_t)0);
   std::vector<Mode> big = {{3840, 2160, 30, "jpeg"}, {1920, 1080, 15, "raw"}, {1280, 720, 30, "raw"}};
   CHECK_EQ(default_mode(best_modes(big)), (size_t)2); // 4K too big, 1080p too slow
+  // smooth only when tiny: 720p at 15 fps instead of 424x240 at 30
+  std::vector<Mode> usb2 = {{1280, 720, 10, "raw"}, {960, 540, 15, "raw"}, {640, 480, 15, "raw"}, {424, 240, 30, "raw"}};
+  CHECK_EQ(default_mode(best_modes(usb2)), (size_t)1);
   CHECK_EQ(mode_label({1280, 720, 30, "raw"}), std::string("1280×720 (30 fps)"));
   CHECK_EQ(mode_label({640, 480, 0, "raw"}), std::string("640×480"));
   CHECK_EQ(format_duration(75), std::string("01:15"));

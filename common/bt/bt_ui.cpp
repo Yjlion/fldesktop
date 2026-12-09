@@ -116,12 +116,12 @@ void ask_agent(const AgentRequest &r, std::function<void(bool, const std::string
     d->input->maximum_size(r.kind == AgentRequest::PASSKEY ? 6 : 16);
   }
   if (info_only) {
-    Fl_Return_Button *ok = new Fl_Return_Button(304, by, 100, 30, "Close");
+    Fl_Return_Button *ok = new fld::ReturnButton(304, by, 100, 30, "Close");
     ok->callback([](Fl_Widget *, void *p) { ((AgentDialog *)p)->answer(true); }, d);
   } else {
     Fl_Button *no = new Fl_Button(176, by, 100, 30, "Cancel");
     no->callback([](Fl_Widget *, void *p) { ((AgentDialog *)p)->answer(false); }, d);
-    Fl_Return_Button *ok = new Fl_Return_Button(284, by, 120, 30);
+    Fl_Return_Button *ok = new fld::ReturnButton(284, by, 120, 30);
     ok->copy_label(ok_label.c_str());
     ok->callback([](Fl_Widget *, void *p) { ((AgentDialog *)p)->answer(true); }, d);
   }
@@ -158,6 +158,14 @@ BluetoothView::BluetoothView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) 
   nearby_label_ = new Fl_Box(X, Y + 84 + lh + 4, W, 22, "Nearby devices");
   nearby_label_->labelfont(FL_HELVETICA_BOLD);
   nearby_label_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
+  unnamed_ = new fld::CheckButton(X + W - 220, Y + 84 + lh + 4, 220, 22, "Show unnamed devices");
+  unnamed_->labelsize(12);
+  unnamed_->tooltip("Devices that send only a number or an address instead of a name");
+  unnamed_->callback([](Fl_Widget *w, void *d) {
+    BluetoothView *v = (BluetoothView *)d;
+    v->show_unnamed_ = ((Fl_Check_Button *)w)->value();
+    v->refresh();
+  }, this);
   nearby_ = new Fl_Hold_Browser(X, Y + 84 + lh + 28, W, H - (84 + lh + 28) - 44);
   for (Fl_Hold_Browser *b : {mine_, nearby_}) {
     b->format_char(0);
@@ -289,7 +297,7 @@ void BluetoothView::refresh() {
   const Adapter *a = st.adapter();
   bool show = st.running && a;
   for (Fl_Widget *w : {(Fl_Widget *)mine_, (Fl_Widget *)nearby_, (Fl_Widget *)mine_label_,
-                       (Fl_Widget *)nearby_label_, (Fl_Widget *)connect_, (Fl_Widget *)pair_, (Fl_Widget *)forget_,
+                       (Fl_Widget *)nearby_label_, (Fl_Widget *)unnamed_, (Fl_Widget *)connect_, (Fl_Widget *)pair_, (Fl_Widget *)forget_,
                        (Fl_Widget *)trusted_})
     show ? w->show() : w->hide();
   show ? empty_->hide() : empty_->show();
@@ -324,10 +332,17 @@ void BluetoothView::refresh() {
     int keep = 0;
     b->clear();
     paths.clear();
-    for (auto &d : st.devices) {
-      if (d.paired != paired) continue;
-      // nameless devices (BlueZ shows their address) are noise in the nearby list
-      if (!paired && d.name.empty()) continue;
+    std::vector<const Device *> list;
+    if (paired) {
+      for (auto &d : st.devices)
+        if (d.paired) list.push_back(&d);
+    } else {
+      // nameless devices (BlueZ shows their address) and repeated names are
+      // noise in the nearby list
+      list = nearby_devices(st, show_unnamed_);
+    }
+    for (const Device *dp : list) {
+      const Device &d = *dp;
       std::string line = d.display_name() + "\t" + device_status(d);
       b->add(line.c_str());
       b->icon(b->size(), fld::icon_first({device_icon(d.icon, d.device_class), "bluetooth"}, 24));

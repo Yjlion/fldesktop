@@ -284,25 +284,34 @@ int main(int argc, char **argv) {
   Fl_Group *top = new Fl_Group(0, 0, W, TB);
   top->box(FL_FLAT_BOX);
   top->color(p.bg);
-  Fl_Button *open = new Fl_Button(8, 7, 110, 30, _("Folder…"));
+  // buttons as wide as their labels (translations, larger fonts)
+  int bx = 8;
+  auto tbutton = [&](const char *label) {
+    fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+    int bw = std::max(60, (int)fl_width(label) + 28);
+    Fl_Button *b = new Fl_Button(bx, 7, bw, 30, label);
+    bx += bw + 6;
+    return b;
+  };
+  Fl_Button *open = tbutton(_("Folder…"));
   open->tooltip(_("Choose the folder to analyse (Ctrl+O)"));
   open->shortcut(FL_CTRL + 'o');
   open->callback([](Fl_Widget *, void *) { choose_folder(); });
-  Fl_Button *home = new Fl_Button(124, 7, 80, 30, _("Home"));
+  Fl_Button *home = tbutton(_("Home"));
   home->callback([](Fl_Widget *, void *) { start_scan(fld::home_dir()); });
-  Fl_Button *rootb = new Fl_Button(210, 7, 80, 30, _("Whole Disk"));
+  Fl_Button *rootb = tbutton(_("Whole Disk"));
   rootb->tooltip(_("The system disk (/); folders you may not read are left out"));
   rootb->callback([](Fl_Widget *, void *) { start_scan("/"); });
-  g_up = new Fl_Button(296, 7, 60, 30, _("Up"));
+  g_up = tbutton(_("Up"));
   g_up->tooltip(_("The folder above (Backspace)"));
   g_up->callback([](Fl_Widget *, void *) { go_up(); });
   g_up->deactivate();
-  Fl_Button *rescan = new Fl_Button(362, 7, 90, 30, _("Rescan"));
+  Fl_Button *rescan = tbutton(_("Rescan"));
   rescan->shortcut(FL_F + 5);
   rescan->callback([](Fl_Widget *, void *) {
     if (!g_scan_path.empty()) start_scan(g_scan_path);
   });
-  g_path = new Fl_Box(460, 7, W - 468, 30);
+  g_path = new Fl_Box(bx + 2, 7, std::max(40, W - bx - 10), 30);
   g_path->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
   g_path->labelfont(FL_HELVETICA_BOLD);
   top->resizable(g_path);

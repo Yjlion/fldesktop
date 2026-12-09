@@ -38,6 +38,7 @@
 #include "fld/trash.h"
 #include "fld/util.h"
 #include "fld/widgets.h"
+#include "fld/window_size.h"
 #include "view_util.h"
 
 static const char *kImageExts[] = {"png", "jpg", "jpeg", "gif", "bmp", "svg", "svgz", "xpm",
@@ -1068,6 +1069,7 @@ int main(int argc, char **argv) {
   g_win->resizable(g_view);
   g_win->end();
   g_win->size_range(400, 300);
+  fld::remember_window_size(g_win, "fl-view");
   fld::set_window_icon(g_win, "fl-view");
   Fl::add_handler(key_handler);
   g_win->callback([](Fl_Widget *w, void *) {

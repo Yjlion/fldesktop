@@ -143,7 +143,7 @@ public:
       b->icon(b->size(), icon_first({a.icon, "application-x-executable"}, 20));
     }
     Fl_Button *cancel = new Fl_Button(160, 400, 100, 30, _("Cancel"));
-    Fl_Return_Button *ok = new Fl_Return_Button(270, 400, 100, 30, _("Add"));
+    Fl_Return_Button *ok = new fld::ReturnButton(270, 400, 100, 30, _("Add"));
     static int result;
     result = 0;
     cancel->callback([](Fl_Widget *x, void *) { x->window()->hide(); });

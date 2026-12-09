@@ -691,7 +691,7 @@ static void profiles_dialog() {
   d.font->tooltip("0: the general size");
   y += 36;
   d.def = new fld::CheckButton(lx, y, fw, 28, "Use for new tabs and windows");
-  auto *ok = new Fl_Return_Button(W - 112, H - 42, 100, 30, "Close");
+  auto *ok = new fld::ReturnButton(W - 112, H - 42, 100, 30, "Close");
   ok->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   d.list->callback([](Fl_Widget *, void *v) {
     ProfileDlg &d = *(ProfileDlg *)v;
@@ -824,7 +824,7 @@ static void preferences_dialog() {
   tabs->value((int)g.set.tabs);
   y += 52;
   Fl_Button *cancel = new Fl_Button(420 - 220, y, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new Fl_Return_Button(420 - 112, y, 100, 30, "OK");
+  Fl_Return_Button *ok = new fld::ReturnButton(420 - 112, y, 100, 30, "OK");
   d->end();
   d->set_modal();
   fld::set_window_icon(d, "utilities-terminal");

@@ -79,7 +79,7 @@ void show_find(bool replace) {
     F.match_case = new fld::CheckButton(90, 80, 120, 24, "Match case");
     F.wrap = new fld::CheckButton(210, 80, 120, 24, "Wrap around");
     F.wrap->value(1);
-    Fl_Return_Button *next = new Fl_Return_Button(330, 12, 100, 28, "Next");
+    Fl_Return_Button *next = new fld::ReturnButton(330, 12, 100, 28, "Next");
     next->callback([](Fl_Widget *, void *) { find_next(); });
     Fl_Button *prev = new Fl_Button(330, 46, 100, 28, "Previous");
     prev->callback([](Fl_Widget *, void *) { find_next(true); });

@@ -360,7 +360,7 @@ static void ui_show_request(const RequestInfo &info) {
   d->details_btn->callback(dialog_details, d);
   d->cancel = new Fl_Button(W - 256, y, 100, 30, "Cancel");
   d->cancel->callback(dialog_cancel, d);
-  d->ok = new Fl_Return_Button(W - 148, y, 132, 30, "Authenticate");
+  d->ok = new fld::ReturnButton(W - 148, y, 132, 30, "Authenticate");
   d->ok->callback(dialog_ok, d);
   d->ok->color(p.accent);
   d->ok->labelcolor(p.accent_fg);

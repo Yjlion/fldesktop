@@ -23,6 +23,15 @@ void init_app(const char *app_id, int argc = 0, char **argv = nullptr);
 // they change the environment and exec could abort.
 void init_look(const char *app_id);
 const Palette &palette();
+// An app's own light or dark choice over desktop.ini's Theme: "light",
+// "dark" or "auto" (follow the desktop, the default). Call before init_app(),
+// or call reload_palette() afterwards.
+void set_theme_override(const std::string &theme);
+std::string theme_override_name();
+// Reads the colours again (desktop.ini and the override) and applies them:
+// FLTK's background and text colours, tooltips and the widget style. Widgets
+// given palette() colours explicitly must be given them again; redraw after.
+void reload_palette();
 class Ini;
 // Whether the panel is light: desktop.ini [Appearance] PanelTheme = light |
 // dark | auto (the default: the same as Theme). High contrast ignores it.

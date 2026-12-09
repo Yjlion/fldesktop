@@ -198,7 +198,7 @@ assuan::Answer run_dialog(const assuan::Request &r, bool with_pin) {
     b->resize(bx, y, bw, 30);
     bx -= 8;
   };
-  Fl_Return_Button *ok = new Fl_Return_Button(0, 0, 10, 30);
+  Fl_Return_Button *ok = new fld::ReturnButton(0, 0, 10, 30);
   ok->copy_label(button_label(r.ok, with_pin ? "OK" : "OK").c_str());
   button(ok);
   ok->callback([](Fl_Widget *, void *v) { ((Dialog *)v)->result = 1; }, &d);

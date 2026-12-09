@@ -88,7 +88,7 @@ gv::PasswordReply gvfs_password_dialog(const gv::PasswordRequest &q) {
   result = 0;
   Fl_Button *cancel = new Fl_Button(W - 232, H - 44, 100, 30, "Cancel");
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
-  Fl_Return_Button *ok = new Fl_Return_Button(W - 120, H - 44, 100, 30, "Connect");
+  Fl_Return_Button *ok = new fld::ReturnButton(W - 120, H - 44, 100, 30, "Connect");
   ok->callback([](Fl_Widget *b, void *) { result = 1; b->window()->hide(); });
   if (anon) {
     // the fields are for a named login only
@@ -145,7 +145,7 @@ int gvfs_question_dialog(const std::string &message, const std::vector<std::stri
     fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
     int bw = std::max(90, (int)fl_width(choices[(size_t)i].c_str()) + 30);
     x -= bw;
-    Fl_Button *b = i == 0 ? new Fl_Return_Button(x, 126, bw, 30) : new Fl_Button(x, 126, bw, 30);
+    Fl_Button *b = i == 0 ? new fld::ReturnButton(x, 126, bw, 30) : new Fl_Button(x, 126, bw, 30);
     b->copy_label(fld::escape_at(choices[(size_t)i]).c_str());
     b->callback([](Fl_Widget *b, void *d) { result = (int)(long)d; b->window()->hide(); }, (void *)(long)i);
     x -= 8;
@@ -196,7 +196,7 @@ std::string connect_dialog(std::vector<std::string> &recent, bool &bookmark) {
   bm->value(bookmark);
   Fl_Button *cancel = new Fl_Button(W - 232, H - 44, 100, 30, "Cancel");
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
-  Fl_Return_Button *ok = new Fl_Return_Button(W - 120, H - 44, 100, 30, "Connect");
+  Fl_Return_Button *ok = new fld::ReturnButton(W - 120, H - 44, 100, 30, "Connect");
   ok->callback([](Fl_Widget *b, void *) { result = 1; b->window()->hide(); });
   w->callback([](Fl_Widget *win, void *) { result = 0; win->hide(); });
   addr->take_focus();

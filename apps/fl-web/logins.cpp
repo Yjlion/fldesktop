@@ -200,7 +200,7 @@ void show_passwords() {
   auto *del = new Fl_Button(300, 348, 90, 30, "Remove");
   auto *imp = new Fl_Button(396, 348, 152, 30, "Import from CSV…");
   imp->tooltip("Passwords exported from Firefox or Chrome (a .csv file)");
-  auto *close = new Fl_Return_Button(448, 380, 100, 30, "Close");
+  auto *close = new fld::ReturnButton(448, 380, 100, 30, "Close");
   close->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   auto refill = [](Fl_Widget *, void *v) {
     Dlg &d = *(Dlg *)v;

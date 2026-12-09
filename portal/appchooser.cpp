@@ -54,7 +54,7 @@ public:
     }, this);
     Fl_Button *cancel = new Fl_Button(188, 396, 104, 30, "Cancel");
     cancel->callback([](Fl_Widget *w, void *) { ((ChooserWindow *)w->window())->finish(false); });
-    Fl_Return_Button *ok = new Fl_Return_Button(300, 396, 104, 30, "Open");
+    Fl_Return_Button *ok = new fld::ReturnButton(300, 396, 104, 30, "Open");
     ok->callback([](Fl_Widget *w, void *) { ((ChooserWindow *)w->window())->finish(true); });
     end();
     resizable(list);

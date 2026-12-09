@@ -163,7 +163,7 @@ public:
     Fl_Hold_Browser *lb = new Fl_Hold_Browser(10, 46, 440, 280);
     Fl_Choice *variant = new Fl_Choice(90, 336, 360, 28, _("Variant:"));
     Fl_Button *cancel = new Fl_Button(240, 440, 100, 30, _("Cancel"));
-    Fl_Return_Button *ok = new Fl_Return_Button(350, 440, 100, 30, _("Add"));
+    Fl_Return_Button *ok = new fld::ReturnButton(350, 440, 100, 30, _("Add"));
     std::vector<const xkb::Item *> shown;
     struct Ctx { xkb::Rules *rules; Fl_Input *search; Fl_Hold_Browser *lb; Fl_Choice *variant; std::vector<const xkb::Item *> *shown; int result; };
     Ctx ctx{&rules, search, lb, variant, &shown, 0};

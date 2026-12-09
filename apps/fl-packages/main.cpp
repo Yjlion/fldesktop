@@ -194,7 +194,7 @@ bool confirm_changes(Action a, const std::vector<std::string> &ids, const std::v
   }
   buf->text(text.c_str());
   Fl_Button *no = new Fl_Button(296, 374, 100, 30, "Cancel");
-  Fl_Return_Button *yes = new Fl_Return_Button(404, 374, 100, 30, "Continue");
+  Fl_Return_Button *yes = new fld::ReturnButton(404, 374, 100, 30, "Continue");
   static int result;
   result = 0;
   no->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });

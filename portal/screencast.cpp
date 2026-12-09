@@ -262,7 +262,7 @@ public:
     }
     Fl_Button *c = new Fl_Button(248, 372, 112, 30, "Cancel");
     c->callback([](Fl_Widget *w, void *) { ((CastPicker *)w->window())->finish(false); });
-    ok = new Fl_Return_Button(368, 372, 116, 30, remote ? "Allow" : "Share");
+    ok = new fld::ReturnButton(368, 372, 116, 30, remote ? "Allow" : "Share");
     ok->callback([](Fl_Widget *w, void *) { ((CastPicker *)w->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((CastPicker *)w)->finish(false); });
@@ -350,7 +350,7 @@ public:
     n->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
     Fl_Button *c = new Fl_Button(196, 104, 112, 30, "Deny");
     c->callback([](Fl_Widget *w, void *) { ((ControlAsk *)w->window())->finish(false); });
-    Fl_Return_Button *ok = new Fl_Return_Button(316, 104, 108, 30, "Allow");
+    Fl_Return_Button *ok = new fld::ReturnButton(316, 104, 108, 30, "Allow");
     ok->callback([](Fl_Widget *w, void *) { ((ControlAsk *)w->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((ControlAsk *)w)->finish(false); });

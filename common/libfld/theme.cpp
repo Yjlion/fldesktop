@@ -64,15 +64,23 @@ std::string desktop_config_path() {
   return fld_config_dir() + "/desktop.ini";
 }
 
-// `program`: a program that runs (crash reports, screen readers, menus);
-// otherwise only the look, for a launcher that execs another program
-static void init(const char *app_id, int argc, char **argv, bool program) {
-  i18n_init();
-  if (program) install_crash_handler(argc > 0 && argv && argv[0] ? argv[0] : app_id);
-  Ini cfg;
-  cfg.load(desktop_config_path());
+static std::string &theme_override() {
+  static std::string t = "auto";
+  return t;
+}
+
+void set_theme_override(const std::string &theme) {
+  std::string t = lower(trim(theme));
+  theme_override() = t == "light" || t == "dark" ? t : "auto";
+}
+
+std::string theme_override_name() { return theme_override(); }
+
+// The colours, tooltips and widget style from desktop.ini (and the app's
+// light or dark override): the part of init() reload_palette() runs again
+static void load_palette(const Ini &cfg) {
   const std::string A = "Appearance";
-  bool dark = lower(cfg.get(A, "Theme", "light")) == "dark";
+  bool dark = theme_override() == "auto" ? lower(cfg.get(A, "Theme", "light")) == "dark" : theme_override() == "dark";
   // Accessibility: Contrast=high for black and white with strong borders
   bool high = lower(cfg.get(A, "Contrast", "normal")) == "high";
   Palette &p = g_pal;
@@ -147,6 +155,23 @@ static void init(const char *app_id, int argc, char **argv, bool program) {
   Fl_Tooltip::color(dark ? fl_rgb_color(0x10, 0x10, 0x12) : fl_rgb_color(0x30, 0x32, 0x36));
   Fl_Tooltip::textcolor(FL_WHITE);
   Fl_Tooltip::size(12);
+}
+
+void reload_palette() {
+  Ini cfg;
+  cfg.load(desktop_config_path());
+  load_palette(cfg);
+}
+
+// `program`: a program that runs (crash reports, screen readers, menus);
+// otherwise only the look, for a launcher that execs another program
+static void init(const char *app_id, int argc, char **argv, bool program) {
+  i18n_init();
+  if (program) install_crash_handler(argc > 0 && argv && argv[0] ? argv[0] : app_id);
+  Ini cfg;
+  cfg.load(desktop_config_path());
+  const std::string A = "Appearance";
+  load_palette(cfg);
 
   std::string ui_font = cfg.get(A, "Font", "Sans");
   std::string mono = cfg.get(A, "MonoFont", "Monospace");

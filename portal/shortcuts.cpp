@@ -126,7 +126,7 @@ public:
     sc->end();
     Fl_Button *c = new Fl_Button(240, h() - 44, 110, 30, "Cancel");
     c->callback([](Fl_Widget *b, void *) { ((BindWindow *)b->window())->finish(false); });
-    Fl_Return_Button *ok = new Fl_Return_Button(358, h() - 44, 106, 30, "Allow");
+    Fl_Return_Button *ok = new fld::ReturnButton(358, h() - 44, 106, 30, "Allow");
     ok->callback([](Fl_Widget *b, void *) { ((BindWindow *)b->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((BindWindow *)w)->finish(false); });

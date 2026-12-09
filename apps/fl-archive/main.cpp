@@ -111,7 +111,7 @@ static arc::Conflict conflict_dialog(const std::string &path) {
                  {"Replace", arc::REPLACE}};
   int x = 480 - 16 - 4 * 104 + 4;
   for (auto &b : buttons) {
-    Fl_Button *btn = b.c == arc::REPLACE ? new Fl_Return_Button(x, 104, 100, 30, b.label)
+    Fl_Button *btn = b.c == arc::REPLACE ? new fld::ReturnButton(x, 104, 100, 30, b.label)
                                          : new Fl_Button(x, 104, 100, 30, b.label);
     btn->callback([](Fl_Widget *w, void *d) {
       *(int *)w->window()->user_data() = (int)(long)d;
@@ -345,7 +345,7 @@ static void compress_dialog(const std::vector<std::string> &files,
   note->labelsize(12);
   note->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   Fl_Button *cancel = new Fl_Button(276, 166, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new Fl_Return_Button(384, 166, 100, 30, "Create");
+  Fl_Return_Button *ok = new fld::ReturnButton(384, 166, 100, 30, "Create");
   win->end();
   win->set_modal();
   fld::set_window_icon(win, "fl-archive");

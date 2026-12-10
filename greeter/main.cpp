@@ -7,6 +7,7 @@
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Double_Window.H>
+#include <FL/Fl_Group.H>
 #include <FL/Fl_Image.H>
 #include <FL/Fl_Secret_Input.H>
 #include <FL/fl_ask.H>
@@ -23,6 +24,7 @@
 
 #include "fld/desktop_entry.h"
 #include "fld/icons.h"
+#include "fld/login_screen.h"
 #include "fld/ini.h"
 #include "fld/osk.h"
 #include "fld/theme.h"
@@ -60,7 +62,7 @@ static bool caps_lock_on() { return (Fl::event_state() & FL_CAPS_LOCK) != 0; }
 static Fl_Button *g_login_btn;
 static int g_card_y = 300;
 static int g_card_y_normal = 300;
-static class Card *g_card;
+static Fl_Group *g_card;
 static fld::OskWidget *g_osk;
 static fld::FltkKeySink g_osk_sink;
 
@@ -118,9 +120,20 @@ static std::string selected_user() {
 
 // ---- login flow ----------------------------------------------------------------------
 
+// The card has room for a message only while there is one: without, the
+// space under the fields was an empty strip.
+static int g_card_h = 0;         // the card's height without a message
+static const int kMessageH = 34; // what a message adds
+
 static void set_message(const std::string &m, bool error) {
   g_message->copy_label(fld::escape_at(m).c_str());
   g_message->labelcolor(error ? fl_rgb_color(0xff, 0x8a, 0x8a) : fl_rgb_color(0xdd, 0xe3, 0xea));
+  int h = g_card_h + (m.empty() ? 0 : kMessageH);
+  if (g_card_h && g_card->h() != h) {
+    Fl_Group *card = g_card;
+    card->size(card->w(), h);
+    g_message->resize(card->x() + 10, card->y() + g_card_h - 16, card->w() - 20, 40);
+  }
   g_win->redraw();
   Fl::flush();
 }
@@ -253,7 +266,7 @@ public:
     src.reset(fld::load_image(path));
   }
   void draw() override {
-    fl_color(fl_rgb_color(0x1b, 0x2a, 0x44));
+    fl_color(fld::login::kScreenColor);
     fl_rectf(x(), y(), w(), h());
     if (src) {
       if (!scaled || sw != w() || sh != h()) {
@@ -280,77 +293,9 @@ public:
   }
 };
 
-static const Fl_Color kCardColor = fl_rgb_color(0x10, 0x16, 0x22);
-
-// ---- the card's fields: rounded, flat, with an accent ring when focused ----
-
-static const Fl_Boxtype kFieldBox = FL_FREE_BOXTYPE;
-
-static void field_box(int x, int y, int w, int h, Fl_Color c) {
-  fl_color(kCardColor); // the corners
-  fl_rectf(x, y, w, h);
-  fl_color(c);
-  fl_rounded_rectf(x, y, w, h, 6);
-  fl_color(fl_color_average(c, FL_BLACK, 0.75f));
-  fl_rounded_rect(x, y, w, h, 6);
-}
-
-static void draw_focus_ring(Fl_Widget *w) {
-  if (Fl::focus() != w) return;
-  fl_color(fld::palette().accent);
-  fl_line_style(FL_SOLID, 2);
-  fl_rounded_rect(w->x(), w->y(), w->w(), w->h(), 6);
-  fl_line_style(0);
-}
-
-// a text field (user name, password)
-template <class Input> class Field : public Input {
-public:
-  Field(int x, int y, int w, int h, const char *l) : Input(x, y, w, h, l) {
-    this->box(kFieldBox);
-    this->color(FL_BACKGROUND2_COLOR);
-    this->textsize(15);
-    this->cursor_color(fld::palette().accent);
-  }
-  void draw() override {
-    Input::draw();
-    draw_focus_ring(this);
-  }
-  int handle(int e) override {
-    if (e == FL_FOCUS || e == FL_UNFOCUS) this->redraw();
-    return Input::handle(e);
-  }
-};
-
-// a drop-down list (user, session): the field with one chevron
-class FieldChoice : public Fl_Choice {
-public:
-  FieldChoice(int x, int y, int w, int h, const char *l) : Fl_Choice(x, y, w, h, l) {
-    box(kFieldBox);
-    down_box(FL_FLAT_BOX);
-    color(FL_BACKGROUND2_COLOR);
-    textsize(15);
-  }
-  void draw() override {
-    draw_box(kFieldBox, color());
-    int ax = x() + w() - 22, ay = y() + h() / 2;
-    fl_color(active_r() ? textcolor() : fl_inactive(textcolor()));
-    fl_line_style(FL_SOLID | FL_CAP_ROUND | FL_JOIN_ROUND, 2);
-    fl_line(ax - 5, ay - 2, ax, ay + 3, ax + 5, ay - 2);
-    fl_line_style(0);
-    if (const Fl_Menu_Item *m = mvalue()) {
-      fl_font(textfont(), textsize());
-      fl_color(active_r() ? textcolor() : fl_inactive(textcolor()));
-      fl_draw(m->label(), x() + 10, y(), w() - 44, h(), FL_ALIGN_LEFT | FL_ALIGN_CLIP);
-    }
-    draw_focus_ring(this);
-    draw_label();
-  }
-  int handle(int e) override {
-    if (e == FL_FOCUS || e == FL_UNFOCUS) redraw();
-    return Fl_Choice::handle(e);
-  }
-};
+using fld::login::Field;
+using fld::login::FieldChoice;
+using fld::login::ScreenButton;
 
 class Card : public Fl_Group {
 public:
@@ -358,8 +303,7 @@ public:
   std::string pic_path_;
   std::unique_ptr<Fl_Image> pic_;
   void draw() override {
-    fl_color(kCardColor);
-    fl_rounded_rectf(x(), y(), w(), h(), 14);
+    fld::login::draw_card(x(), y(), w(), h());
     if (!g_pictures) {
       draw_children();
       return;
@@ -416,11 +360,7 @@ static void power(const char *what) {
   fld::run_power(what);
 }
 
-static void style_input(Fl_Widget *w) { // the label above the field
-  w->labelcolor(FL_WHITE);
-  w->labelsize(13);
-  w->align(FL_ALIGN_TOP_LEFT);
-}
+static void style_input(Fl_Widget *w) { fld::login::style_label(w); }
 
 int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
@@ -436,7 +376,7 @@ int main(int argc, char **argv) {
   const char *ini_path = "/etc/fldesktop/greeter.ini";
   if (fld::file_exists(ini_path)) fld::set_desktop_config_path(ini_path);
   fld::init_app("fl-greet", 0, nullptr);
-  Fl::set_boxtype(kFieldBox, field_box, 10, 2, 20, 4);
+  fld::login::init_style();
   fld::Ini cfg;
   cfg.load(ini_path);
   g_clock24 = cfg.get_bool("Greeter", "Clock24", true);
@@ -460,9 +400,10 @@ int main(int argc, char **argv) {
 
   // without user pictures the card leaves out the room for one
   const int pic_room = g_pictures ? 82 : 0;
-  const int CW = 380, CH = 248 + pic_room;
-  g_card_y = g_card_y_normal = std::max(150, (H - CH) / 2 + 30);
+  const int CW = 380, CH = 212 + pic_room;
+  g_card_y = g_card_y_normal = std::max(150, (H - CH - kMessageH) / 2 + 30);
   Card *card = new Card((W - CW) / 2, g_card_y, CW, CH);
+  card->resizable(nullptr); // the message makes it taller: the fields stay
   g_card = card;
   int cx = card->x() + 30, cy = card->y() + 24 + pic_room, iw = CW - 60;
   g_user_choice = new FieldChoice(cx, cy + 18, iw, 32, "User");
@@ -476,6 +417,9 @@ int main(int argc, char **argv) {
   if (g_users.empty()) g_user_choice->hide();
   else g_user_input->hide();
   g_user_choice->callback([](Fl_Widget *, void *) { g_win->redraw(); g_pass->take_focus(); });
+  // Enter in the user name goes on to the password
+  g_user_input->when(FL_WHEN_ENTER_KEY_ALWAYS);
+  g_user_input->callback([](Fl_Widget *, void *) { g_pass->take_focus(); });
 
   g_pass = new Field<Fl_Secret_Input>(cx, cy + 74, iw, 32, "Password");
   style_input(g_pass);
@@ -488,23 +432,20 @@ int main(int argc, char **argv) {
   g_session_choice->value(0);
 
   g_login_btn = new Fl_Button(cx + iw - 100, cy + 130, 100, 32, "Log In");
-  g_login_btn->box(kFieldBox);
-  g_login_btn->down_box(kFieldBox);
-  g_login_btn->color(fld::palette().accent);
-  g_login_btn->selection_color(fl_darker(fld::palette().accent));
-  g_login_btn->labelcolor(FL_WHITE);
+  fld::login::style_accent_button(g_login_btn);
   g_login_btn->callback([](Fl_Widget *, void *) { login(); });
 
-  g_message = new Fl_Box(card->x() + 10, card->y() + CH - 46, CW - 20, 36);
+  g_message = new Fl_Box(card->x() + 10, card->y() + CH - 16, CW - 20, 40);
   g_message->align(FL_ALIGN_INSIDE | FL_ALIGN_WRAP | FL_ALIGN_CENTER);
   g_message->labelsize(13);
   card->end();
+  g_card_h = CH;
 
   bool power_buttons = cfg.get_bool("Greeter", "ShowPowerButtons", true);
   if (power_buttons) {
-    Fl_Button *reboot = new Fl_Button(W - 240, H - 50, 110, 34, "Restart");
+    Fl_Button *reboot = new ScreenButton(W - 240, H - 50, 110, 34, "Restart");
     reboot->callback([](Fl_Widget *, void *) { power("reboot"); });
-    Fl_Button *off = new Fl_Button(W - 124, H - 50, 110, 34, "Shut Down");
+    Fl_Button *off = new ScreenButton(W - 124, H - 50, 110, 34, "Shut Down");
     off->callback([](Fl_Widget *, void *) { power("poweroff"); });
   }
   // on-screen keyboard: Keyboard=button (default) | always | never
@@ -516,7 +457,7 @@ int main(int argc, char **argv) {
     g_osk->layout(cfg.get("Greeter", "KeyboardLayout", "us"));
     g_osk->on_hide = [](fld::OskWidget *, void *) { show_keyboard(false); };
     g_osk->hide();
-    Fl_Button *kb = new Fl_Button(power_buttons ? W - 356 : W - 124, H - 50, 110, 34, "Keyboard");
+    Fl_Button *kb = new ScreenButton(power_buttons ? W - 356 : W - 124, H - 50, 110, 34, "Keyboard");
     kb->tooltip("Show or hide the on-screen keyboard");
     kb->callback([](Fl_Widget *, void *) { show_keyboard(!g_osk->visible()); });
     kb->clear_visible_focus();

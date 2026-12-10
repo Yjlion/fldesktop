@@ -14,6 +14,7 @@
 #include <FL/Fl_Secret_Input.H>
 #include <FL/fl_draw.H>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <csignal>
@@ -35,6 +36,7 @@
 #include "fld/avatar.h"
 #include "fld/icons.h"
 #include "fld/ini.h"
+#include "fld/login_screen.h"
 #include "fld/osk.h"
 #include "fld/theme.h"
 #include "fld/util.h"
@@ -75,10 +77,14 @@ fld::FltkKeySink g_sink;
 std::atomic<bool> g_busy{false};
 int g_failures = 0;
 
+// The lock screen: the dimmed wallpaper, the clock, and the card of the login
+// screen (fl-greet) with the user's picture, name and password field.
 class Screen : public Fl_Group {
 public:
+  static constexpr int kCardW = 380, kCardH = 226, kMessageH = 38;
   std::unique_ptr<Fl_Image> src, scaled, avatar;
   int sw = 0, sh = 0;
+  std::string note; // shown in the card's message row when there is no message
   Screen(int x, int y, int w, int h) : Fl_Group(x, y, w, h) {
     src.reset(fld::load_image(g_cfg.background));
     if (!g_avatar.empty()) {
@@ -86,9 +92,14 @@ public:
       if (a) avatar.reset(fld::avatar_image(a.get(), 96));
     }
   }
-  int card_y() const { return y() + h() / 2 - 40; }
+  int card_x() const { return x() + (w() - kCardW) / 2; }
+  int card_y() const { return y() + std::max(10, (h() - kCardH - kMessageH) / 2 + 40); }
+  // the message row is there only while it has something to say
+  bool message_row() const { return (g_msg && g_msg->label() && *g_msg->label()) || !note.empty(); }
+  int card_h() const { return kCardH + (message_row() ? kMessageH : 0); }
   void draw() override {
-    fl_color(fl_rgb_color(0x1e, 0x1f, 0x22));
+    // the colour of fl-wm's cover while the lock screen starts
+    fl_color(fl_rgb_color(0x0c, 0x13, 0x1f));
     fl_rectf(x(), y(), w(), h());
     if (src && src->w() > 0 && src->h() > 0) {
       if (!scaled || sw != w() || sh != h()) {
@@ -102,7 +113,7 @@ public:
       scaled->draw(x() + (w() - scaled->w()) / 2, y() + (h() - scaled->h()) / 2);
       fl_pop_clip();
     }
-    int cy = card_y();
+    int cx = card_x(), cy = card_y();
     if (g_cfg.show_clock) {
       time_t now = time(nullptr);
       struct tm tm;
@@ -112,25 +123,28 @@ public:
       strftime(d, sizeof d, "%A, %d %B", &tm);
       fl_color(FL_WHITE);
       fl_font(FL_HELVETICA, 84);
-      int top = std::max(y() + 20, cy - 260);
+      int top = std::max(y() + 20, cy - 160);
       fl_draw(t[0] == '0' && !g_cfg.clock24 ? t + 1 : t, x(), top, w(), 100, FL_ALIGN_CENTER);
       fl_font(FL_HELVETICA, 22);
-      fl_draw(d, x(), top + 100, w(), 32, FL_ALIGN_CENTER);
+      fl_draw(d, x(), top + 96, w(), 32, FL_ALIGN_CENTER);
     }
+    fld::login::draw_card(cx, cy, kCardW, card_h());
     // the user: avatar (or initial) and name
-    int ax = x() + w() / 2 - 48, ay = cy;
+    int ax = x() + w() / 2 - 48, ay = cy + 24;
     if (avatar) {
       avatar->draw(ax, ay);
     } else {
       fld::draw_initial_avatar(ax, ay, 96, g_user, g_real_name);
     }
     fl_color(FL_WHITE);
-    fl_font(FL_HELVETICA_BOLD, 20);
+    fl_font(FL_HELVETICA_BOLD, 18);
     std::string name = g_real_name.empty() ? g_user : g_real_name;
-    fl_draw(fld::escape_at(name).c_str(), x(), ay + 104, w(), 30, FL_ALIGN_CENTER);
-    fl_font(FL_HELVETICA, 14);
-    fl_color(fl_rgb_color(0xd0, 0xd0, 0xd0));
-    if (Fl::event_state(FL_CAPS_LOCK)) fl_draw("Caps Lock is on", x(), ay + 186, w(), 20, FL_ALIGN_CENTER);
+    fl_draw(fld::escape_at(name).c_str(), cx, ay + 100, kCardW, 30, FL_ALIGN_CENTER);
+    if (!note.empty() && !(g_msg->label() && *g_msg->label())) {
+      fl_font(FL_HELVETICA, 14);
+      fl_color(fl_rgb_color(0xdd, 0xe3, 0xea));
+      fl_draw(note.c_str(), cx, cy + kCardH - 14, kCardW, kMessageH, FL_ALIGN_CENTER);
+    }
     draw_children();
   }
   void resize(int X, int Y, int W, int H) override {
@@ -138,10 +152,10 @@ public:
     layout();
   }
   void layout() {
-    int cy = card_y() + 140, iw = 300;
-    if (g_pass) g_pass->resize(x() + (w() - iw) / 2 - 20, cy, iw - 44, 36);
-    if (g_unlock) g_unlock->resize(x() + (w() - iw) / 2 + iw - 60, cy, 80, 36);
-    if (g_msg) g_msg->resize(x() + (w() - 500) / 2, cy + 66, 500, 44);
+    int cx = card_x() + 30, cy = card_y() + 166, iw = kCardW - 60;
+    if (g_pass) g_pass->resize(cx, cy, iw - 100, 36);
+    if (g_unlock) g_unlock->resize(cx + iw - 90, cy, 90, 36);
+    if (g_msg) g_msg->resize(card_x() + 10, card_y() + kCardH - 14, kCardW - 20, kMessageH);
     if (g_kb) g_kb->resize(x() + w() - 130, y() + h() - 50, 116, 34);
     if (g_osk) {
       int ow = std::min(w() - 20, 1000), oh = std::max(180, std::min(280, h() * 30 / 100));
@@ -150,7 +164,13 @@ public:
   }
   int handle(int e) override {
     // keep the caps lock note current
-    if (e == FL_KEYDOWN || e == FL_KEYUP) redraw();
+    if (e == FL_KEYDOWN || e == FL_KEYUP) {
+      std::string n = Fl::event_state(FL_CAPS_LOCK) ? "Caps Lock is on" : "";
+      if (n != note) {
+        note = n;
+        redraw();
+      }
+    }
     return Fl_Group::handle(e);
   }
 };
@@ -233,17 +253,18 @@ int run_locker() {
   // would return and the locker exit
   g_win->callback([](Fl_Widget *, void *) {});
   g_screen = new Screen(0, 0, W, H);
-  g_pass = new Fl_Secret_Input(0, 0, 10, 10);
+  fld::login::init_style();
+  g_pass = new fld::login::Field<Fl_Secret_Input>(0, 0, 10, 10);
   g_pass->when(FL_WHEN_ENTER_KEY_ALWAYS);
   g_pass->callback([](Fl_Widget *, void *) { try_unlock(); });
   g_pass->tooltip("Your password");
   g_unlock = new Fl_Button(0, 0, 10, 10, "Unlock");
-  g_unlock->color(fld::palette().accent);
-  g_unlock->labelcolor(FL_WHITE);
+  fld::login::style_accent_button(g_unlock);
   g_unlock->callback([](Fl_Widget *, void *) { try_unlock(); });
   g_msg = new Fl_Box(0, 0, 10, 10);
   g_msg->align(FL_ALIGN_INSIDE | FL_ALIGN_WRAP | FL_ALIGN_CENTER);
   g_msg->labelsize(14);
+  g_msg->box(FL_NO_BOX);
   if (g_cfg.keyboard) {
     g_osk = new fld::OskWidget(0, 0, 10, 10);
     g_osk->sink(&g_sink);
@@ -254,7 +275,7 @@ int run_locker() {
     g_osk->layout(fld::osk_layout(layout) ? layout : "us");
     g_osk->on_hide = [](fld::OskWidget *o, void *) { o->hide(); g_pass->take_focus(); };
     g_osk->hide();
-    Fl_Button *kb = g_kb = new Fl_Button(W - 130, H - 50, 116, 34, "Keyboard");
+    Fl_Button *kb = g_kb = new fld::login::ScreenButton(W - 130, H - 50, 116, 34, "Keyboard");
     kb->tooltip("Show or hide the on-screen keyboard");
     kb->clear_visible_focus();
     kb->callback([](Fl_Widget *, void *) {

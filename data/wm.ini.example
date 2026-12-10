@@ -89,7 +89,7 @@ idle_minutes=0
 # the lock screen fl-wm starts (it must exit 0 to unlock)
 #command=fl-lock --locker
 # shown while the lock screen starts
-#color=#1e1f22
+#color=#0c131f
 
 [power]
 # turn the screens off after this many idle minutes (0 = never); input turns

@@ -133,9 +133,18 @@ export FLWM_SESSION=1
 # Keep what the session prints (fl-wm, the panel and every program started
 # from it): in the journal (journalctl -t fldesktop), else in
 # ~/.local/state/fldesktop/session.log, with the previous session's log kept as
-# session.log.old. Started from a terminal, it stays on the terminal.
+# session.log.old. Started from a terminal window, it stays there. A virtual
+# console counts as no terminal: greetd starts the session with its VT as
+# stderr, and fl-wm covers that VT, so everything printed there was lost.
+on_vt() {
+	t=$(readlink "/proc/$$/fd/2" 2>/dev/null) || return 1
+	case $t in
+	/dev/tty[0-9]* | /dev/console) return 0 ;;
+	esac
+	return 1
+}
 log=""
-if [ ! -t 2 ] && [ -z "$FLD_SESSION_LOGGED" ]; then
+if { [ ! -t 2 ] || on_vt; } && [ -z "$FLD_SESSION_LOGGED" ]; then
 	export FLD_SESSION_LOGGED=1
 	if command -v systemd-cat >/dev/null 2>&1 && [ -S /run/systemd/journal/stdout ]; then
 		log="systemd-cat -t fldesktop --"

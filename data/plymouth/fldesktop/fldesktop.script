@@ -47,6 +47,10 @@ entry.x = ox + Math.Int((sw - entry.image.GetWidth()) / 2);
 entry.y = spinner.y;
 prompt.sprite = Sprite();
 answer.sprite = Sprite();
+# the bullets' sprites, made in display_password_callback: the object must
+# exist out here, else assigning to it in a function makes a local one, and
+# its sprites were gone (no bullets in the field) when the function returned
+bullets.count = 0;
 
 fun hide_dialog() {
   entry.sprite.SetOpacity(0);

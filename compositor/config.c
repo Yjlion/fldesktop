@@ -203,7 +203,7 @@ void config_init_defaults(struct flwm_config *c) {
 	c->drag_snap = true;
 	c->tile_ratio = 0.55;
 	c->tile_gap = 6;
-	c->lock_color = 0xff1e1f22;
+	c->lock_color = 0xff0c131f; /* the lock screen's dimmed default wallpaper */
 	c->blank_ms = 10 * 60000;
 
 	add_binding(c, "Super+Return", "exec fl-term");

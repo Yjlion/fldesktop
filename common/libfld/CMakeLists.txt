@@ -30,6 +30,7 @@ add_library(fld STATIC
   tab_move.cpp
   atspi_model.cpp
   avatar.cpp
+  login_screen.cpp
   toolkit_theme.cpp
   parental.cpp
 )

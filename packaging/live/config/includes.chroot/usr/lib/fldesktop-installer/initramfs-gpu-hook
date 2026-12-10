@@ -1,0 +1,53 @@
+#!/bin/sh
+# fldesktop: only this computer's graphics drivers in the initramfs.
+#
+# The installer puts this in the installed system's
+# /etc/initramfs-tools/hooks. With plymouth, the initramfs gets every DRM
+# driver and its firmware (amdgpu, nouveau, i915, xe, radeon: about 160 MB of
+# the 270), so GRUB took seconds to load it, with "Loading initial ramdisk"
+# on the screen. The other drivers (disks, USB, network) stay as they are
+# (MODULES=most). With another graphics card later, the splash shows on the
+# firmware's framebuffer until the real driver loads from the disk.
+PREREQ="plymouth"
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+. /usr/share/initramfs-tools/hook-functions
+
+[ "${MODULES:-most}" = most ] || exit 0
+# the modules the hooks asked for, copied (with their firmware) only after
+# the last hook (initramfs-tools 0.142 and later): the other cards' drivers
+# are taken off that list; mkinitramfs sets version
+# shellcheck disable=SC2154
+[ -n "${version:-}" ] || exit 0
+[ -n "${__MODULES_TO_ADD:-}" ] && [ -f "$__MODULES_TO_ADD" ] || exit 0
+
+# the drivers of the graphics cards here
+keep=""
+for card in /sys/class/drm/card[0-9]*; do
+	mod=$(readlink -f "$card/device/driver/module" 2>/dev/null) || continue
+	[ -n "$mod" ] && keep="$keep $(basename "$mod" | tr - _)"
+done
+# none found (no /sys, a container): keep them all
+[ -n "$keep" ] || exit 0
+
+drop=""
+for big in amdgpu radeon nouveau i915 xe; do
+	case " $keep " in *" $big "*) ;; *) drop="$drop $big" ;; esac
+done
+tmp=$(mktemp)
+while read -r m; do
+	n=${m##*/}
+	n=${n%%.ko*}
+	case " $drop " in *" $n "*) continue ;; esac
+	# and what needs one of them (kvmgt: i915)
+	deps=$(modinfo -k "$version" -F depends "$n" 2>/dev/null | tr , ' ')
+	for d in $deps; do
+		case " $drop " in *" $d "*) continue 2 ;; esac
+	done
+	printf '%s\n' "$m"
+done <"$__MODULES_TO_ADD" >"$tmp"
+cat "$tmp" >"$__MODULES_TO_ADD"
+rm -f "$tmp"
+exit 0

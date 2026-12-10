@@ -219,7 +219,13 @@ the FLTK applications for use under another compositor.
   -DFLD_BUILD_DILLO=ON -DFLD_BUILD_NETSURF=ON`.
 * **Boot splash:** `fldesktop-plymouth-theme` installs a Plymouth theme
   (`data/plymouth/fldesktop`) without selecting it; enable it with
-  `sudo plymouth-set-default-theme -R fldesktop`.
+  `sudo plymouth-set-default-theme -R fldesktop` (with `splash` on the kernel
+  command line). The live image selects it, and systems installed from it
+  keep it.
+* **Checking the boot in a VM:** `tools/qemu-run.sh` starts a disk image in
+  QEMU inside a container and `tools/qemu-ctl.py` takes screenshots (also a
+  series of them through the boot), types and runs commands in the guest
+  (see the comments at the top of both).
 
 CI (`.github/workflows/ci.yml`) builds and tests on Arch (wlroots 0.20) and
 Debian trixie (wlroots 0.18). `.github/workflows/repo.yml` builds the packages

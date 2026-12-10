@@ -114,6 +114,29 @@ risk:
   20 GB disk and installs, and the installed system starts at fl-greet. The
   user is in `sudo`, the Firewall works without a password, and the live and
   installer packages are gone.
+- **The boot, the login and the lock screen, checked in QEMU** (screenshots
+  every half second with `tools/qemu-run.sh` and `tools/qemu-ctl.py`), and
+  what changed:
+  - The installed system's initrd was 135 MB, 160 MB of it unpacked the
+    firmware of every graphics driver (Plymouth's hook copies all of them).
+    The installer now adds a hook that keeps only the drivers of the
+    computer's own graphics cards: 63 MB, and GRUB loads it in about a
+    second instead of three. Disks, USB and network keep all their drivers.
+  - GRUB's menu is hidden (2 seconds, Esc shows it) unless os-prober finds
+    another system.
+  - From power on to the login screen (QEMU, std VGA): 28.5 seconds before,
+    24.5 now; the splash shows 5 seconds sooner.
+  - The splash's password field (encrypted disks) showed no bullets: the
+    script made them in a variable local to its callback.
+  - The login screen: the card kept an empty strip for messages, the
+    password field turned into a dark block when it redrew part of its
+    text, and the buttons on the wallpaper were plain grey FLTK buttons.
+    The lock screen now has the same card, fields and buttons.
+  - The desktop had a light line along the top and left edges (FLTK copies
+    an offscreen half a pixel off), and Escape on the desktop closed it for
+    good, leaving a black screen behind the panel.
+  - Under greetd the session's messages went to the VT under fl-wm; now to
+    the journal (`journalctl -t fldesktop`).
 
 ### Not done yet
 
@@ -122,8 +145,15 @@ risk:
 - **Secure Boot**: the installed system uses unsigned GRUB (no shim).
 - **Building from the packages of the same CI run.** `build.sh` already
   takes `.deb` files placed in `config/packages.chroot/`.
-- **The initrd is 136 MB**: initramfs-tools copies in the firmware of the
-  graphics and Wi-Fi drivers.
+- **The live image's initrd is 136 MB**: it has to start on any graphics
+  card, so it keeps all their drivers and firmware.
+- **A black second between the splash and the login screen**, while cage
+  starts. Plymouth's `quit --retain-splash` would cover it, but it left greetd
+  waiting for its VT at boot.
+- **QEMU's virtio-vga without 3D** shows parts of older frames (the lock
+  screen seemed late, the login screen sometimes stayed black until a VT
+  switch). The guest draws them right: `-vga std` and real hardware show
+  them.
 
 ## libproxy
 

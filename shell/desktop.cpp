@@ -78,8 +78,9 @@ public:
   // It is drawn once into an offscreen buffer and the image is freed: the
   // image's pixels and FLTK's cached copy of them would be two more
   // screen-sized buffers (about 16 MB at 1080p).
-  Fl_Offscreen wp_off = 0;
-  bool wp_missing = false;
+  // the wallpaper at the view's size, made when the size or the file changes
+  std::unique_ptr<Fl_Image> wp_img;
+  bool wp_ready = false, wp_missing = false;
   int wp_w = 0, wp_h = 0;
   // rubber band
   bool banding = false;
@@ -313,8 +314,8 @@ public:
   }
 
   void free_wallpaper() {
-    if (wp_off) fl_delete_offscreen(wp_off);
-    wp_off = 0;
+    wp_img.reset();
+    wp_ready = false;
   }
 
   // the wallpaper (and the colour around it) as it fills this widget
@@ -330,43 +331,33 @@ public:
     }
   }
 
+  // Drawn straight from the scaled image each time, not copied from an
+  // offscreen: FLTK's Wayland driver copies an offscreen half a pixel off,
+  // which left a light line along the top and left edges of the screen.
   void draw_wallpaper() {
-    if (!wp_off || wp_w != w() || wp_h != h()) {
+    if (!wp_ready || wp_w != w() || wp_h != h()) {
       free_wallpaper();
       wp_w = w();
       wp_h = h();
-      std::unique_ptr<Fl_Image> scaled;
-      {
-        std::unique_ptr<Fl_Image> wp_src(fld::load_image(wallpaper));
-        wp_missing = !wp_src;
-        if (wp_src) {
-          int iw = wp_src->w(), ih = wp_src->h();
-          double sx = (double)w() / iw, sy = (double)h() / ih;
-          double s = mode == "fit" ? std::min(sx, sy) : mode == "center" || mode == "tile" ? 1.0 : std::max(sx, sy);
-          if (mode == "stretch") {
-            scaled.reset(wp_src->copy(w(), h()));
-          } else {
-            int nw = std::max(1, (int)std::lround(iw * s)), nh = std::max(1, (int)std::lround(ih * s));
-            scaled.reset(wp_src->copy(nw, nh));
-          }
-          // the copy of an SVG draws it at the new size: make that now,
-          // while the source is still here
-          if (auto *rgb = dynamic_cast<Fl_RGB_Image *>(scaled.get())) rgb->normalize();
+      std::unique_ptr<Fl_Image> wp_src(fld::load_image(wallpaper));
+      wp_missing = !wp_src;
+      if (wp_src) {
+        int iw = wp_src->w(), ih = wp_src->h();
+        double sx = (double)w() / iw, sy = (double)h() / ih;
+        double s = mode == "fit" ? std::min(sx, sy) : mode == "center" || mode == "tile" ? 1.0 : std::max(sx, sy);
+        if (mode == "stretch") {
+          wp_img.reset(wp_src->copy(w(), h()));
+        } else {
+          int nw = std::max(1, (int)std::lround(iw * s)), nh = std::max(1, (int)std::lround(ih * s));
+          wp_img.reset(wp_src->copy(nw, nh));
         }
+        // the copy of an SVG draws it at the new size: make that now,
+        // while the source is still here
+        if (auto *rgb = dynamic_cast<Fl_RGB_Image *>(wp_img.get())) rgb->normalize();
       }
-      wp_off = fl_create_offscreen(w(), h());
-      if (wp_off) {
-        fl_begin_offscreen(wp_off);
-        render_wallpaper(scaled.get(), 0, 0);
-        fl_end_offscreen();
-      } else {
-        // no offscreen: draw it directly this time
-        render_wallpaper(scaled.get(), x(), y());
-        wp_w = 0; // try again next time
-        return;
-      }
+      wp_ready = true;
     }
-    fl_copy_offscreen(x(), y(), w(), h(), wp_off, 0, 0);
+    render_wallpaper(wp_img.get(), x(), y());
   }
 
   void draw() override {
@@ -819,6 +810,13 @@ int main(int argc, char **argv) {
   g_appearance = appearance_signature();
   Fl_Double_Window *win = new Fl_Double_Window(1280, 720, "fldesktop.desktop");
   win->border(0);
+  // Escape must not close the desktop (FLTK's default for a window): it exits
+  // with status 0, which fl-wm takes as on purpose and does not restart, and
+  // the screen stays black behind the panel (as in fl-panel)
+  win->callback([](Fl_Widget *w, void *) {
+    if ((Fl::event() == FL_SHORTCUT || Fl::event() == FL_KEYBOARD) && Fl::event_key() == FL_Escape) return;
+    w->hide();
+  });
   g_view = new DesktopView(0, 0, 1280, 720);
   g_view->dir = fld::user_dir("DESKTOP");
   win->resizable(g_view);

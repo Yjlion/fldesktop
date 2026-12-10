@@ -63,6 +63,8 @@ option(FLD_BUILD_EYES     "Build fl-eyes (eyes that follow the pointer)"  ON)
 option(FLD_BUILD_REMOTE   "Build the fl-remote VNC and RDP viewer"        ON)
 option(FLD_BUILD_SCAN     "Build the fl-scan scanner app (needs SANE)"    ON)
 option(FLD_BUILD_WELCOME  "Build the fl-welcome first-run tour"           ON)
+option(FLD_BUILD_TORBROWSER "Build fl-torbrowser (installs Tor Browser for the user; packaged on its own)" ON)
+set(FLD_ADMIN_GROUP "sudo" CACHE STRING "Group whose members administer the system (sudo on Debian, wheel on Arch): polkit rules use it")
 # Optional browsers built from upstream sources (extras/, tools/fetch-extras.sh),
 # packaged on their own and not installed by default
 option(FLD_BUILD_DILLO    "Build fl-dillo: Dillo from its upstream source, patched, with FLTK 1.4" OFF)
@@ -160,7 +162,7 @@ endfunction()
 
 # ---- FLTK 1.4 (needed by everything except the compositor) ----------------
 set(FLD_NEED_FLTK OFF)
-foreach(opt SHELL GREETER LOCK TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER POLKIT NETWORK SETTINGS NOTIFYD PORTAL PRINTERS BLUETOOTH PACKAGES FLATPAK FIREWALL TASKMGR SYSINFO DISKS DISKUSAGE MEDIA_PLAYER WEBCAM RECORDER ARCHIVE WEB SNIP DOCS KEYRING LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME DILLO NETSURF)
+foreach(opt SHELL GREETER LOCK TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER POLKIT NETWORK SETTINGS NOTIFYD PORTAL PRINTERS BLUETOOTH PACKAGES FLATPAK FIREWALL TASKMGR SYSINFO DISKS DISKUSAGE MEDIA_PLAYER WEBCAM RECORDER ARCHIVE WEB SNIP DOCS KEYRING LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME TORBROWSER DILLO NETSURF)
   if(FLD_BUILD_${opt})
     set(FLD_NEED_FLTK ON)
   endif()
@@ -279,7 +281,7 @@ if(FLD_BUILD_GREETER)
   add_subdirectory(greeter)
 endif()
 foreach(app TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER NETWORK DISPLAYS SETTINGS NOTIFYD PRINTERS BLUETOOTH PACKAGES FLATPAK FIREWALL TASKMGR SYSINFO DISKS DISKUSAGE LOCK SNIP
-            KEYRING PINENTRY LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME)
+            KEYRING PINENTRY LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME TORBROWSER)
   if(FLD_BUILD_${app})
     string(TOLOWER ${app} lc)
     add_subdirectory(apps/fl-${lc})

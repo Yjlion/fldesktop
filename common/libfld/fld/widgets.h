@@ -4,8 +4,11 @@
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Input.H>
+#include <FL/Fl_Return_Button.H>
 #include <FL/Fl_Round_Button.H>
+#include <FL/Fl_Slider.H>
 #include <FL/Fl_Tabs.H>
+#include <functional>
 #include <string>
 
 namespace fld {
@@ -74,6 +77,45 @@ public:
   RadioButton(int x, int y, int w, int h, const char *label = nullptr) : Fl_Round_Button(x, y, w, h, label) {}
 protected:
   void draw() override;
+};
+
+// The default button of a dialog (Enter presses it): filled with the accent
+// instead of FLTK's small engraved return arrow, which was hard to see in the
+// flat styles and in the dark theme.
+class ReturnButton : public Fl_Return_Button {
+public:
+  ReturnButton(int x, int y, int w, int h, const char *label = nullptr) : Fl_Return_Button(x, y, w, h, label) {}
+protected:
+  void draw() override;
+};
+
+// A horizontal slider in the desktop's flat style: a rounded track filled
+// with the accent up to the value, and a round knob while the pointer is
+// over it, it is dragged or has the focus. Clicking anywhere on the track
+// jumps there; the mouse wheel steps by wheel_step(). color() is the
+// background behind it, selection_color() the fill.
+class Slider : public Fl_Slider {
+public:
+  Slider(int x, int y, int w, int h, const char *label = nullptr);
+  void track_color(Fl_Color c) { track_ = c; redraw(); }
+  Fl_Color track_color() const { return track_; }
+  void knob_color(Fl_Color c) { knob_ = c; redraw(); }
+  // 0 (the default): a twentieth of the range
+  void wheel_step(double s) { wheel_step_ = s; }
+  // Text shown in a tooltip for the value under the pointer (the time to
+  // seek to), or none when empty
+  std::function<std::string(double)> hover_text;
+  // The value under x (a window coordinate)
+  double value_at(int x) const;
+  int handle(int e) override;
+protected:
+  void draw() override;
+private:
+  Fl_Color track_ = 0, knob_ = FL_WHITE;
+  double wheel_step_ = 0;
+  bool hover_ = false;
+  std::string tip_;
+  int knob_r() const;
 };
 
 // A text field for searching or filtering: a magnifier and, while it is

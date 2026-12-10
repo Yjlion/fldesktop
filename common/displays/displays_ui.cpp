@@ -217,7 +217,7 @@ bool DisplaysView::confirm() {
   Fl_Box *msg = new Fl_Box(16, 12, 368, 60);
   msg->align(FL_ALIGN_INSIDE | FL_ALIGN_WRAP | FL_ALIGN_LEFT);
   Fl_Button *revert = new Fl_Button(176, 86, 100, 30, _("Revert"));
-  Fl_Return_Button *keep = new Fl_Return_Button(284, 86, 100, 30, _("Keep"));
+  Fl_Return_Button *keep = new fld::ReturnButton(284, 86, 100, 30, _("Keep"));
   static int result;
   result = 0;
   static std::string text;

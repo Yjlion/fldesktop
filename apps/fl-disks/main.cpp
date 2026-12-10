@@ -147,7 +147,7 @@ struct Dialog {
     int ow = ok_width(action, 30);
     Fl_Button *cancel = new Fl_Button(W - 20 - ow - 10 - 110, by, 110, 30, "Cancel");
     cancel->callback([](Fl_Widget *, void *d) { ((Dialog *)d)->done = true; }, this);
-    ok = dangerous ? danger_button(W - 20 - ow, by, ow, 30, action) : new Fl_Return_Button(W - 20 - ow, by, ow, 30, action);
+    ok = dangerous ? danger_button(W - 20 - ow, by, ow, 30, action) : new fld::ReturnButton(W - 20 - ow, by, ow, 30, action);
     ok->callback([](Fl_Widget *, void *d) {
       Dialog *g = (Dialog *)d;
       g->accepted = g->done = true;
@@ -193,7 +193,7 @@ bool startup_warning() {
   int ow = ok_width("I Understand", 30);
   Fl_Button *quit = new Fl_Button(d.W - 20 - ow - 10 - 110, by, 110, 30, "Quit");
   quit->callback([](Fl_Widget *, void *p) { ((Dialog *)p)->done = true; }, &d);
-  d.ok = new Fl_Return_Button(d.W - 20 - ow, by, ow, 30, "I Understand");
+  d.ok = new fld::ReturnButton(d.W - 20 - ow, by, ow, 30, "I Understand");
   d.ok->callback([](Fl_Widget *, void *p) { ((Dialog *)p)->accepted = ((Dialog *)p)->done = true; }, &d);
   d.win->end();
   bool ok = d.run();

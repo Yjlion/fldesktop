@@ -4,6 +4,7 @@ add_library(fld STATIC
   text.cpp
   frame_watch.cpp
   window_size.cpp
+  single_instance.cpp
   accents.cpp
   ini.cpp
   i18n.cpp

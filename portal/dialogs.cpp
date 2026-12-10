@@ -106,7 +106,7 @@ public:
     Fl_Button *no = new Fl_Button(460 - 16 - 120 - 8 - 120, y, 120, 30);
     no->copy_label(d.c_str());
     no->callback([](Fl_Widget *w, void *) { ((AskWindow *)w->window())->finish(false); });
-    Fl_Return_Button *yes = new Fl_Return_Button(460 - 16 - 120, y, 120, 30);
+    Fl_Return_Button *yes = new fld::ReturnButton(460 - 16 - 120, y, 120, 30);
     yes->copy_label(g.c_str());
     yes->callback([](Fl_Widget *w, void *) { ((AskWindow *)w->window())->finish(true); });
     end();
@@ -218,7 +218,7 @@ public:
     delay->value(0);
     Fl_Button *c = new Fl_Button(124, 172, 112, 30, "Cancel");
     c->callback([](Fl_Widget *w, void *) { ((ShotWindow *)w->window())->finish(false); });
-    Fl_Return_Button *ok = new Fl_Return_Button(244, 172, 120, 30, "Take Screenshot");
+    Fl_Return_Button *ok = new fld::ReturnButton(244, 172, 120, 30, "Take Screenshot");
     ok->callback([](Fl_Widget *w, void *) { ((ShotWindow *)w->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((ShotWindow *)w)->finish(false); });

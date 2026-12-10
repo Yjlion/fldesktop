@@ -34,9 +34,20 @@ std::string mode_label(const Mode &m) {
 }
 
 size_t default_mode(const std::vector<Mode> &modes) {
+  // the largest up to 1080p that is smooth (24 fps or more)
+  size_t smooth = modes.size();
   for (size_t i = 0; i < modes.size(); i++)
-    if (modes[i].w <= 1920 && modes[i].h <= 1080 && (modes[i].fps <= 0 || modes[i].fps >= 24)) return i;
-  return 0;
+    if (modes[i].w <= 1920 && modes[i].h <= 1080 && (modes[i].fps <= 0 || modes[i].fps >= 24)) {
+      smooth = i;
+      break;
+    }
+  // a camera that is smooth only in a tiny mode (424x240) usually manages
+  // 640x480 or more at 15 fps: a sharper picture is worth more than speed
+  if (smooth == modes.size() || modes[smooth].h < 480) {
+    for (size_t i = 0; i < modes.size(); i++)
+      if (modes[i].w <= 1920 && modes[i].h <= 1080 && modes[i].h >= 480 && modes[i].fps >= 15) return i;
+  }
+  return smooth < modes.size() ? smooth : 0;
 }
 
 std::string capture_path(const std::string &dir, const std::string &ext, time_t t) {

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Starts the Calamares installer of the fldesktop live system as root, on
+# the user's Wayland display. --desktop-icon (autostart) puts its launcher
+# on the live user's desktop instead.
+set -u
+if [ "${1:-}" = --desktop-icon ]; then
+	[ -d /run/live ] || exit 0
+	desk=$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")
+	mkdir -p "$desk"
+	cp /usr/share/applications/fldesktop-install.desktop "$desk/" 2>/dev/null
+	chmod +x "$desk/fldesktop-install.desktop" 2>/dev/null
+	exit 0
+fi
+[ -n "${WAYLAND_DISPLAY:-}" ] || { echo "fldesktop-install: needs a Wayland session" >&2; exit 1; }
+case "$WAYLAND_DISPLAY" in
+	/*) display=$WAYLAND_DISPLAY ;;
+	*) display=${XDG_RUNTIME_DIR:?}/$WAYLAND_DISPLAY ;;
+esac
+# root's own runtime folder, for Qt (it refuses one owned by someone else)
+run="env WAYLAND_DISPLAY=$display XDG_RUNTIME_DIR=/run/calamares-root QT_QPA_PLATFORM=wayland
+	QT_WAYLAND_DISABLE_WINDOWDECORATION=1 LANG=${LANG:-C.UTF-8}"
+# live-build leaves an /etc/fstab of the live system that confuses partitioning
+prep="install -d -m 700 /run/calamares-root && { [ ! -e /etc/fstab ] || mv /etc/fstab /etc/fstab.live; }"
+# live-config gives the live user sudo without a password; pkexec otherwise
+if sudo -n true 2>/dev/null; then
+	sudo -n sh -c "$prep" && exec sudo -n $run calamares "$@"
+fi
+exec pkexec sh -c "$prep && exec $run calamares $*"

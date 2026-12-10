@@ -937,20 +937,50 @@ static void quick_cb(Fl_Widget *w, void *) {
   e->launch();
 }
 
+// The power popup: a card like the other panel popups, one row per action
 static void power_cb(Fl_Widget *btn, void *) {
+  if (panel_popup_toggle(btn)) return; // open: a second click closes it
   using fld::PowerAction;
-  fld::Menu m;
-  for (PowerAction a : {PowerAction::Lock, PowerAction::LogOut, PowerAction::Suspend, PowerAction::Reboot,
-                        PowerAction::PowerOff}) {
-    int flags = fld::can_power(a) ? 0 : FL_MENU_INACTIVE;
-    m.item(fld::power_label(a), [a] { fld::confirm_power(a); }, flags);
-    if (a == PowerAction::LogOut) m.divider();
+  static const PowerAction actions[] = {PowerAction::Lock, PowerAction::LogOut, PowerAction::Suspend,
+                                        PowerAction::Reboot, PowerAction::PowerOff};
+  const fld::Palette &pal = fld::palette();
+  const int W = 230, RH = 38, PAD = 8;
+  int H = PAD + 5 * RH + 9 + RH + PAD;
+  PanelPopup pop(W, H);
+  static int chosen;
+  chosen = -1;
+  int y = PAD;
+  auto row = [&](const char *icon, const char *label, int id, bool active) {
+    fld::FlatButton *b = new fld::FlatButton(PAD, y, W - 2 * PAD, RH);
+    b->copy_label(label);
+    b->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+    b->color(pal.bg2);
+    b->labelcolor(pal.fg);
+    if (Fl_Image *img = fld::ui_icon(icon, 20)) b->icon_image(img);
+    b->callback([](Fl_Widget *w, void *d) {
+      chosen = (int)(long)d;
+      w->window()->hide();
+    }, (void *)(long)id);
+    if (!active) b->deactivate();
+    y += RH;
+    return b;
+  };
+  for (int i = 0; i < 5; i++) {
+    row(fld::power_icon(actions[i]), fld::power_label(actions[i]), i, fld::can_power(actions[i]));
+    if (actions[i] == PowerAction::LogOut || i == 4) {
+      Fl_Box *line = new Fl_Box(PAD + 4, y + 4, W - 2 * PAD - 8, 1);
+      line->box(FL_FLAT_BOX);
+      line->color(pal.border);
+      y += 9;
+    }
   }
-  // against the button's edge, on the screen's side, never over the panel
-  // (at the pointer it opened below it and slid back over a bottom panel)
-  fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
-  int menu_h = 5 * (fl_height() + Fl::menu_linespacing()) + 8;
-  m.popup(btn->x(), P.top ? btn->y() + btn->h() : btn->y() - menu_h);
+  H = y + RH + PAD;
+  row("preferences-system", _("Power Settings…"), 100, true);
+  pop.size(W, H);
+  pop.end();
+  pop.popup_at(btn, P.top);
+  if (chosen == 100) fld::spawn({"fl-settings", "power"});
+  else if (chosen >= 0) fld::confirm_power(actions[chosen]);
 }
 
 // True if a real keyboard is connected (a key device with auto repeat and the

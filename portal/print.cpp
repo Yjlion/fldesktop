@@ -108,7 +108,7 @@ public:
     msg->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
     Fl_Button *c = new Fl_Button(204, 222, 106, 30, "Cancel");
     c->callback([](Fl_Widget *b, void *) { ((PrintWindow *)b->window())->finish(false); });
-    Fl_Return_Button *ok = new Fl_Return_Button(318, 222, 106, 30, "Print");
+    Fl_Return_Button *ok = new fld::ReturnButton(318, 222, 106, 30, "Print");
     ok->callback([](Fl_Widget *b, void *) { ((PrintWindow *)b->window())->finish(true); });
     if (printers.empty()) {
       msg->label("No printer is set up. Add one in Printers.");

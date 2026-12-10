@@ -308,7 +308,7 @@ void permissions_dialog(const fp::App &app) {
   }, new std::pair<std::shared_ptr<fp::Permissions>, Fl_Hold_Browser *>(perms, fs));
   Fl_Button *reset = new Fl_Button(16, 576, 150, 30, "Reset to Defaults");
   Fl_Button *cancel = new Fl_Button(336, 576, 100, 30, "Cancel");
-  Fl_Return_Button *save = new Fl_Return_Button(444, 576, 100, 30, "Save");
+  Fl_Return_Button *save = new fld::ReturnButton(444, 576, 100, 30, "Save");
   static int result;
   result = 0;
   static std::function<void()> s_refresh;

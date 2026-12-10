@@ -1,0 +1,9 @@
+// fldesktop: administrators (the @FLD_ADMIN_GROUP@ group) may view and change
+// the firewall without typing their password, in an active local session.
+// Remote and inactive sessions, and other users, still need to authenticate.
+polkit.addRule(function(action, subject) {
+  if (action.id.indexOf("org.fedoraproject.FirewallD1.") === 0 &&
+      subject.local && subject.active && subject.isInGroup("@FLD_ADMIN_GROUP@")) {
+    return polkit.Result.YES;
+  }
+});

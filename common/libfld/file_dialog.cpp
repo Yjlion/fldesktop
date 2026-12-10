@@ -205,7 +205,7 @@ public:
     if (al.empty()) al = opt.mode == FileDialogOptions::SAVE ? "Save" : (opt.directory || opt.mode == FileDialogOptions::SAVE_FILES) ? "Select" : "Open";
     // strip GTK mnemonics ("_Open")
     al.erase(std::remove(al.begin(), al.end(), '_'), al.end());
-    accept = new Fl_Return_Button(W - 120, H - 40, 110, 30);
+    accept = new fld::ReturnButton(W - 120, H - 40, 110, 30);
     accept->copy_label(al.c_str());
     accept->callback([](Fl_Widget *, void *d) { ((Dialog *)d)->do_accept(); }, this);
     if (opt.mode == FileDialogOptions::OPEN && !opt.directory) newdir->hide();

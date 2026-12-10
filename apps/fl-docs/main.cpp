@@ -100,6 +100,8 @@ Fl_RGB_Image *render(int index, double scale) {
 
 // ---- a strip of pages (the document view and the thumbnails) ----------------
 
+void open_dialog();
+
 class PageStrip : public Fl_Group {
 public:
   docs::Layout lay;
@@ -209,6 +211,11 @@ public:
       if (p >= 0 && on_page) on_page(p);
       return 1;
     }
+    // nothing open: a click opens a document, as the empty view says
+    if (e == FL_PUSH && !thumbs && lay.y.empty() && !g_doc.backend && Fl::event_button() == FL_LEFT_MOUSE) {
+      open_dialog();
+      return 1;
+    }
     if (e == FL_PUSH && !thumbs && Fl::event_inside(x(), y(), view_w(), view_h()) && Fl::event_button() == FL_LEFT_MOUSE) {
       drag_x = Fl::event_x();
       drag_y = Fl::event_y();
@@ -233,6 +240,16 @@ public:
     fl_color(color());
     fl_rectf(x(), y(), view_w(), view_h());
     int ox = x() - left, oy = y() - top;
+    if (!thumbs && lay.y.empty() && !g_doc.backend) {
+      // the empty state, like the other viewers: what to do
+      const fld::Palette &p = fld::palette();
+      int cy = y() + view_h() / 2;
+      if (Fl_Image *ic = fld::ui_icon_first({"x-office-document", "application-pdf", "text-x-generic"}, 64, p.fg_dim))
+        ic->draw(x() + (view_w() - ic->w()) / 2, cy - ic->h() - 8);
+      fl_color(p.fg_dim);
+      fl_font(FL_HELVETICA, fld::ui_size(15));
+      fl_draw("Open a document or drop one here\n(click, or Ctrl+O)", x(), cy, view_w(), 50, FL_ALIGN_CENTER | FL_ALIGN_TOP);
+    }
     for (size_t i = 0; i < lay.y.size(); i++) {
       int py = lay.y[i] + oy;
       if (py > y() + view_h()) break;

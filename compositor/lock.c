@@ -24,6 +24,9 @@
 #include <unistd.h>
 #include <wlr/types/wlr_idle_inhibit_v1.h>
 #include <wlr/types/wlr_idle_notify_v1.h>
+#ifdef HAVE_SDBUS
+#include <systemd/sd-bus.h>
+#endif
 #include <wlr/types/wlr_session_lock_v1.h>
 #include <wlr/util/log.h>
 
@@ -258,10 +261,50 @@ static void new_ext_lock(struct wl_listener *l, void *data) {
 
 /* ---- idle timeout --------------------------------------------------------- */
 
-/* a fullscreen video or game (content-type) keeps the screen on too */
+#ifdef HAVE_SDBUS
+/* logind's inhibitors: `systemd-inhibit --what=idle` (scripts, remote work)
+ * keeps the screen on like a Wayland idle inhibitor. Asked only when a
+ * timeout fires, with a short timeout so a stuck logind can't stall fl-wm. */
+static bool logind_idle_inhibited(void) {
+	static sd_bus *bus;
+	if (!bus) {
+		if (sd_bus_open_system(&bus) < 0) {
+			bus = NULL;
+			return false;
+		}
+		sd_bus_set_method_call_timeout(bus, 300 * 1000);
+	}
+	char *what = NULL;
+	sd_bus_error err = SD_BUS_ERROR_NULL;
+	int r = sd_bus_get_property_string(bus, "org.freedesktop.login1", "/org/freedesktop/login1",
+		"org.freedesktop.login1.Manager", "BlockInhibited", &err, &what);
+	sd_bus_error_free(&err);
+	if (r < 0) {
+		/* reconnect next time (logind restarted, the bus went away) */
+		sd_bus_flush_close_unref(bus);
+		bus = NULL;
+		return false;
+	}
+	bool idle = false;
+	for (char *tok = strtok(what, ":"); tok; tok = strtok(NULL, ":"))
+		if (!strcmp(tok, "idle")) idle = true;
+	free(what);
+	return idle;
+}
+#else
+static bool logind_idle_inhibited(void) { return false; }
+#endif
+
+/* a fullscreen video or game (content-type) keeps the screen on too, and so
+ * does a logind idle inhibitor */
 static bool watching(struct flwm_server *server) {
 	struct flwm_view *v = view_focused(server);
-	return v && v->fullscreen && protocols_is_video_or_game(view_surface(v));
+	if (v && v->fullscreen && protocols_is_video_or_game(view_surface(v))) return true;
+	if (server->idle_inhibitors == 0 && logind_idle_inhibited()) {
+		wlr_log(WLR_DEBUG, "idle: inhibited through logind");
+		return true;
+	}
+	return false;
 }
 
 static int idle_timeout(void *data) {

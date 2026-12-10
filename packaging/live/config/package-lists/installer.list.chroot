@@ -1,0 +1,18 @@
+# the installer (fldesktop-install starts it; Calamares settings in
+# includes.chroot/etc/calamares)
+calamares
+qt6-wayland
+rsync
+os-prober
+# what it installs with: GRUB for UEFI and BIOS (the package matching the
+# computer is put in at the end, hooks/normal/0200-installer.hook.chroot),
+# and encrypted disks
+grub-efi-amd64-bin
+grub-pc-bin
+grub2-common
+efibootmgr
+dosfstools
+ucf
+cryptsetup
+cryptsetup-initramfs
+keyutils

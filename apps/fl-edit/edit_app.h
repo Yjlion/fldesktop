@@ -39,6 +39,7 @@
 #include "fld/theme.h"
 #include "fld/util.h"
 #include "fld/widgets.h"
+#include "fld/single_instance.h"
 #include "fld/window_size.h"
 #include "lsp.h"
 #include "syntax.h"

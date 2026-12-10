@@ -285,9 +285,10 @@ void view_ftl_destroy(struct flwm_view *view) {
 }
 
 void view_ftl_create(struct flwm_view *view) {
-	/* windows of hidden workspaces are not in the panel's list */
+	/* windows of hidden workspaces are not in the panel's list, nor are
+	 * dialogs (a window with a parent: Find, Replace, a file chooser) */
 	if (view->ftl || !view->mapped || view->role != FLWM_ROLE_NORMAL || view->no_taskbar ||
-			!view_on_current(view))
+			!view_on_current(view) || view_parent(view))
 		return;
 	view->ftl = wlr_foreign_toplevel_handle_v1_create(view->server->foreign_toplevel_mgr);
 	if (!view->ftl) return;
@@ -1242,6 +1243,7 @@ void view_free(struct flwm_view *view) {
 	wl_list_remove(&view->request_fullscreen.link);
 	wl_list_remove(&view->set_title.link);
 	wl_list_remove(&view->set_app_id.link);
+	wl_list_remove(&view->set_parent.link);
 	wl_list_remove(&view->link);
 	/* wlroots destroys the surface's scene nodes, but view->tree and the
 	 * decorations in it are ours; their node data points at this view */
@@ -1297,6 +1299,14 @@ static void view_set_title(struct wl_listener *listener, void *data) {
 	if (view->mapped) decor_update(view);
 }
 
+/* a window that becomes a dialog leaves the panel's list, and comes back
+ * when it has no parent any more */
+static void view_set_parent(struct wl_listener *listener, void *data) {
+	struct flwm_view *view = wl_container_of(listener, view, set_parent);
+	if (view_parent(view)) view_ftl_destroy(view);
+	else view_ftl_create(view);
+}
+
 static void view_set_app_id(struct wl_listener *listener, void *data) {
 	struct flwm_view *view = wl_container_of(listener, view, set_app_id);
 	if (view->ftl && view_app_id(view))
@@ -1348,6 +1358,8 @@ static void server_new_xdg_toplevel(struct wl_listener *listener, void *data) {
 	wl_signal_add(&xdg_toplevel->events.set_title, &view->set_title);
 	view->set_app_id.notify = view_set_app_id;
 	wl_signal_add(&xdg_toplevel->events.set_app_id, &view->set_app_id);
+	view->set_parent.notify = view_set_parent;
+	wl_signal_add(&xdg_toplevel->events.set_parent, &view->set_parent);
 }
 
 /* ---- popups ------------------------------------------------------------- */

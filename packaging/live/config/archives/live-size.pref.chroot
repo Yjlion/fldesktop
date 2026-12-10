@@ -1,0 +1,8 @@
+# Large packages the live image leaves out. Each one comes in only as a
+# Recommends of a Recommends, so nothing needs it:
+#  - pocketsphinx-en-us (37 MB): speech recognition model (libavfilter)
+#  - x11-xserver-utils (and with it cpp, 34 MB): X11 tools (xdg-utils)
+#  - python3-isoduration (python3-arrow, typeshed): jsonschema extras (firewalld)
+Package: pocketsphinx-en-us x11-xserver-utils python3-isoduration
+Pin: release *
+Pin-Priority: -1

@@ -91,7 +91,7 @@ bool ask_password(const std::string &title, std::string &out) {
   Fl_Secret_Input *p2 = new Fl_Secret_Input(160, 56, 240, 28);
   StrengthBox *st = new StrengthBox(160, 88, 240, 22);
   Fl_Button *cancel = new Fl_Button(200, 140, 95, 30, _("Cancel"));
-  Fl_Return_Button *okb = new Fl_Return_Button(305, 140, 95, 30, _("Change"));
+  Fl_Return_Button *okb = new fld::ReturnButton(305, 140, 95, 30, _("Change"));
   struct Ctx {
     Fl_Secret_Input *p1, *p2;
     StrengthBox *st;
@@ -176,7 +176,7 @@ bool ask_new_user(const std::vector<Account> &existing, NewUser &out) {
   c.msg->labelsize(12);
   c.msg->labelcolor(palette().danger);
   Fl_Button *cancel = new Fl_Button(240, 280, 95, 30, _("Cancel"));
-  c.add = new Fl_Return_Button(345, 280, 95, 30, _("Add"));
+  c.add = new fld::ReturnButton(345, 280, 95, 30, _("Add"));
   c.full->when(FL_WHEN_CHANGED);
   c.full->callback([](Fl_Widget *, void *d) {
     NewUserDialog *c = (NewUserDialog *)d;

@@ -1,0 +1,36 @@
+# Calamares branding of the fldesktop live system. logo.svg and slide.svg
+# are copied in by build.sh (the fldesktop icon and the default wallpaper).
+---
+componentName: fldesktop
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 860px,580px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName: fldesktop
+    shortProductName: fldesktop
+    version: ""
+    shortVersion: ""
+    versionedName: fldesktop (Debian 13)
+    shortVersionedName: fldesktop
+    bootloaderEntryName: Debian
+    productUrl: https://github.com/Yjlion/fldesktop
+    supportUrl: https://github.com/Yjlion/fldesktop/issues
+
+images:
+    productLogo: "logo.svg"
+    productIcon: "logo.svg"
+    productWelcome: "logo.svg"
+
+slideshow:
+    - "slide.svg"
+
+style:
+    SidebarBackground: "#2d3a4f"
+    SidebarText: "#ffffff"
+    SidebarTextCurrent: "#ffffff"
+    SidebarBackgroundCurrent: "#3584e4"

@@ -327,7 +327,7 @@ void properties(const std::vector<std::string> &paths_in) {
       y += 26;
     }
   }
-  Fl_Return_Button *ok = new Fl_Return_Button(324, w->h() - 44, 100, 30, "Close");
+  Fl_Return_Button *ok = new fld::ReturnButton(324, w->h() - 44, 100, 30, "Close");
   ok->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   w->end();
   w->set_modal();
@@ -455,7 +455,7 @@ void batch_rename(const std::vector<std::string> &paths) {
   d.msg->labelcolor(fld::palette().fg_dim);
   Fl_Button *cancel = new Fl_Button(W - 224, H - 44, 100, 30, "Cancel");
   cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
-  d.ok = new Fl_Return_Button(W - 116, H - 44, 104, 30, "Rename");
+  d.ok = new fld::ReturnButton(W - 116, H - 44, 104, 30, "Rename");
   d.ok->callback([](Fl_Widget *b, void *data) {
     ((RenameDlg *)data)->go = true;
     b->window()->hide();
@@ -528,7 +528,7 @@ static void open_with_dialog(const std::vector<std::string> &files) {
   }
   Fl_Check_Button *def = new fld::CheckButton(12, 342, 356, 24, "Always use for this file type");
   Fl_Button *cancel = new Fl_Button(160, 378, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new Fl_Return_Button(268, 378, 100, 30, "Open");
+  Fl_Return_Button *ok = new fld::ReturnButton(268, 378, 100, 30, "Open");
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *x, void *) { result = 0; x->window()->hide(); });

@@ -21,6 +21,32 @@ static bool wait_for(std::function<bool()> cond, double secs = 5) {
 int main() {
   using namespace bt;
   CHECK_EQ(format_passkey(42), std::string("000042"));
+  // the nearby list: identifiers hidden, each name once (the strongest signal)
+  CHECK(name_looks_like_id("C9DD6FFA29E27223"));
+  CHECK(name_looks_like_id("AA:BB:CC:DD:EE:FF"));
+  CHECK(name_looks_like_id(""));
+  CHECK(!name_looks_like_id("ABBA"));
+  CHECK(!name_looks_like_id("Jabra Elite 75t"));
+  {
+    State st;
+    auto dev = [](const char *path, const char *name, bool paired, int rssi) {
+      Device d;
+      d.path = path;
+      d.name = name;
+      d.alias = name;
+      d.paired = paired;
+      d.rssi = (int16_t)rssi;
+      d.has_rssi = true;
+      return d;
+    };
+    st.devices = {dev("/a", "Headset", true, -50), dev("/b", "C9DD6FFA29E27223", false, -60),
+                  dev("/c", "C9DD6FFA29E27223", false, -70), dev("/d", "TV", false, -80), dev("/e", "TV", false, -40),
+                  dev("/f", "", false, -30)};
+    auto n = nearby_devices(st, false);
+    CHECK_EQ(n.size(), (size_t)1);
+    CHECK_EQ(n[0]->path, std::string("/e"));
+    CHECK_EQ(nearby_devices(st, true).size(), (size_t)5);
+  }
   CHECK_EQ(format_passkey(123456), std::string("123456"));
   CHECK_EQ(std::string(device_icon("audio-headset", 0)), std::string("audio-headset"));
   CHECK_EQ(std::string(device_icon("", 0x240404)), std::string("audio-headset")); // major class 4 = audio

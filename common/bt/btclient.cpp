@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -625,6 +626,35 @@ bool rfkill_unblock() {
   bool ok = write(fd, &ev, sizeof ev) >= 0;
   close(fd);
   return ok;
+}
+
+bool name_looks_like_id(const std::string &name) {
+  if (name.empty()) return true;
+  size_t hex = 0, sep = 0;
+  for (char c : name) {
+    if (isxdigit((unsigned char)c)) hex++;
+    else if (c == ':' || c == '-' || c == '_') sep++;
+    else return false;
+  }
+  // "C9DD6FFA29E27223", "AA:BB:CC:DD:EE:FF", "aa-bb-cc-dd-ee-ff"; not "ABBA" or "Cafe"
+  return hex >= 8 && hex + sep == name.size();
+}
+
+std::vector<const Device *> nearby_devices(const State &st, bool show_unnamed) {
+  std::vector<const Device *> out;
+  for (auto &d : st.devices) {
+    if (d.paired) continue;
+    if (show_unnamed) {
+      out.push_back(&d);
+      continue;
+    }
+    if (d.name.empty() || name_looks_like_id(d.display_name())) continue;
+    std::string n = d.display_name();
+    auto same = std::find_if(out.begin(), out.end(), [&](const Device *o) { return o->display_name() == n; });
+    if (same == out.end()) out.push_back(&d);
+    else if (d.has_rssi && (!(*same)->has_rssi || d.rssi > (*same)->rssi)) *same = &d;
+  }
+  return out;
 }
 
 } // namespace bt

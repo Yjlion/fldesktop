@@ -10,8 +10,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <unistd.h>
 
 #include "fld/icons.h"
 #include "fld/theme.h"
@@ -118,8 +120,32 @@ static GstFlowReturn on_preroll(GstAppSink *sink, gpointer data) {
   return GST_FLOW_OK;
 }
 
+// Sets "n-threads" where the element has it: conversion on several cores
+static void use_threads(GstElement *e) {
+  if (!e || !g_object_class_find_property(G_OBJECT_GET_CLASS(e), "n-threads")) return;
+  long n = sysconf(_SC_NPROCESSORS_ONLN);
+  g_object_set(e, "n-threads", (guint)std::max(1L, std::min(4L, n)), NULL);
+}
+
+// The GPU's video processor (VA-API), when there is one: it scales hardware
+// decoded frames on the GPU before they are copied to memory, which saved
+// more than half a core for 1080p on low-end laptops. FLD_VIDEO_VAPOSTPROC=0
+// turns it off.
+static GstElement *make_gpu_scaler() {
+  const char *env = getenv("FLD_VIDEO_VAPOSTPROC");
+  if (env && !strcmp(env, "0")) return nullptr;
+  return gst_element_factory_make("vapostproc", "gpuscale");
+}
+
 GstElement *make_sink(FrameSlot *slot, const char *name) {
   GstElement *bin = gst_bin_new(name);
+  GstElement *gpu = make_gpu_scaler();
+  // after the GPU: frames in memory, at most the size asked for (any format)
+  GstElement *gpu_filter = gpu ? gst_element_factory_make("capsfilter", "gpufilter") : nullptr;
+  if (gpu && !gpu_filter) {
+    gst_object_unref(gpu);
+    gpu = nullptr;
+  }
   GstElement *conv = gst_element_factory_make("videoconvertscale", "convert");
   GstElement *scale = nullptr;
   if (!conv) {
@@ -129,6 +155,8 @@ GstElement *make_sink(FrameSlot *slot, const char *name) {
   GstElement *filter = gst_element_factory_make("capsfilter", "filter");
   GstElement *sink = gst_element_factory_make("appsink", "appsink");
   if (!conv || !filter || !sink) {
+    if (gpu) gst_object_unref(gpu);
+    if (gpu_filter) gst_object_unref(gpu_filter);
     if (conv) gst_object_unref(conv);
     if (scale) gst_object_unref(scale);
     if (filter) gst_object_unref(filter);
@@ -146,6 +174,8 @@ GstElement *make_sink(FrameSlot *slot, const char *name) {
   cb.new_sample = on_sample;
   cb.new_preroll = on_preroll;
   gst_app_sink_set_callbacks(GST_APP_SINK(sink), &cb, slot, nullptr);
+  use_threads(conv);
+  use_threads(scale);
   if (scale) {
     gst_bin_add_many(GST_BIN(bin), conv, scale, filter, sink, NULL);
     gst_element_link_many(conv, scale, filter, sink, NULL);
@@ -153,7 +183,16 @@ GstElement *make_sink(FrameSlot *slot, const char *name) {
     gst_bin_add_many(GST_BIN(bin), conv, filter, sink, NULL);
     gst_element_link_many(conv, filter, sink, NULL);
   }
-  GstPad *pad = gst_element_get_static_pad(conv, "sink");
+  GstElement *first = conv;
+  if (gpu) {
+    GstCaps *any = gst_caps_from_string("video/x-raw");
+    g_object_set(gpu_filter, "caps", any, NULL);
+    gst_caps_unref(any);
+    gst_bin_add_many(GST_BIN(bin), gpu, gpu_filter, NULL);
+    gst_element_link_many(gpu, gpu_filter, conv, NULL);
+    first = gpu;
+  }
+  GstPad *pad = gst_element_get_static_pad(first, "sink");
   gst_element_add_pad(bin, gst_ghost_pad_new("sink", pad));
   gst_object_unref(pad);
   return bin;
@@ -176,6 +215,15 @@ void set_scale_to(GstElement *sinkbin, int W, int H) {
   g_object_set(filter, "caps", caps, NULL);
   gst_caps_unref(caps);
   gst_object_unref(filter);
+  // the GPU scales to the same bound, so the converter only changes the format
+  if (GstElement *gf = gst_bin_get_by_name(GST_BIN(sinkbin), "gpufilter")) {
+    GstCaps *c = W > 0 && H > 0 ? gst_caps_new_simple("video/x-raw", "width", GST_TYPE_INT_RANGE, 1, W, "height",
+                                                      GST_TYPE_INT_RANGE, 1, H, NULL)
+                                : gst_caps_from_string("video/x-raw");
+    g_object_set(gf, "caps", c, NULL);
+    gst_caps_unref(c);
+    gst_object_unref(gf);
+  }
 }
 
 // ---- views ------------------------------------------------------------------------------

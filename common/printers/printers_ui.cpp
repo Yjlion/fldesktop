@@ -56,7 +56,7 @@ bool ask_password_ui(const std::string &resource, std::string &user, std::string
   u->value(user.c_str());
   Fl_Secret_Input *p = new Fl_Secret_Input(160, 106, 224, 28, "Password:");
   Fl_Button *cancel = new Fl_Button(176, 164, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new Fl_Return_Button(284, 164, 100, 30, "OK");
+  Fl_Return_Button *ok = new fld::ReturnButton(284, 164, 100, 30, "OK");
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
@@ -390,7 +390,7 @@ std::string add_printer_dialog() {
   note->labelcolor(fld::palette().fg_dim);
   Fl_Button *cancel = new Fl_Button(328, 476, 104, 30, "Cancel");
   cancel->callback([](Fl_Widget *w, void *) { w->window()->hide(); });
-  d.add = new Fl_Return_Button(440, 476, 104, 30, "Add");
+  d.add = new fld::ReturnButton(440, 476, 104, 30, "Add");
   d.add->callback([](Fl_Widget *, void *p) { ((AddDialog *)p)->do_add(); }, &d);
   w.end();
   w.set_modal();
@@ -567,11 +567,19 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   end();
   resizable(detail_);
   install_password_prompt();
-  refresh();
+  // CUPS can take a second or more to answer (a printer that is being looked
+  // for on the network): ask once the window is on the screen
+  empty_->label("Looking for printers…");
+  Fl::add_timeout(0.05, first_refresh, this);
   Fl::add_timeout(3.0, timer, this);
 }
 
-PrintersView::~PrintersView() { Fl::remove_timeout(timer, this); }
+void PrintersView::first_refresh(void *d) { ((PrintersView *)d)->refresh(); }
+
+PrintersView::~PrintersView() {
+  Fl::remove_timeout(timer, this);
+  Fl::remove_timeout(first_refresh, this);
+}
 
 void PrintersView::timer(void *d) {
   PrintersView *v = (PrintersView *)d;

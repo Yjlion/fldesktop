@@ -181,7 +181,7 @@ void connect_dialog(const ssh::Profile *initial) {
     dd->result = 2;
     w->window()->hide();
   }, &d);
-  Fl_Return_Button *go = new Fl_Return_Button(W - 316, y, 108, 30, "Connect");
+  Fl_Return_Button *go = new fld::ReturnButton(W - 316, y, 108, 30, "Connect");
   go->callback([](Fl_Widget *w, void *v) {
     ConnectDialog *dd = (ConnectDialog *)v;
     if (fld::trim(dd->host->value()).empty()) { fl_alert("Enter a host name or address."); return; }
@@ -230,7 +230,7 @@ void manage_dialog() {
   static std::function<const ssh::Profile *()> selected;
   selected = sel;
   int bx = 404, bw = 104, by = 12;
-  Fl_Return_Button *c = new Fl_Return_Button(bx, by, bw, 30, "Connect");
+  Fl_Return_Button *c = new fld::ReturnButton(bx, by, bw, 30, "Connect");
   c->callback([](Fl_Widget *, void *) { if (auto p = selected()) connect(*p); });
   list->callback([](Fl_Widget *, void *) {
     if (Fl::event_clicks() && selected()) connect(*selected());

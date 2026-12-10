@@ -38,6 +38,14 @@ precedence = "override"
 SPDX-FileCopyrightText = "1991-2026 Unicode, Inc."
 SPDX-License-Identifier = "Unicode-3.0"
 
+# The Tor Browser Developers' public signing key, as the Tor Project
+# publishes it (fl-torbrowser checks downloads against it).
+[[annotations]]
+path = "data/torbrowser/torbrowser-keyring.gpg"
+precedence = "override"
+SPDX-FileCopyrightText = "The Tor Project, Inc."
+SPDX-License-Identifier = "CC0-1.0"
+
 # The optional browsers (extras/): fldesktop's FLTK front end for NetSurf is
 # part of NetSurf's program, which is GPL 2 only; the Dillo patches are
 # changes to Dillo, which is GPL 3 or later.

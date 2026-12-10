@@ -66,8 +66,13 @@ void window_open_size(int saved_w, int saved_h, int def_w, int def_h, int area_w
     w = saved_w;
     h = saved_h;
   } else {
-    w = def_w;
-    h = std::min(def_h, area_h * 85 / 100);
+    // defaults are made for a 1366 x 768 screen: on a larger one the window
+    // grows with it (up to a third more), so it doesn't open small and
+    // scrolled in a mostly empty screen
+    double f = std::min(area_w / 1366.0, area_h / 740.0);
+    f = std::max(1.0, std::min(1.35, f));
+    w = (int)(def_w * f);
+    h = std::min((int)(def_h * f), area_h * 85 / 100);
   }
   w = std::max(min_w, std::min(w, area_w));
   h = std::max(min_h, std::min(h, area_h));

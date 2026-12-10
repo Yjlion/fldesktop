@@ -11,10 +11,12 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Image.H>
+#include <FL/Fl_Tooltip.H>
 #include <FL/Fl_Window.H>
 #include <FL/fl_draw.H>
 
 #include <algorithm>
+#include <cmath>
 
 namespace fld {
 
@@ -79,6 +81,130 @@ void draw_focus_ring(int x, int y, int w, int h, int radius) {
   fl_line_style(FL_SOLID, 2);
   fl_rounded_rect(x + 1, y + 1, w - 2, h - 2, radius);
   fl_line_style(0);
+}
+
+// ---- default button ----
+
+void ReturnButton::draw() {
+  if (type() == FL_HIDDEN_BUTTON) return;
+  const Palette &p = palette();
+  Fl_Color c = p.accent;
+  if (!active_r()) c = fl_color_average(c, p.bg, 0.45f);
+  else if (value()) c = fl_color_average(c, FL_BLACK, 0.8f);
+  draw_box(value() ? (down_box() ? down_box() : fl_down(box())) : box(), c);
+  Fl_Color lc = labelcolor();
+  labelcolor(active_r() ? p.accent_fg : fl_color_average(p.accent_fg, c, 0.7f));
+  draw_label();
+  labelcolor(lc);
+  if (Fl::focus() == this && visible_focus()) draw_focus_ring(x(), y(), w(), h());
+}
+
+// ---- slider ----
+
+Slider::Slider(int x, int y, int w, int h, const char *l) : Fl_Slider(x, y, w, h, l) {
+  type(FL_HOR_SLIDER);
+  box(FL_FLAT_BOX);
+  color(palette().bg);
+  selection_color(palette().accent);
+}
+
+int Slider::knob_r() const { return std::max(4, std::min(8, h() / 2 - 1)); }
+
+double Slider::value_at(int ex) const {
+  int r = knob_r(), x0 = x() + r, x1 = x() + w() - r;
+  double f = x1 > x0 ? double(ex - x0) / (x1 - x0) : 0;
+  f = std::max(0.0, std::min(1.0, f));
+  return minimum() + f * (maximum() - minimum());
+}
+
+int Slider::handle(int e) {
+  switch (e) {
+    case FL_ENTER:
+      hover_ = true;
+      redraw();
+      return 1;
+    case FL_LEAVE:
+      hover_ = false;
+      redraw();
+      if (hover_text) Fl_Tooltip::exit(this);
+      return 1;
+    case FL_MOVE:
+      if (hover_text && active_r()) {
+        std::string t = hover_text(value_at(Fl::event_x()));
+        if (!t.empty() && t != tip_) {
+          tip_ = t;
+          Fl_Tooltip::enter_area(this, Fl::event_x() - x() - 1, -4, 2, h(), tip_.c_str());
+        }
+      }
+      return 1;
+    case FL_PUSH:
+      if (!active_r()) return 0;
+      if (Fl::visible_focus() && visible_focus()) take_focus();
+      handle_push();
+      [[fallthrough]];
+    case FL_DRAG: {
+      double v = round(value_at(Fl::event_x()));
+      handle_drag(clamp(v));
+      redraw();
+      if (hover_text) {
+        std::string t = hover_text(v);
+        if (!t.empty() && t != tip_) {
+          tip_ = t;
+          Fl_Tooltip::enter_area(this, Fl::event_x() - x() - 1, -4, 2, h(), tip_.c_str());
+        }
+      }
+      return 1;
+    }
+    case FL_RELEASE:
+      handle_release();
+      redraw();
+      return 1;
+    case FL_MOUSEWHEEL: {
+      if (!active_r()) return 0;
+      int d = Fl::event_dy() ? Fl::event_dy() : Fl::event_dx();
+      if (!d) return 0;
+      double st = wheel_step_ > 0 ? wheel_step_ : std::fabs(maximum() - minimum()) / 20;
+      if (maximum() < minimum()) st = -st;
+      handle_push();
+      handle_drag(clamp(value() - d * st));
+      handle_release();
+      return 1;
+    }
+    default: break;
+  }
+  return Fl_Slider::handle(e);
+}
+
+void Slider::draw() {
+  const Palette &p = palette();
+  fl_color(color());
+  fl_rectf(x(), y(), w(), h());
+  bool on = active_r();
+  bool big = on && (hover_ || Fl::pushed() == this);
+  int r = knob_r();
+  int t = big ? 6 : 4;
+  int x0 = x() + r, x1 = x() + w() - r, cy = y() + h() / 2;
+  int ty = cy - t / 2;
+  double range = maximum() - minimum();
+  double f = range != 0 ? (value() - minimum()) / range : 0;
+  f = std::max(0.0, std::min(1.0, f));
+  int px = x0 + (int)std::lround(f * (x1 - x0));
+  Fl_Color track = track_ ? track_ : fl_color_average(p.fg, color(), 0.28f);
+  fl_color(on ? track : fl_color_average(track, color(), 0.6f));
+  fl_rounded_rectf(x0 - t / 2, ty, x1 - x0 + t, t, t / 2);
+  if (on && px > x0) {
+    fl_color(selection_color());
+    fl_rounded_rectf(x0 - t / 2, ty, px - x0 + t, t, t / 2);
+  }
+  bool focus = Fl::focus() == this && visible_focus();
+  if (on && (big || focus)) {
+    // a soft ring, then the knob
+    fl_color(fl_color_average(selection_color(), color(), 0.35f));
+    fl_pie(px - r - 1, cy - r - 1, 2 * r + 2, 2 * r + 2, 0, 360);
+    fl_color(knob_);
+    fl_pie(px - r + 1, cy - r + 1, 2 * r - 2, 2 * r - 2, 0, 360);
+  }
+  if (focus) draw_focus_ring(x(), y(), w(), h(), h() / 2);
 }
 
 // ---- tabs ----
@@ -381,7 +507,7 @@ bool ask_text(const char *title, const char *prompt, std::string &text, int sele
   result = 0;
   Fl_Button *cancel = new Fl_Button(W - 196, H - 44, 86, 30, _("Cancel"));
   cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
-  Fl_Return_Button *ok = new Fl_Return_Button(W - 102, H - 44, 86, 30, ok_label);
+  Fl_Return_Button *ok = new fld::ReturnButton(W - 102, H - 44, 86, 30, ok_label);
   ok->callback([](Fl_Widget *b, void *) {
     result = 1;
     b->window()->hide();

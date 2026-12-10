@@ -350,7 +350,7 @@ void show_preferences() {
     unlink(folder_settings_path().c_str());
     fl_message("Folders use the default view again.");
   });
-  Fl_Return_Button *ok = new Fl_Return_Button(344, y, 100, 30, "Close");
+  Fl_Return_Button *ok = new fld::ReturnButton(344, y, 100, 30, "Close");
   ok->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   w->size(500, y + 44);
   w->end();

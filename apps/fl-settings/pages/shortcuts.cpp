@@ -355,7 +355,7 @@ public:
     action->callback(sync, cmd);
     sync(nullptr, cmd);
     Fl_Button *cancel = new Fl_Button(240, 176, 100, 30, _("Cancel"));
-    Fl_Return_Button *ok = new Fl_Return_Button(350, 176, 100, 30, _("OK"));
+    Fl_Return_Button *ok = new fld::ReturnButton(350, 176, 100, 30, _("OK"));
     static int result;
     result = 0;
     cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });

@@ -36,8 +36,21 @@ static void add_modes(GstCaps *caps, std::vector<cam::Mode> &modes) {
     const char *name = gst_structure_get_name(s);
     std::string fmt = !strcmp(name, "video/x-raw") ? "raw" : !strcmp(name, "image/jpeg") ? "jpeg" : "";
     if (fmt.empty()) continue;
-    int w = 0, h = 0;
-    if (!gst_structure_get_int(s, "width", &w) || !gst_structure_get_int(s, "height", &h)) continue;
+    // a size, or (some PipeWire cameras) a range or list of sizes: the largest
+    auto largest = [](const GValue *v) {
+      int r = 0;
+      if (!v) return r;
+      if (G_VALUE_HOLDS_INT(v)) r = g_value_get_int(v);
+      else if (GST_VALUE_HOLDS_INT_RANGE(v)) r = gst_value_get_int_range_max(v);
+      else if (GST_VALUE_HOLDS_LIST(v))
+        for (guint k = 0; k < gst_value_list_get_size(v); k++) {
+          const GValue *e = gst_value_list_get_value(v, k);
+          if (G_VALUE_HOLDS_INT(e)) r = std::max(r, g_value_get_int(e));
+        }
+      return r;
+    };
+    int w = largest(gst_structure_get_value(s, "width")), h = largest(gst_structure_get_value(s, "height"));
+    if (w <= 0 || h <= 0) continue;
     double fps = 0;
     const GValue *fr = gst_structure_get_value(s, "framerate");
     auto take = [&](const GValue *v) {

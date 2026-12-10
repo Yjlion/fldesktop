@@ -163,7 +163,7 @@ std::string ask_wifi_password(const std::string &ssid, bool retry) {
     in->redraw();
   }, pw);
   Fl_Button *cancel = new Fl_Button(176, 130, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new Fl_Return_Button(284, 130, 100, 30, "Connect");
+  Fl_Return_Button *ok = new fld::ReturnButton(284, 130, 100, 30, "Connect");
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
@@ -238,7 +238,7 @@ static bool peer_dialog(WgPeer &p, bool add) {
   if (p.keepalive) ka->value(std::to_string(p.keepalive).c_str());
   ka->tooltip("Send a packet every N seconds to keep NAT mappings open (25 is common; empty = off)");
   Fl_Button *cancel = new Fl_Button(500 - 228, 244, 104, 30, "Cancel");
-  Fl_Return_Button *ok = new Fl_Return_Button(500 - 116, 244, 104, 30, "OK");
+  Fl_Return_Button *ok = new fld::ReturnButton(500 - 116, 244, 104, 30, "OK");
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
@@ -512,7 +512,7 @@ static void build_editor(Editor *e) {
   tabs->end();
   Fl_Button *cancel = new Fl_Button(W - 230, H - 48, 104, 32, "Cancel");
   cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
-  Fl_Return_Button *save = new Fl_Return_Button(W - 118, H - 48, 104, 32, "Save");
+  Fl_Return_Button *save = new fld::ReturnButton(W - 118, H - 48, 104, 32, "Save");
   save->callback(editor_save, e);
   e->win->end();
   e->win->set_modal();

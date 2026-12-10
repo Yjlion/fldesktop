@@ -123,7 +123,7 @@ bool source_dialog(SourceForm &f, bool editing) {
     en->value(f.enabled);
     y += 36;
   }
-  Fl_Return_Button *ok = new Fl_Return_Button(520 - 16 - 100, w.h() - 46, 100, 30, editing ? "Save" : "Add");
+  Fl_Return_Button *ok = new fld::ReturnButton(520 - 16 - 100, w.h() - 46, 100, 30, editing ? "Save" : "Add");
   Fl_Button *cancel = new Fl_Button(520 - 16 - 206, w.h() - 46, 100, 30, "Cancel");
   w.end();
   int result = -1;

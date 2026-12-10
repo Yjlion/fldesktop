@@ -27,11 +27,12 @@ private:
   Fl_Hold_Browser *mine_, *nearby_;
   Fl_Box *mine_label_, *nearby_label_;
   Fl_Button *connect_, *pair_, *forget_;
-  Fl_Check_Button *trusted_;
+  Fl_Check_Button *trusted_, *unnamed_;
   std::vector<std::string> mine_paths_, nearby_paths_;
   std::string selected_;
   std::string summary_s_;
   bool discovering_ = false;
+  bool show_unnamed_ = false;
 
   void select(const std::string &path);
   void update_buttons();

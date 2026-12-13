@@ -1,0 +1,43 @@
+#!/bin/sh
+# Give greetd back its own greeter, and stop it being the display manager
+# when fl-greet was what made it one.
+set -e
+
+GREETD_CONF=/etc/greetd/config.toml
+DEFAULT_DISPLAY_MANAGER_FILE=/etc/X11/default-display-manager
+
+case "$1" in
+abort-install | abort-upgrade)
+	if [ -e "$DEFAULT_DISPLAY_MANAGER_FILE.dpkg-tmp" ]; then
+		mv "$DEFAULT_DISPLAY_MANAGER_FILE.dpkg-tmp" "$DEFAULT_DISPLAY_MANAGER_FILE"
+	fi
+	;;
+remove | purge)
+	if [ -f "$GREETD_CONF" ] && grep -q '^[[:space:]]*command[[:space:]]*=[[:space:]]*"fl-greet-session"' "$GREETD_CONF"; then
+		if [ -f "$GREETD_CONF.fldesktop-orig" ]; then
+			mv "$GREETD_CONF.fldesktop-orig" "$GREETD_CONF"
+		else
+			sed -i "s|^[[:space:]]*command[[:space:]]*=[[:space:]]*\"fl-greet-session\"|command = \"/usr/sbin/agreety --cmd '\${SHELL:-/bin/sh}'\"|" "$GREETD_CONF"
+		fi
+	fi
+	rm -f "$GREETD_CONF.fldesktop-orig"
+	# the postinst's greeter.ini, unless Settings changed it since
+	if [ "$1" = purge ] && [ "$(cat /etc/fldesktop/greeter.ini 2>/dev/null)" = "$(printf '[Greeter]\nMinUid=1000')" ]; then
+		rm -f /etc/fldesktop/greeter.ini
+		rmdir --ignore-fail-on-non-empty /etc/fldesktop 2>/dev/null || :
+	fi
+	# greetd left as display manager would only offer a text login
+	if [ -e "$DEFAULT_DISPLAY_MANAGER_FILE" ] &&
+		[ "$(basename "$(grep -v '^[[:space:]]*#' "$DEFAULT_DISPLAY_MANAGER_FILE" | head -n 1)")" = greetd ]; then
+		rm -f "$DEFAULT_DISPLAY_MANAGER_FILE"
+		case "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" in
+		*/greetd.service) rm -f /etc/systemd/system/display-manager.service ;;
+		esac
+		echo "greetd is no longer the display manager; reconfigure another one (dpkg-reconfigure gdm3, lightdm, ...)."
+	fi
+	;;
+esac
+
+#DEBHELPER#
+
+exit 0

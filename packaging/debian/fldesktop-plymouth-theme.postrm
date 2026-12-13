@@ -1,0 +1,39 @@
+#!/bin/sh
+# Go back to Plymouth's default splash, and take out of GRUB's kernel command
+# line only the words the postinst added.
+set -e
+
+STATE=/var/lib/fldesktop/plymouth-cmdline
+GRUB_DEFAULT_FILE=/etc/default/grub
+
+remove_cmdline() {
+	[ -f "$STATE" ] || return 0
+	if [ -f "$GRUB_DEFAULT_FILE" ] && line=$(grep -m1 '^GRUB_CMDLINE_LINUX_DEFAULT=' "$GRUB_DEFAULT_FILE"); then
+		value=$(printf '%s\n' "$line" | sed -e 's/^GRUB_CMDLINE_LINUX_DEFAULT=//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/")
+		for word in $(cat "$STATE"); do
+			value=$(printf ' %s ' "$value" | sed -e "s/ $word / /" -e 's/^ *//' -e 's/ *$//')
+		done
+		sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$value\"|" "$GRUB_DEFAULT_FILE"
+		if command -v update-grub >/dev/null 2>&1; then
+			update-grub || :
+		fi
+	fi
+	rm -f "$STATE"
+	rmdir --ignore-fail-on-non-empty "$(dirname "$STATE")" 2>/dev/null || :
+}
+
+if { [ "$1" = remove ] || [ "$1" = purge ]; } && [ -z "$DPKG_ROOT" ]; then
+	# the theme's files are gone: plymouth-set-default-theme then falls back
+	# to the default; reset the setting so that it does not name fldesktop
+	if [ -f /etc/plymouth/plymouthd.conf ] && grep -q '^Theme=fldesktop$' /etc/plymouth/plymouthd.conf; then
+		sed -i '/^Theme=fldesktop$/d' /etc/plymouth/plymouthd.conf
+		if command -v update-initramfs >/dev/null 2>&1; then
+			dpkg-trigger --no-await update-initramfs || update-initramfs -u || :
+		fi
+	fi
+	remove_cmdline
+fi
+
+#DEBHELPER#
+
+exit 0

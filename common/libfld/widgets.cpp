@@ -49,28 +49,31 @@ void FlatButton::draw() {
   bool pressed = value() || active_look_;
   fl_color(color());
   fl_rectf(x(), y(), w(), h());
-  if (pressed || (hover_ && active_r())) {
+  bool hovered = !pressed && hover_ && active_r();
+  if (pressed || hovered) {
     fl_color(pressed ? fl_color_average(color(), palette().accent, 0.65f) : hover_c());
     fl_rounded_rectf(x() + 1, y() + 1, w() - 2, h() - 2, 5);
   }
+  bool inked = hovered && has_hover_ink_;
+  Fl_Image *icon = inked && hover_icon_ ? hover_icon_ : icon_;
   int ix = x(), iw = 0;
   const char *l = label();
   fl_font(labelfont(), labelsize());
   int lw = 0, lh = 0;
   if (l && *l) fl_measure(l, lw, lh, 0);
-  if (icon_) iw = icon_->w();
+  if (icon) iw = icon->w();
   int total = iw + (iw && lw ? 6 : 0) + lw;
   ix = (align() & FL_ALIGN_LEFT) ? x() + 6 : x() + (w() - total) / 2;
-  if (icon_) {
-    if (active_r()) icon_->draw(ix, y() + (h() - icon_->h()) / 2);
+  if (icon) {
+    if (active_r()) icon->draw(ix, y() + (h() - icon->h()) / 2);
     else {
-      icon_->draw(ix, y() + (h() - icon_->h()) / 2);
+      icon->draw(ix, y() + (h() - icon->h()) / 2);
       fl_color(fl_color_average(color(), FL_BLACK, 0.5f));
     }
     ix += iw + (lw ? 6 : 0);
   }
   if (lw) {
-    fl_color(active_r() ? labelcolor() : fl_inactive(labelcolor()));
+    fl_color(inked ? hover_ink_ : active_r() ? labelcolor() : fl_inactive(labelcolor()));
     fl_draw(escape_at(l).c_str(), ix, y(), w() - (ix - x()), h(), FL_ALIGN_LEFT | FL_ALIGN_CLIP);
   }
   if (Fl::focus() == this && visible_focus()) draw_focus();

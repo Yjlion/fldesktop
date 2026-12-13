@@ -145,12 +145,9 @@ Depends: plymouth, ${misc:Depends}
 Recommends: plymouth-themes
 Description: fldesktop boot splash theme for Plymouth
  The fldesktop logo with a spinner on the blue of the fldesktop login screen,
- and a password field for encrypted disks. Installing it does not change the
- boot splash; to use it run
- .
-   sudo plymouth-set-default-theme -R fldesktop
- .
- (plymouth must be in the initramfs and "splash" on the kernel command line).
+ and a password field for encrypted disks. Installing it makes it the boot
+ splash: it selects the theme, adds "quiet splash" to GRUB's kernel command
+ line when missing and rebuilds the initramfs; removing it undoes this.
  The text of the password prompt needs the label plugin from plymouth-label,
  which plymouth-themes pulls in.
 
@@ -185,6 +182,9 @@ Description: FLTK greeter for greetd
  inside the cage kiosk compositor and offers user and session selection,
  power buttons and a built-in on-screen keyboard. Its look and the listed
  users are set in /etc/fldesktop/greeter.ini (Settings > Login Screen).
+ .
+ Installing it makes fl-greet greetd's greeter and, when chosen as the
+ default display manager, greetd the login screen from the next start.
 
 Package: fldesktop-term
 Architecture: any

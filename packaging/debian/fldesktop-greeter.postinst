@@ -1,0 +1,63 @@
+#!/bin/sh
+# Make fl-greet greetd's greeter, and greetd the display manager when it is
+# the one chosen (the debconf question shared with the other display managers).
+set -e
+
+. /usr/share/debconf/confmodule
+
+GREETD_CONF=/etc/greetd/config.toml
+DEFAULT_DISPLAY_MANAGER_FILE=/etc/X11/default-display-manager
+
+# greetd's default greeter (agreety, a text login) becomes fl-greet; a config
+# that already starts fl-greet (the live image's) is left as it is
+set_greeter() {
+	[ -f "$GREETD_CONF" ] || return 0
+	grep -q 'fl-greet-session' "$GREETD_CONF" && return 0
+	[ -e "$GREETD_CONF.fldesktop-orig" ] || cp -p "$GREETD_CONF" "$GREETD_CONF.fldesktop-orig"
+	# the command line of [default_session] (up to the next section)
+	sed -i '/^\[default_session\]/,/^\[/s|^[[:space:]]*command[[:space:]]*=.*|command = "fl-greet-session"|' "$GREETD_CONF"
+}
+
+if [ "$1" = "configure" ]; then
+	set_greeter
+
+	# the login screen lists people (uid 1000 and up), not system accounts
+	if [ ! -e /etc/fldesktop/greeter.ini ]; then
+		mkdir -p /etc/fldesktop
+		printf '[Greeter]\nMinUid=1000\n' >/etc/fldesktop/greeter.ini
+	fi
+
+	# debconf is not a registry: the default file is only written when it
+	# is missing (the config script moved it aside if the answer changed)
+	if [ ! -e "$DEFAULT_DISPLAY_MANAGER_FILE" ]; then
+		if db_get shared/default-x-display-manager; then
+			CHOSEN="${RET:-fldesktop-greeter}"
+			if [ "$CHOSEN" = fldesktop-greeter ]; then
+				mkdir -p /etc/X11
+				echo /usr/sbin/greetd >"$DEFAULT_DISPLAY_MANAGER_FILE"
+			else
+				echo "Please be sure to run \"dpkg --configure $CHOSEN\"."
+			fi
+		fi
+	fi
+	rm -f "$DEFAULT_DISPLAY_MANAGER_FILE.dpkg-tmp"
+
+	# greetd is the display manager when it was chosen; it starts at the
+	# next boot (restarting it here would end the running session)
+	if [ -e "$DEFAULT_DISPLAY_MANAGER_FILE" ] && [ -d /etc/systemd/system ] &&
+		[ "$(basename "$(grep -v '^[[:space:]]*#' "$DEFAULT_DISPLAY_MANAGER_FILE" | head -n 1)")" = greetd ]; then
+		for unit in /usr/lib/systemd/system/greetd.service /lib/systemd/system/greetd.service; do
+			if [ -e "$unit" ]; then
+				ln -sf "$unit" /etc/systemd/system/display-manager.service
+				echo "fl-greet is the login screen from the next start."
+				break
+			fi
+		done
+	fi
+fi
+
+db_stop || :
+
+#DEBHELPER#
+
+exit 0

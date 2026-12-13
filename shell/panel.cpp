@@ -957,6 +957,9 @@ static void power_cb(Fl_Widget *btn, void *) {
     b->color(pal.bg2);
     b->labelcolor(pal.fg);
     if (Fl_Image *img = fld::ui_icon(icon, 20)) b->icon_image(img);
+    // hovered rows in the accent, like the Apps menu's selected row
+    b->hover_color(pal.accent);
+    b->hover_ink(pal.accent_fg, fld::ui_icon(icon, 20, pal.accent_fg));
     b->callback([](Fl_Widget *w, void *d) {
       chosen = (int)(long)d;
       w->window()->hide();

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Select the fldesktop boot splash on a new install, show it ("quiet splash"
+# on GRUB's kernel command line) and put it in the initramfs.
+set -e
+
+STATE=/var/lib/fldesktop/plymouth-cmdline
+GRUB_DEFAULT_FILE=/etc/default/grub
+
+# adds "quiet" and "splash" to GRUB_CMDLINE_LINUX_DEFAULT when missing, and
+# notes the words it added so that removing the package takes only those out
+add_cmdline() {
+	[ -f "$GRUB_DEFAULT_FILE" ] || return 0
+	line=$(grep -m1 '^GRUB_CMDLINE_LINUX_DEFAULT=' "$GRUB_DEFAULT_FILE") || return 0
+	value=$(printf '%s\n' "$line" | sed -e 's/^GRUB_CMDLINE_LINUX_DEFAULT=//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/")
+	added=
+	for word in quiet splash; do
+		case " $value " in
+		*" $word "*) ;;
+		*) value="${value:+$value }$word" added="${added:+$added }$word" ;;
+		esac
+	done
+	[ -n "$added" ] || return 0
+	sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$value\"|" "$GRUB_DEFAULT_FILE"
+	mkdir -p "$(dirname "$STATE")"
+	echo "$added" >"$STATE"
+	if command -v update-grub >/dev/null 2>&1; then
+		update-grub || echo "update-grub failed; run it to show the boot splash." >&2
+	fi
+}
+
+if [ "$1" = "configure" ] && [ -z "$DPKG_ROOT" ] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
+	if [ -z "$2" ]; then
+		plymouth-set-default-theme fldesktop
+		add_cmdline
+	fi
+	# the theme's pictures are in the initramfs: rebuild it when they are
+	# the splash in use (also on upgrades)
+	# (initramfs-tools' trigger: one rebuild for all the packages installed)
+	if [ "$(plymouth-set-default-theme)" = fldesktop ] && command -v update-initramfs >/dev/null 2>&1; then
+		dpkg-trigger --no-await update-initramfs || update-initramfs -u
+	fi
+fi
+
+#DEBHELPER#
+
+exit 0

@@ -1,0 +1,14 @@
+Template: fldesktop-greeter/daemon_name
+Type: string
+Default: /usr/sbin/greetd
+Description: for internal use only
+
+Template: shared/default-x-display-manager
+Type: select
+Choices: ${choices}
+Description: Default display manager:
+ A display manager is a program that provides graphical login capabilities.
+ .
+ Only one display manager can run on a seat, but multiple display manager
+ packages are installed. Please select which display manager should run by
+ default. fldesktop-greeter runs fl-greet through greetd.

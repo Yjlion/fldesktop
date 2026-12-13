@@ -21,6 +21,13 @@ public:
   // sets the icon image (not owned; e.g. from fld::icon or fld::symbolic_icon)
   void icon_image(Fl_Image *img) { icon_ = img; redraw(); }
   void hover_color(Fl_Color c) { hover_col_ = c; }
+  // label colour and icon drawn while hovered (e.g. accent_fg on an accent
+  // hover_color, like the Apps menu's selected row); icon is not owned
+  void hover_ink(Fl_Color label, Fl_Image *icon = nullptr) {
+    hover_ink_ = label;
+    hover_icon_ = icon;
+    has_hover_ink_ = true;
+  }
   void text_color(Fl_Color c) { labelcolor(c); }
   void active_look(bool on) { active_look_ = on; redraw(); }
   bool active_look() const { return active_look_; }
@@ -32,6 +39,9 @@ private:
   Fl_Color hover_c() const;
   Fl_Color hover_col_ = 0;
   Fl_Image *icon_ = nullptr;
+  bool has_hover_ink_ = false;
+  Fl_Color hover_ink_ = 0;
+  Fl_Image *hover_icon_ = nullptr;
 };
 
 // Horizontal toolbar: add FlatButtons with add_button(); separators with add_separator().

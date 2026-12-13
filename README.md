@@ -218,7 +218,9 @@ the FLTK applications for use under another compositor.
   only suggests them. In a build tree: `tools/fetch-extras.sh && cmake -B build
   -DFLD_BUILD_DILLO=ON -DFLD_BUILD_NETSURF=ON`.
 * **Boot splash:** `fldesktop-plymouth-theme` installs a Plymouth theme
-  (`data/plymouth/fldesktop`) without selecting it; enable it with
+  (`data/plymouth/fldesktop`). The Debian package selects it, adds
+  `quiet splash` to GRUB's kernel command line and rebuilds the initramfs (and
+  undoes this when removed). Elsewhere enable it with
   `sudo plymouth-set-default-theme -R fldesktop` (with `splash` on the kernel
   command line). The live image selects it, and systems installed from it
   keep it.
@@ -278,8 +280,11 @@ adds packages to it (needs the `FLD_REPO_GPG_KEY` secret in CI).
   `/usr/share/wayland-sessions`).
 * From a text console: run `fl-session`.
 * Nested inside another Wayland session for testing: run `fl-wm`.
-* With greetd: install `fldesktop-greeter`, then replace greetd's default text
-  login (`agreety`, which only starts a shell) with fl-greet and restart greetd:
+* With greetd: on Debian, installing `fldesktop-greeter` sets it up: fl-greet
+  replaces greetd's default text login (`agreety`), and greetd becomes the
+  display manager when you choose it (asked when another one is installed;
+  `sudo dpkg-reconfigure fldesktop-greeter` to change it). It starts at the
+  next boot. On other systems, replace agreety with fl-greet and restart greetd:
 
   ```sh
   sudo cp /etc/greetd/config.toml /etc/greetd/config.toml.orig

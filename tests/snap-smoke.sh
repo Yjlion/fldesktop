@@ -47,6 +47,9 @@ settle() { # waits until the geometry stops changing
 }
 timeout 30 "$BIN/fl-edit" "$T/note.txt" >/dev/null 2>&1 &
 for i in $(seq 50); do [ -n "$(geo)" ] && break; sleep 0.1; done
+# the first frames can still change size (slow under ASan): drag from where
+# the window ends up
+settle
 start=$(geo)
 [ -n "$start" ] || fail "no fl-edit window: $(cat "$T/run/fl-wm-windows")"
 set -- $start

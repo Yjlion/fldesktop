@@ -117,8 +117,11 @@ server could make fl-remote use all memory. Screens are now limited to 8192 × 8
 pictures must lie on the screen (`apps/fl-remote/rfb.cpp`, tests in `test_remote.cpp`).
 
 fl-ai-chat (optional package) sends what the user writes and attaches to the AI service the chat uses;
-the server's replies, character cards and ComfyUI workflows are untrusted input. Replies are only shown
-as text (light Markdown, no links followed, no HTML); pictures and sound a service returns are saved under
+the server's replies, character cards, imported chats and ComfyUI workflows are untrusted input. Replies are
+only shown as text (Markdown, no HTML); a link is opened only when clicked, and only http, https and mailto
+links are made clickable. Imported archives (.zip) are read with libarchive: only `chat.json`,
+`media/*` and `character/*` are taken, file names are cut to their last part and cleaned, files are
+limited to 256 MB (1 GB in all), and a chat's files may only point at what the archive brought; pictures and sound a service returns are saved under
 `~/.local/share/fldesktop/ai-chat/media` and opened only when the user asks. Requests go through the
 `curl` program: the address and headers (with the API key) are passed on its standard input, never on its
 command line, and the request body is a 0600 file in a private directory; cloud services are reached

@@ -25,10 +25,25 @@ is turned into text first: a document's text is read (PDF with
 \fBpdftotext\fR(1), ODT and DOCX with \fBunzip\fR(1)), and a recording is
 written out by the service's transcription, when it has one.
 .PP
-Each reply can be written again: the arrows under it move between its
-versions. A reply that was cut off can be continued. A model's thinking
+Replies are shown with their Markdown: emphasis, headings, lists, tables,
+code blocks (with \fBCopy\fR) and links, which open in the web browser when
+clicked. Pictures are shown in the chat (PNG, JPEG, WebP, GIF); click one
+to open it.
+.PP
+Each reply can be written again: the arrows under it, or \fB\(<-\fR and
+\fB\(->\fR with nothing typed, move between its versions. A reply that was
+cut off can be continued (\fBContinue\fR). The buttons on a message when
+the pointer is over it copy, edit, write again or delete it; its menu
+(right click) also starts a new chat from that message. A model's thinking
 (\fI<think>\fR, or the reasoning a service returns) is shown folded above
 the reply.
+.SS Saving, export and import
+Chats are saved as they go. A chat's menu in the list exports it
+(\fBCtrl+E\fR exports the open one) as an archive (.zip) with its pictures,
+sound and character card, which \fBImport\fR reads back with nothing lost;
+as a SillyTavern chat (.jsonl); or as a Markdown transcript, with its
+pictures in a folder beside it. \fBImport\fR also reads SillyTavern chats,
+and chat files can be dropped on the box you type in.
 .SS Character cards
 Character cards (PNG pictures with the card inside, or JSON files, in the
 V1, V2 and V3 formats used by other role-play programs) are added under
@@ -36,10 +51,19 @@ V1, V2 and V3 formats used by other role-play programs) are added under
 starts with its greeting (the other greetings are that message's other
 versions), and the card's description, personality, scenario, example
 messages and lorebook go into the instructions, with {{char}} and {{user}}
-replaced by the names. \fBWrite mine\fR has the model write your next
-message. Your name and a description of you are set under
+replaced by the names. The chat starts with the character's picture, name
+and the first lines of its creator's notes; "speech" and *actions* are
+shown in their own colours. \fBWrite mine\fR has the model write your next
+message. Your name, a description of you and your picture are set under
 \fBSettings\fR, \fBYou\fR. Cards can be edited, made, and saved as PNG or
-JSON.
+JSON. Where the model writes on as you ("\fIYou:\fR ..."), the reply is
+cut there.
+.PP
+\fBSettings\fR, \fBStory\fR has the chat's \fBMemory\fR (always sent with
+the instructions) and \fBAuthor's note\fR (sent a number of messages from
+the end, where it weighs more), as in KoboldAI Lite, and can cut a reply's
+unfinished last sentence. A card's own note for the end of the chat
+(SillyTavern's depth prompt) is used too.
 .PP
 For services that take plain text (KoboldCpp, the AI Horde), the chat is
 put in the prompt format the model was trained on (ChatML, Llama 3,
@@ -68,6 +92,9 @@ Attach files.
 .TP
 \fBCtrl+,\fR
 This chat's settings.
+.TP
+\fBCtrl+E\fR
+Export the chat.
 .SH ENVIRONMENT
 API keys are kept in the keyring (Secret Service). Without a keyring, a key
 is kept until the program closes. A service with no key saved uses

@@ -340,7 +340,7 @@ package_fldesktop-torbrowser() {
 }
 package_fldesktop-ai-chat() {
   pkgdesc="fldesktop AI chat client (cloud APIs, AI Horde, KoboldCpp, Automatic1111, ComfyUI; character cards)"
-  depends=(fltk glib2 curl)
+  depends=(fltk glib2 curl libarchive)
   optdepends=('gnome-keyring: keep API keys'
               'poppler: read PDF documents'
               'unzip: read ODT and DOCX documents')

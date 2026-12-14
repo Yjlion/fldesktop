@@ -3,6 +3,7 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
+#include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Float_Input.H>
@@ -528,12 +529,44 @@ bool chat_settings_dialog(Chat &c, const BackendConfig *b, Settings &s) {
   mh->labelsize(FL_NORMAL_SIZE - 1);
   media.end();
 
+  Fl_Group story(10, 40, W - 20, H - 90, _("Story"));
+  TextArea memory(20, 70, W - 40, 120, _("Memory (always sent with the instructions):"));
+  memory.set(c.memory);
+  TextArea note(20, 220, W - 40, 100, _("Author's note (sent close to the end of the chat):"));
+  note.set(c.note);
+  Fl_Int_Input *depth = new Fl_Int_Input(20 + 250, 330, 70, 28, _("Messages from the end:"));
+  depth->value(std::to_string(c.note_depth).c_str());
+  Fl_Check_Button *trim = new Fl_Check_Button(20, 366, W - 40, 26, _("Cut a reply's unfinished last sentence"));
+  trim->value(c.trim_sentences);
+  Fl_Box *sh = new Fl_Box(20, 400, W - 40, 80,
+                          _("Memory holds what the model must not forget: the story so far, facts, the setting. "
+                            "The author's note steers what comes next (\"Write in the style of a mystery novel\"); "
+                            "near the end of the chat it weighs more."));
+  sh->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
+  sh->labelcolor(fld::palette().fg_dim);
+  sh->labelsize(FL_NORMAL_SIZE - 1);
+  story.end();
+
   Fl_Group you(10, 40, W - 20, H - 90, _("You"));
   Fl_Input *pname = new Fl_Input(20 + 140, 60, 240, 28, _("Your name:"));
   pname->value(s.persona.name.c_str());
   TextArea pdesc(20, 120, W - 40, 160, _("About you (characters are told this):"));
   pdesc.set(s.persona.description);
-  Fl_Box *yh = new Fl_Box(20, 290, W - 40, 60, _("These are used in every character chat, in place of {{user}}."));
+  Fl_Input *ppic = new Fl_Input(20 + 140, 292, W - 40 - 140 - 110, 28, _("Your picture:"));
+  ppic->value(s.persona.picture.c_str());
+  Fl_Button *pchoose = new Fl_Button(W - 20 - 100, 292, 100, 28, _("Choose…"));
+  pchoose->callback(
+      [](Fl_Widget *, void *d) {
+        fld::FileDialogOptions o;
+        o.title = _("Your picture");
+        o.filters = {{_("Pictures"), {"*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.svg"}, {}}};
+        auto r = fld::run_file_dialog(o);
+        if (r.ok && !r.paths.empty()) ((Fl_Input *)d)->value(r.paths[0].c_str());
+      },
+      ppic);
+  Fl_Box *yh = new Fl_Box(20, 330, W - 40, 60,
+                          _("These are used in every character chat, in place of {{user}}. The picture is shown "
+                            "beside your messages."));
   yh->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
   yh->labelcolor(fld::palette().fg_dim);
   you.end();
@@ -573,9 +606,14 @@ bool chat_settings_dialog(Chat &c, const BackendConfig *b, Settings &s) {
     p.negative = negative.get();
     s.persona.name = fld::trim(pname->value());
     s.persona.description = pdesc.get();
+    s.persona.picture = fld::trim(ppic->value());
+    c.memory = memory.get();
+    c.note = note.get();
+    c.note_depth = std::max(0, std::min(100, (int)num_value(depth, 4)));
+    c.trim_sentences = trim->value();
     save_settings(s, settings_path());
   }
-  for (TextArea *t : {&sys, &negative, &pdesc}) {
+  for (TextArea *t : {&sys, &negative, &pdesc, &memory, &note}) {
     t->ed->buffer(nullptr);
     delete t->buf;
   }

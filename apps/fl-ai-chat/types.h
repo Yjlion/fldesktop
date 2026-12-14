@@ -70,6 +70,11 @@ struct Chat {
   Mode mode = Mode::Chat;
   std::string character; // the card's file name in the characters folder ("": a plain chat)
   std::string system;    // plain chats: the system prompt
+  // for stories and role-play (KoboldAI Lite's Memory and Author's Note)
+  std::string memory;          // always sent, with the instructions at the top
+  std::string note;            // sent close to the end, note_depth messages back
+  int note_depth = 4;
+  bool trim_sentences = false; // cut a reply's unfinished last sentence
   Params params;
   std::vector<Message> messages;
   time_t created = 0, updated = 0;

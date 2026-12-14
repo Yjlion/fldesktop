@@ -1,0 +1,80 @@
+.TH FL-YOUTUBE 1 "December 2026" "fldesktop 0.2.4" "fldesktop"
+.SH NAME
+fl-youtube \- search YouTube, follow channels and play videos in the media player
+.SH SYNOPSIS
+\fBfl-youtube\fR [\fIURL\fR | \fIWORDS\fR...]
+.SH DESCRIPTION
+A YouTube viewer. Videos are shown as a grid of thumbnails with their
+length, channel, views and age, and play in \fBfl-media-player\fR(1).
+.PP
+Type words in the box at the top to search, or paste the address of a
+video, a channel or a playlist to open it. Click a video, or press
+\fBEnter\fR on it, to see its page: its picture, description and the
+buttons \fBPlay\fR, \fBSound only\fR, \fBDownload\fR, \fBDownload sound\fR,
+\fBSubscribe\fR, \fBCopy link\fR and \fBOpen in browser\fR. Right-click a
+video for the same things without opening its page. \fBPlay all\fR plays
+the videos shown one after another.
+.PP
+The list on the left has:
+.TP
+.B Home
+the newest videos of the channels followed here, newest first.
+.TP
+.B History
+the videos played, newest first (at most 300).
+.TP
+.B Subscriptions
+the channels followed here; click one to see its videos.
+.PP
+Channels are followed on this computer only: no account is used and
+nothing is sent to YouTube about them. Their newest videos come from each
+channel's public feed, read again at most every 30 minutes (\fBF5\fR reads
+them now).
+.PP
+Searching, channels, playlists and video pages use \fByt-dlp\fR(1), the
+copy that \fBfl-media-player\fR downloads and keeps up to date (with
+QuickJS-ng, which yt-dlp needs for YouTube), or the system's
+when the media player does not manage its own (see \fBfl-media-player\fR(1)).
+If there is none yet, it is downloaded the first time it is needed.
+.PP
+Downloads go to the Videos folder (sound to the Music folder), one at a
+time, with their progress at the bottom of the window and a button to stop
+them. Without \fBffmpeg\fR(1) the best single file is downloaded (often
+not the best quality), and sound is saved as it comes (M4A or WebM)
+instead of being extracted.
+.SH OPTIONS
+.TP
+.I URL
+open a video, channel or playlist.
+.TP
+.I WORDS
+search for these words.
+.TP
+.BR \-h ", " \-\-help
+print a short help and exit.
+.SH KEYS
+.TP
+.BR Alt+Left ", " BackSpace
+back.
+.TP
+.BR Ctrl+L ", " Ctrl+F
+to the search box.
+.TP
+.B F5
+load again.
+.TP
+.BR "Arrow keys" ", " Home ", " End ", " "Page Up" ", " "Page Down"
+move in the grid; \fBEnter\fR opens a video, \fBMenu\fR shows its menu.
+.SH FILES
+.TP
+.I ~/.config/fldesktop/youtube.ini
+the channels followed and settings.
+.TP
+.I ~/.local/share/fldesktop/youtube/history.json
+the history.
+.TP
+.I ~/.cache/fldesktop/youtube/
+thumbnails and channel feeds (about 2000 thumbnails are kept).
+.SH SEE ALSO
+.BR fl-media-player (1),
+.BR yt-dlp (1)

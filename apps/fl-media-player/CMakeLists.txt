@@ -4,9 +4,13 @@ fld_wayland_protocol(MEDIA_PROTO ${WAYLAND_PROTOCOLS_DIR}/unstable/idle-inhibit/
 add_library(fl-media-player-util STATIC video_util.cpp playlist_util.cpp webhelpers_util.cpp)
 target_include_directories(fl-media-player-util PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(fl-media-player-util PUBLIC fld)
-add_executable(fl-media-player main.cpp gst_player.cpp idle_inhibit.cpp webhelpers.cpp ${MEDIA_PROTO})
+# its yt-dlp and QuickJS-ng, kept up to date; fl-youtube uses them too
+pkg_check_modules(MEDIA_HELPERS_GLIB REQUIRED IMPORTED_TARGET glib-2.0)
+add_library(fl-media-helpers STATIC webhelpers.cpp)
+target_link_libraries(fl-media-helpers PUBLIC fl-media-player-util fld PkgConfig::MEDIA_HELPERS_GLIB)
+add_executable(fl-media-player main.cpp gst_player.cpp idle_inhibit.cpp ${MEDIA_PROTO})
 target_include_directories(fl-media-player PRIVATE ${FLD_PROTO_OUT})
-target_link_libraries(fl-media-player PRIVATE fl-media-player-util fld-gst fld PkgConfig::WAYLAND_CLIENT)
+target_link_libraries(fl-media-player PRIVATE fl-media-helpers fl-media-player-util fld-gst fld PkgConfig::WAYLAND_CLIENT)
 # MPRIS: the panel and the media keys control it
 pkg_check_modules(MEDIA_GIO_UNIX QUIET IMPORTED_TARGET gio-unix-2.0)
 if(TARGET fld-glib AND MEDIA_GIO_UNIX_FOUND)

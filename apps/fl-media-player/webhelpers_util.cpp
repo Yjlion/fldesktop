@@ -77,6 +77,15 @@ std::string js_runtime(bool have_deno, const std::string &managed_qjs, bool syst
   return version_at_least(ytdlp_version, "2025.11") ? r : "";
 }
 
+std::vector<std::string> base_cmd(const std::string &ytdlp, const std::string &js) {
+  std::vector<std::string> c = {ytdlp};
+  if (!js.empty()) {
+    c.push_back("--js-runtimes");
+    c.push_back(js);
+  }
+  return c;
+}
+
 std::vector<std::string> resolve_cmd(const std::string &ytdlp, const std::string &js, const std::string &page) {
   std::vector<std::string> c = {ytdlp, "--no-playlist", "-f", "b", "--get-url", "--get-title"};
   if (!js.empty()) {

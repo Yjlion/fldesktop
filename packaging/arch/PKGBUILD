@@ -9,7 +9,7 @@ pkgname=(fldesktop fldesktop-wm fldesktop-shell fldesktop-greeter fldesktop-term
          fldesktop-printers fldesktop-bluetooth fldesktop-packages fldesktop-flatpak fldesktop-firewall
          fldesktop-lock fldesktop-icon-theme fldesktop-l10n fldesktop-plymouth-theme fldesktop-keyring
          fldesktop-passwords fldesktop-pinentry fldesktop-logs fldesktop-services fldesktop-paint fldesktop-fonts fldesktop-clock fldesktop-remote fldesktop-scan fldesktop-welcome
-         fldesktop-torbrowser fldesktop-ai-chat)
+         fldesktop-torbrowser fldesktop-ai-chat fldesktop-youtube)
 pkgver=0.1.0.r18.ga0a76c4
 pkgrel=1
 pkgdesc="Lightweight Wayland desktop built with FLTK"
@@ -101,6 +101,7 @@ package_fldesktop() {
               'fldesktop-scan: document scanner (SANE)'
               'fldesktop-torbrowser: installs and starts Tor Browser'
               'fldesktop-ai-chat: AI chat, picture and sound client'
+              'fldesktop-youtube: YouTube viewer that plays in the media player'
               'gnome-keyring: saved passwords'
               'orca: screen reader'
               'malcontent: parental controls'
@@ -346,6 +347,12 @@ package_fldesktop-ai-chat() {
               'unzip: read ODT and DOCX documents')
   _app ai-chat
   _install_files usr/share/fldesktop/ai-chat
+}
+package_fldesktop-youtube() {
+  pkgdesc="fldesktop YouTube viewer (search, channels, playlists, local subscriptions; plays in fl-media-player)"
+  depends=(fltk glib2 curl python fldesktop-media-player)
+  optdepends=('ffmpeg: download the best video with its sound, and sound as audio files')
+  _app youtube
 }
 package_fldesktop-calc()  { pkgdesc="fldesktop calculator"; depends=(fltk); _app calc; }
 package_fldesktop-view()  { pkgdesc="fldesktop image viewer"; depends=(fltk); _app view; }

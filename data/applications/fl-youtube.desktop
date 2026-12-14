@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=YouTube Viewer
+GenericName=Video Viewer
+Comment=Search, browse and follow YouTube channels, and play videos in the media player
+Exec=fl-youtube %U
+TryExec=fl-youtube
+Icon=fl-youtube
+Terminal=false
+Categories=AudioVideo;Video;Player;Network;
+Keywords=youtube;video;channel;playlist;subscriptions;yt-dlp;download;
+StartupWMClass=fl-youtube

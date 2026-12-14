@@ -129,6 +129,16 @@ only over HTTPS (`--proto =https`), and plain HTTP is allowed only for the local
 Keys are kept in the Secret Service (or in memory for the session), never in `ai-chat.ini` or the
 chats, which are written 0600 under a 0700 directory.
 
+fl-youtube (optional package) runs yt-dlp (the media player's own copy, or the system's) and `curl` with
+argv, never a shell; what was typed and every address are passed after `--`, so they cannot become
+options. yt-dlp's JSON, the channel feeds (XML) and the thumbnails are untrusted: the JSON goes through
+`fld::Json`, the feeds through a small reader that only takes known tags (`yt_util.cpp`, unit tested),
+video and channel ids are checked (`[A-Za-z0-9_-]`, 11 and 24 characters) before they are used in
+addresses or the names of cached files, yt-dlp's output is limited to 64 MB and thumbnails to 4 MB, and
+only thumbnails from `i.ytimg.com` and feeds from `www.youtube.com` are fetched (HTTPS). Subscriptions and
+the history stay on the computer; no account is used. Downloads go to the user's Videos and Music
+folders with yt-dlp's own file name cleaning.
+
 Not yet fuzzed: the EPUB and ODT readers of fl-docs (they live in the fl-docs executable; they need to move
 into `fl-docs-util` first). `.ovpn` files are parsed by NetworkManager's plugins, not by fldesktop.
 

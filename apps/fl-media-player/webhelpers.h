@@ -1,6 +1,6 @@
-// fl-media-player's own yt-dlp and QuickJS-ng: where they are, keeping them
-// up to date (from GitHub, verified by SHA-256), and the command that
-// resolves a video page. Settings: ~/.config/fldesktop/media-player.ini [Helpers].
+// fl-media-player's own yt-dlp and QuickJS-ng (fl-youtube uses them too):
+// where they are, keeping them up to date (from GitHub, verified by
+// SHA-256), and the command that resolves a video page. Settings: ~/.config/fldesktop/media-player.ini [Helpers].
 #pragma once
 #include <functional>
 #include <string>
@@ -21,6 +21,10 @@ std::string bin_dir();         // ~/.local/share/fldesktop/media-player/bin
 std::string ytdlp_path();
 // the command for a web page's stream (the right --js-runtimes)
 std::vector<std::string> resolve_command(const std::string &page_url);
+// yt-dlp (ours, else the system's) with the right --js-runtimes, for other
+// jobs (fl-youtube: search, lists, downloads); their options follow.
+// Empty when there is no yt-dlp.
+std::vector<std::string> ytdlp_command();
 
 // ours are missing, or the last check is a day old
 bool update_due();

@@ -9,6 +9,7 @@
 #   arch/<channel>/x86_64/           pacman repository "fldesktop"
 #   state/apt                        reprepro database (not published)
 #   fldesktop-archive-keyring.asc    the signing key, index.html
+#   assets/                          the page's icons and screenshots
 #
 # Needs reprepro, repo-add, bsdtar, gpg with the signing key, and FLD_REPO_KEY set to
 # its fingerprint.
@@ -100,4 +101,12 @@ done
 # ---- site files ------------------------------------------------------------
 gpg --armor --export "$FLD_REPO_KEY" > "$site/fldesktop-archive-keyring.asc"
 cp "$here/index.html" "$site/index.html"
+# the page's pictures: the programs' icons and the screenshots it shows
+top=$(realpath "$here/../..")
+rm -rf "$site/assets"
+mkdir -p "$site/assets/icons" "$site/assets/screenshots"
+cp "$top"/data/icons/hicolor/scalable/apps/*.svg "$site/assets/icons/"
+for s in $(grep -o 'assets/screenshots/[a-z0-9-]*\.png' "$here/index.html" | sort -u); do
+  cp "$top/screenshots/${s##*/}" "$site/$s"
+done
 touch "$site/.nojekyll"

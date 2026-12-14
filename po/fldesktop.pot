@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fldesktop\n"
 "Report-Msgid-Bugs-To: https://github.com/Yjlion/fldesktop/issues\n"
-"POT-Creation-Date: 2026-12-09 20:44+0000\n"
+"POT-Creation-Date: 2026-12-14 03:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,748 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: apps/fl-ai-chat/chat_view.cpp:317 apps/fl-ai-chat/dialogs.cpp:522
+msgid "You"
+msgstr ""
+
+#: apps/fl-ai-chat/chat_view.cpp:318
+msgid "Assistant"
+msgstr ""
+
+#: apps/fl-ai-chat/chat_view.cpp:331
+msgid "▸ Thinking"
+msgstr ""
+
+#: apps/fl-ai-chat/chat_view.cpp:331
+msgid "▾ Thinking"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:92 apps/fl-ai-chat/dialogs.cpp:256
+#: apps/fl-ai-chat/dialogs.cpp:533 apps/fl-ai-chat/dialogs.cpp:790
+#: apps/fl-ai-chat/main.cpp:402 apps/fl-ai-chat/main.cpp:412
+#: apps/fl-diskusage/main.cpp:206 apps/fl-settings/pages/keyboard.cpp:165
+#: apps/fl-settings/pages/panel.cpp:145 apps/fl-settings/pages/privacy.cpp:85
+#: apps/fl-settings/pages/shortcuts.cpp:285
+#: apps/fl-settings/pages/shortcuts.cpp:357
+#: apps/fl-settings/pages/shortcuts.cpp:384
+#: apps/fl-settings/pages/startup.cpp:60 apps/fl-settings/pages/users.cpp:324
+#: apps/fl-settings/pages/users_dialogs.cpp:93
+#: apps/fl-settings/pages/users_dialogs.cpp:178
+#: apps/fl-settings/pages/users_dialogs.cpp:223
+#: apps/fl-settings/pages/users_dialogs.cpp:399
+#: apps/fl-settings/settings_common.cpp:114 common/libfld/file_dialog.cpp:202
+#: common/libfld/file_dialog.cpp:441 common/libfld/file_dialog.cpp:458
+#: common/libfld/fileops_ui.cpp:127 common/libfld/fileops_ui.cpp:145
+#: common/libfld/session.cpp:265 common/libfld/session.cpp:269
+#: common/libfld/session.cpp:273 common/libfld/widgets.cpp:511
+#: shell/desktop.cpp:500 shell/panel_printers.cpp:168
+msgid "Cancel"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:93 apps/fl-ai-chat/dialogs.cpp:534
+#: apps/fl-ai-chat/dialogs.cpp:791
+msgid "Save"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:184
+msgid "Kept in your keyring."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:185
+msgid "No keyring: the key is kept until you close the app."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:256 apps/fl-ai-chat/dialogs.cpp:347
+#: apps/fl-ai-chat/dialogs.cpp:760 apps/fl-ai-chat/main.cpp:1102
+#: apps/fl-settings/pages/keyboard.cpp:70
+#: apps/fl-settings/pages/notifications.cpp:89
+#: apps/fl-settings/pages/panel.cpp:83 apps/fl-settings/pages/shortcuts.cpp:241
+#: apps/fl-settings/pages/startup.cpp:101
+#: apps/fl-settings/pages/users_dialogs.cpp:224
+msgid "Remove"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:256
+#, c-format
+msgid "Remove %s? Its key is removed from the keyring too."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:276
+msgid "Asking…"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:294
+msgid "It does not work: "
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:297
+#, c-format
+msgid "It works: %d model."
+msgid_plural "It works: %d models."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/fl-ai-chat/dialogs.cpp:308
+msgid "A ComfyUI workflow (saved with Export (API))"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:309
+msgid "Workflows"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:327 apps/fl-ai-chat/main.cpp:1087
+msgid "Services"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:340 apps/fl-ai-chat/dialogs.cpp:750
+#: apps/fl-settings/pages/keyboard.cpp:166 apps/fl-settings/pages/panel.cpp:146
+#: apps/fl-settings/pages/startup.cpp:61
+#: apps/fl-settings/pages/users_dialogs.cpp:179
+msgid "Add"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:372 apps/fl-ai-chat/dialogs.cpp:714
+#: apps/fl-ai-chat/dialogs.cpp:770 apps/fl-settings/pages/startup.cpp:48
+#: common/libfld/file_dialog.cpp:160
+msgid "Name:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:373
+msgid "Address:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:374
+msgid "API key:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:380
+msgid "Model:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:381
+msgid "Test"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:388
+msgid "Picture model:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:389
+msgid "Speech:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:390
+msgid "Writing out:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:391 apps/fl-ai-chat/dialogs.cpp:509
+msgid "Voice:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:392
+msgid "Prompt format:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:395
+msgid "Picture workflow:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:396 apps/fl-ai-chat/dialogs.cpp:399
+#: apps/fl-settings/pages/users.cpp:93
+msgid "Choose…"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:398
+msgid "Sound workflow:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:407
+msgid "Looks at pictures"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:408
+msgid "Reads PDFs"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:409
+msgid "Makes pictures"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:411
+msgid "Reads aloud"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:412
+msgid "Takes recordings:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:414
+msgid "Written out first"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:415
+msgid "As sound"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:419
+#: apps/fl-settings/pages/users_parental.cpp:143 common/libfld/widgets.cpp:489
+msgid "Close"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:444
+msgid "There is no keyring to keep API keys in, so they are kept only until AI Chat is closed."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:452
+msgid "Chat settings"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:456
+msgid "Text"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:457
+msgid "Instructions for the model (system prompt):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:460
+msgid "A character chat: the card gives the instructions."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:472
+msgid "Reply length:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:473
+msgid "Context:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:474
+msgid "Temperature:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:475
+msgid "Top P:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:476
+msgid "Top K:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:477
+msgid "Min P:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:478
+msgid "Repetition penalty:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:479
+msgid "Effort:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:480
+msgid "Default"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:489
+msgid "Leave a box empty for the service's own setting. Lengths are in tokens (about ¾ of a word); Context is how much of the chat is sent. Claude takes no temperature: Effort sets how hard it thinks."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:497
+msgid "Pictures and sound"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:499
+msgid "Width:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:500
+msgid "Height:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:501
+msgid "Steps:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:502
+msgid "Guidance (CFG):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:503
+msgid "Seed:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:504
+msgid "How many:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:505
+msgid "Change strength:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:506
+msgid "Music length (s):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:507
+msgid "Sampler:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:512
+msgid "Leave out of pictures (negative prompt):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:515
+msgid "An empty seed picks one at random. Attach a picture to change it instead of starting from nothing; Change strength says how much (0 to 1)."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:523
+msgid "Your name:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:525
+msgid "About you (characters are told this):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:527
+#, c++-format
+msgid "These are used in every character chat, in place of {{user}}."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:632 apps/fl-ai-chat/dialogs.cpp:706
+msgid "No picture"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:640
+msgid "(no keys)"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:641
+msgid "(off) "
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:688 apps/fl-ai-chat/dialogs.cpp:713
+msgid "Character"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:688
+msgid "New character"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:691
+msgid "Choose picture…"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:695
+msgid "The character's picture"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:696 apps/fl-ai-chat/main.cpp:448
+msgid "Pictures"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:700
+msgid "The picture could not be read."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:716
+#, c++-format
+msgid "Description ({{char}} and {{user}} stand for the names):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:718
+msgid "Personality:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:720
+msgid "Scenario:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:722
+msgid "First message:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:726 apps/fl-settings/main.cpp:139
+msgid "More"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:727
+msgid "Other first messages (one per block, between lines of ---):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:729
+msgid "Example messages (each starting with <START>):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:731
+#, c++-format
+msgid "System prompt ({{original}}: the app's own):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:733
+msgid "After the chat (post-history instructions):"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:735
+msgid "Tags:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:737
+msgid "Made by:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:741
+msgid "Lorebook"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:771 apps/fl-settings/pages/shortcuts.cpp:330
+msgid "Keys:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:772
+msgid "Words that bring this entry in, separated by commas"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:773
+msgid "What the model is told when a key comes up:"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:774
+msgid "On"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:775
+msgid "Always (no keys needed)"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:787
+msgid "Export"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:788
+msgid "As a PNG card…"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:789
+msgid "As JSON…"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:836
+msgid "Choose a picture first: a PNG card is a picture with the character in it."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:841
+msgid "Export the character"
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:846
+msgid "The file could not be written."
+msgstr ""
+
+#: apps/fl-ai-chat/dialogs.cpp:858
+msgid "Give the character a name."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:210
+#, c-format
+msgid "The character card %s is gone: the chat goes on without it."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:232 apps/fl-ai-chat/main.cpp:970
+msgid "AI Chat"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:281
+msgid "The chat could not be read."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:295
+msgid "The chat could not be saved."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:304 apps/fl-ai-chat/main.cpp:414
+#: apps/fl-ai-chat/main.cpp:975
+msgid "New chat"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:350
+#, c-format
+msgid "%s is not a character card: %s."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:363
+#, c-format
+msgid "%d character added."
+msgid_plural "%d characters added."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/fl-ai-chat/main.cpp:368
+msgid "Add character cards"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:370
+msgid "Character cards"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:402 apps/fl-ai-chat/main.cpp:412
+#: apps/fl-ai-chat/main.cpp:936 apps/fl-settings/pages/users_dialogs.cpp:399
+#: common/libfld/menus.cpp:172 common/libfld/menus.cpp:197
+msgid "Delete"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:403
+#, c-format
+msgid "Delete the character %s? Chats with it are kept."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:413
+#, c-format
+msgid "Delete the chat “%s” and the files made in it?"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:448 apps/fl-ai-chat/main.cpp:456
+#: apps/fl-ai-chat/main.cpp:1020
+msgid "Chat"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:448
+msgid "Music and sound"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:448
+msgid "Speech"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:470
+msgid "Attached: "
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:480 apps/fl-ai-chat/main.cpp:1116
+msgid "Send"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:480 apps/fl-recorder/main.cpp:98
+msgid "Stop"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:489
+msgid "Say something to start the story."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:490
+msgid "Ask anything. Attach pictures, recordings or documents with Attach."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:492
+msgid "Describe the picture to make. Attach a picture to change it instead."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:493
+msgid "Describe the music or sound to make."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:494
+msgid "Write what should be read aloud."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:556
+msgid "Sending…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:605
+msgid "The reply was empty."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:643
+msgid "Writing…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:652
+msgid "Stopping…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:659
+msgid "Add a service first, in Services."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:663
+msgid "This service cannot do that."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:700
+msgid "Write what to make first."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:806
+#, c-format
+msgid "%s is not a picture, recording or document."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:812
+#, c-format
+msgid "%s could not be read (or is larger than 64 MB)."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:824
+msgid "Attach files"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:826
+msgid "Pictures, recordings and documents"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:830
+msgid "All files"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:869
+msgid "Save the file"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:875
+msgid "The file could not be saved."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:906 common/libfld/menus.cpp:169
+#: common/libfld/menus.cpp:195 common/libfld/menus.cpp:201
+msgid "Copy"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:911 apps/fl-ai-chat/main.cpp:1016
+#: apps/fl-settings/pages/shortcuts.cpp:241
+msgid "Edit…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:914
+msgid "Edit the message"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:922
+msgid "Write again"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:923
+msgid "Continue"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:926
+msgid "Read aloud"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:931
+#, c-format
+msgid "Open %s"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:932
+#, c-format
+msgid "Save %s as…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:942
+msgid "Delete this and all after it"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:974
+msgid "Chats"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:986 apps/fl-recorder/main.cpp:268
+msgid "Rename…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:988
+msgid "The chat's name:"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:997 apps/fl-ai-chat/main.cpp:1017
+msgid "Delete…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1002
+msgid "Characters"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1015
+msgid "Start a chat"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1023
+msgid "Choose a character first."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1025
+msgid "Edit"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1029
+msgid "New"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1031
+msgid "Add character cards…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1043
+msgid "The service"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1059
+msgid "What to make"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1071
+msgid "The model (type a name, or choose one)"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1077 apps/fl-settings/main.cpp:124
+#: shell/launcher.cpp:539
+msgid "Settings"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1078
+msgid "This chat's settings, and yours"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1088
+msgid "Add AI services and their keys"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1104
+msgid "Remove the attached files"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1114
+msgid "Enter sends; Shift+Enter starts a new line"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1118
+msgid "Attach…"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1120
+msgid "Write mine"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1122
+msgid "Let the model write your next message"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1141
+msgid "A reply is still being written."
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1141
+msgid "Keep writing"
+msgstr ""
+
+#: apps/fl-ai-chat/main.cpp:1141
+msgid "Stop and close"
+msgstr ""
 
 #: apps/fl-diskusage/main.cpp:109
 msgid "Choose a folder to see what takes its space."
@@ -46,25 +788,6 @@ msgstr ""
 
 #: apps/fl-diskusage/main.cpp:194
 msgid "Analyse"
-msgstr ""
-
-#: apps/fl-diskusage/main.cpp:206 apps/fl-settings/pages/keyboard.cpp:165
-#: apps/fl-settings/pages/panel.cpp:145 apps/fl-settings/pages/privacy.cpp:85
-#: apps/fl-settings/pages/shortcuts.cpp:285
-#: apps/fl-settings/pages/shortcuts.cpp:357
-#: apps/fl-settings/pages/shortcuts.cpp:384
-#: apps/fl-settings/pages/startup.cpp:60 apps/fl-settings/pages/users.cpp:324
-#: apps/fl-settings/pages/users_dialogs.cpp:93
-#: apps/fl-settings/pages/users_dialogs.cpp:178
-#: apps/fl-settings/pages/users_dialogs.cpp:223
-#: apps/fl-settings/pages/users_dialogs.cpp:399
-#: apps/fl-settings/settings_common.cpp:114 common/libfld/file_dialog.cpp:202
-#: common/libfld/file_dialog.cpp:441 common/libfld/file_dialog.cpp:458
-#: common/libfld/fileops_ui.cpp:127 common/libfld/fileops_ui.cpp:145
-#: common/libfld/session.cpp:265 common/libfld/session.cpp:269
-#: common/libfld/session.cpp:273 common/libfld/widgets.cpp:508
-#: shell/desktop.cpp:509 shell/panel_printers.cpp:168
-msgid "Cancel"
 msgstr ""
 
 #: apps/fl-diskusage/main.cpp:206 apps/fl-recorder/main.cpp:269
@@ -193,10 +916,6 @@ msgstr ""
 msgid "Record"
 msgstr ""
 
-#: apps/fl-recorder/main.cpp:98
-msgid "Stop"
-msgstr ""
-
 #: apps/fl-recorder/main.cpp:149
 #, c-format
 msgid "Recording failed: %s"
@@ -211,7 +930,7 @@ msgstr ""
 msgid "The microphone could not be opened."
 msgstr ""
 
-#: apps/fl-recorder/main.cpp:207 shell/desktop.cpp:474
+#: apps/fl-recorder/main.cpp:207 shell/desktop.cpp:465
 msgid "New name:"
 msgstr ""
 
@@ -238,10 +957,6 @@ msgstr ""
 
 #: apps/fl-recorder/main.cpp:267
 msgid "Play"
-msgstr ""
-
-#: apps/fl-recorder/main.cpp:268
-msgid "Rename…"
 msgstr ""
 
 #: apps/fl-recorder/main.cpp:270
@@ -283,14 +998,6 @@ msgstr ""
 
 #: apps/fl-settings/main.cpp:56
 msgid "System"
-msgstr ""
-
-#: apps/fl-settings/main.cpp:124 shell/launcher.cpp:539
-msgid "Settings"
-msgstr ""
-
-#: apps/fl-settings/main.cpp:139
-msgid "More"
 msgstr ""
 
 #: apps/fl-settings/main.cpp:336
@@ -873,14 +1580,6 @@ msgstr ""
 msgid "Add…"
 msgstr ""
 
-#: apps/fl-settings/pages/keyboard.cpp:70
-#: apps/fl-settings/pages/notifications.cpp:89
-#: apps/fl-settings/pages/panel.cpp:83 apps/fl-settings/pages/shortcuts.cpp:241
-#: apps/fl-settings/pages/startup.cpp:101
-#: apps/fl-settings/pages/users_dialogs.cpp:224
-msgid "Remove"
-msgstr ""
-
 #: apps/fl-settings/pages/keyboard.cpp:79 apps/fl-settings/pages/panel.cpp:92
 msgid "Move Up"
 msgstr ""
@@ -923,12 +1622,6 @@ msgstr ""
 
 #: apps/fl-settings/pages/keyboard.cpp:164
 msgid "Variant:"
-msgstr ""
-
-#: apps/fl-settings/pages/keyboard.cpp:166 apps/fl-settings/pages/panel.cpp:146
-#: apps/fl-settings/pages/startup.cpp:61
-#: apps/fl-settings/pages/users_dialogs.cpp:179
-msgid "Add"
 msgstr ""
 
 #: apps/fl-settings/pages/keyboard.cpp:185
@@ -1028,7 +1721,7 @@ msgstr ""
 msgid "or press Super+L"
 msgstr ""
 
-#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1187
+#: apps/fl-settings/pages/lock.cpp:69 shell/panel.cpp:1190
 msgid "Lock Screen"
 msgstr ""
 
@@ -1783,10 +2476,6 @@ msgstr ""
 msgid "Alt+Tab, snapping, moving windows and hot corners: Windows & Workspaces"
 msgstr ""
 
-#: apps/fl-settings/pages/shortcuts.cpp:241
-msgid "Edit…"
-msgstr ""
-
 #: apps/fl-settings/pages/shortcuts.cpp:242
 msgid "Application Shortcuts…"
 msgstr ""
@@ -1807,10 +2496,6 @@ msgstr ""
 #: apps/fl-settings/pages/shortcuts.cpp:285
 #: apps/fl-settings/settings_common.cpp:114
 msgid "Reset"
-msgstr ""
-
-#: apps/fl-settings/pages/shortcuts.cpp:330
-msgid "Keys:"
 msgstr ""
 
 #: apps/fl-settings/pages/shortcuts.cpp:332
@@ -1866,10 +2551,6 @@ msgstr ""
 
 #: apps/fl-settings/pages/startup.cpp:45
 msgid "Other command"
-msgstr ""
-
-#: apps/fl-settings/pages/startup.cpp:48 common/libfld/file_dialog.cpp:160
-msgid "Name:"
 msgstr ""
 
 #: apps/fl-settings/pages/startup.cpp:50
@@ -1962,10 +2643,6 @@ msgstr ""
 
 #: apps/fl-settings/pages/users.cpp:91
 msgid "Picture:"
-msgstr ""
-
-#: apps/fl-settings/pages/users.cpp:93
-msgid "Choose…"
 msgstr ""
 
 #: apps/fl-settings/pages/users.cpp:95
@@ -2109,11 +2786,6 @@ msgstr ""
 msgid "@iNone yet"
 msgstr ""
 
-#: apps/fl-settings/pages/users_dialogs.cpp:399 common/libfld/menus.cpp:172
-#: common/libfld/menus.cpp:197
-msgid "Delete"
-msgstr ""
-
 #: apps/fl-settings/pages/users_dialogs.cpp:399
 #, c-format
 msgid "Delete all fingerprints of %s?"
@@ -2174,10 +2846,6 @@ msgstr ""
 
 #: apps/fl-settings/pages/users_parental.cpp:139
 msgid "Asks for an administrator's password"
-msgstr ""
-
-#: apps/fl-settings/pages/users_parental.cpp:143 common/libfld/widgets.cpp:486
-msgid "Close"
 msgstr ""
 
 #: apps/fl-settings/pages/users_parental.cpp:190
@@ -2531,11 +3199,6 @@ msgstr ""
 msgid "Cut"
 msgstr ""
 
-#: common/libfld/menus.cpp:169 common/libfld/menus.cpp:195
-#: common/libfld/menus.cpp:201
-msgid "Copy"
-msgstr ""
-
 #: common/libfld/menus.cpp:171 common/libfld/menus.cpp:196
 msgid "Paste"
 msgstr ""
@@ -2589,28 +3252,28 @@ msgstr ""
 msgid "Shut down the computer?"
 msgstr ""
 
-#: shell/desktop.cpp:467
+#: shell/desktop.cpp:458
 #, c-format
 msgid ""
 "Could not move to trash:\n"
 "%s"
 msgstr ""
 
-#: shell/desktop.cpp:477
+#: shell/desktop.cpp:468
 #, c-format
 msgid "\"%s\" already exists."
 msgstr ""
 
-#: shell/desktop.cpp:478
+#: shell/desktop.cpp:469
 #, c-format
 msgid "Rename failed: %s"
 msgstr ""
 
-#: shell/desktop.cpp:509
+#: shell/desktop.cpp:500
 msgid "Empty Trash"
 msgstr ""
 
-#: shell/desktop.cpp:509
+#: shell/desktop.cpp:500
 msgid "Permanently delete all items in the Trash?"
 msgstr ""
 
@@ -2721,43 +3384,43 @@ msgstr ""
 msgid "Clock Format…"
 msgstr ""
 
-#: shell/panel.cpp:978 shell/panel.cpp:1478 shell/panel_power.cpp:247
+#: shell/panel.cpp:981 shell/panel.cpp:1481 shell/panel_power.cpp:247
 msgid "Power Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1179
+#: shell/panel.cpp:1182
 msgid "Panel Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1185 shell/panel.cpp:1386 shell/panel_sysmon.cpp:80
+#: shell/panel.cpp:1188 shell/panel.cpp:1389 shell/panel_sysmon.cpp:80
 msgid "Task Manager…"
 msgstr ""
 
-#: shell/panel.cpp:1186
+#: shell/panel.cpp:1189
 msgid "Applications…"
 msgstr ""
 
-#: shell/panel.cpp:1194
+#: shell/panel.cpp:1197
 msgid "Show a System Monitor"
 msgstr ""
 
-#: shell/panel.cpp:1202 shell/panel.cpp:1387
+#: shell/panel.cpp:1205 shell/panel.cpp:1390
 msgid "Settings…"
 msgstr ""
 
-#: shell/panel.cpp:1379
+#: shell/panel.cpp:1382
 msgid "Apps"
 msgstr ""
 
-#: shell/panel.cpp:1385
+#: shell/panel.cpp:1388
 msgid "Open Applications"
 msgstr ""
 
-#: shell/panel.cpp:1426
+#: shell/panel.cpp:1429
 msgid "Show On-screen Keyboard"
 msgstr ""
 
-#: shell/panel.cpp:1427
+#: shell/panel.cpp:1430
 msgid "Keyboard Settings…"
 msgstr ""
 

@@ -237,6 +237,8 @@ G["mail-send"] = G["document-send"]
 G["mail-message-new"] = [R(1.75, 3.5, 12.5, 9, 1), S("M1.75 4.5 l6.25 5 l6.25 -5")]
 G["mail-unread"] = G["mail-message-new"]
 G["internet-mail"] = G["mail-message-new"]
+G["internet-chat"] = [S("M2.25 3 h11.5 v7.75 h-6.25 l-3.5 3 v-3 h-1.75 z"),
+                      C(5.25, 6.9, 0.95, fill=True), C(8, 6.9, 0.95, fill=True), C(10.75, 6.9, 0.95, fill=True)]
 G["document-edit"] = [S("M2.5 13.5 l0.75 -3 l8 -8 l2.25 2.25 l-8 8 z M9.5 4 l2.25 2.25")]
 G["accessories-text-editor"] = G["document-edit"]
 G["edit-copy"] = [R(5.5, 5.5, 8.75, 8.75, 1.25), S("M3 10.5 h-1.25 v-8.75 h8.75 v1.25")]

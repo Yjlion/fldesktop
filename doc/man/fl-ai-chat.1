@@ -1,0 +1,92 @@
+.TH FL-AI-CHAT 1 "December 2026" "fldesktop 0.2.4" "fldesktop"
+.SH NAME
+fl-ai-chat \- chat with AI services, make pictures and sound, and role-play with character cards
+.SH SYNOPSIS
+\fBfl-ai-chat\fR [\fICARD\fR...]
+.SH DESCRIPTION
+A client for AI services. Each chat uses one service, added under
+\fBServices\fR:
+.IP \(bu 2
+cloud APIs: OpenAI, Claude (Anthropic), DeepSeek, Google Gemini, OpenRouter,
+Mistral, Groq, and any other service with an OpenAI-style API;
+.IP \(bu 2
+the AI Horde (text and pictures made by volunteers' computers; it works
+without a key) and BeaverNet (community-run models);
+.IP \(bu 2
+servers on this computer or the local network: KoboldCpp, any OpenAI-style
+server (llama.cpp, Ollama, LM Studio), Automatic1111 or Forge, and ComfyUI.
+.PP
+A chat is in one of four modes: \fBChat\fR, \fBPictures\fR, \fBMusic and sound\fR (music
+and other sound, from a ComfyUI workflow) and \fBSpeech\fR (reads text
+aloud). Only the modes the service can do are offered.
+Pictures, recordings and documents can be attached (\fBAttach\fR, or
+dropped on the box you type in). What the service cannot take
+is turned into text first: a document's text is read (PDF with
+\fBpdftotext\fR(1), ODT and DOCX with \fBunzip\fR(1)), and a recording is
+written out by the service's transcription, when it has one.
+.PP
+Each reply can be written again: the arrows under it move between its
+versions. A reply that was cut off can be continued. A model's thinking
+(\fI<think>\fR, or the reasoning a service returns) is shown folded above
+the reply.
+.SS Character cards
+Character cards (PNG pictures with the card inside, or JSON files, in the
+V1, V2 and V3 formats used by other role-play programs) are added under
+\fBCharacters\fR, or given on the command line. A chat with a character
+starts with its greeting (the other greetings are that message's other
+versions), and the card's description, personality, scenario, example
+messages and lorebook go into the instructions, with {{char}} and {{user}}
+replaced by the names. \fBWrite mine\fR has the model write your next
+message. Your name and a description of you are set under
+\fBSettings\fR, \fBYou\fR. Cards can be edited, made, and saved as PNG or
+JSON.
+.PP
+For services that take plain text (KoboldCpp, the AI Horde), the chat is
+put in the prompt format the model was trained on (ChatML, Llama 3,
+Mistral, Gemma, Alpaca, Vicuna, Metharme, or plain), chosen under
+\fBServices\fR.
+.SS ComfyUI
+Pictures and sound from ComfyUI come from a workflow saved in ComfyUI with
+\fBExport (API)\fR. In it, these words are replaced: %prompt%, %negative%,
+%model%, %image% (an attached picture), %seed%, %width%, %height%,
+%steps%, %cfg%, %denoise% and %seconds%. The default workflows make
+pictures with a Stable Diffusion checkpoint and sound with Stable Audio
+Open.
+.SH KEYS
+.TP
+\fBEnter\fR
+Send. \fBShift+Enter\fR starts a new line.
+.TP
+\fBEscape\fR
+Stop the reply being written.
+.TP
+\fBCtrl+N\fR
+A new chat.
+.TP
+\fBCtrl+O\fR
+Attach files.
+.TP
+\fBCtrl+,\fR
+This chat's settings.
+.SH ENVIRONMENT
+API keys are kept in the keyring (Secret Service). Without a keyring, a key
+is kept until the program closes. A service with no key saved uses
+\fBOPENAI_API_KEY\fR, \fBANTHROPIC_API_KEY\fR, \fBDEEPSEEK_API_KEY\fR,
+\fBGEMINI_API_KEY\fR, \fBOPENROUTER_API_KEY\fR, \fBMISTRAL_API_KEY\fR or
+\fBGROQ_API_KEY\fR.
+.SH FILES
+.TP
+\fI~/.config/fldesktop/ai-chat.ini\fR
+The services and your settings (no keys).
+.TP
+\fI~/.local/share/fldesktop/ai-chat\fR
+Chats, characters, and the pictures, sound and files in the chats.
+.TP
+\fI/usr/share/fldesktop/ai-chat/workflows\fR
+The default ComfyUI workflows.
+.SH PRIVACY
+What you write and attach is sent to the service the chat uses, and is
+handled by its rules. Services on this computer keep it here. Keys are sent
+only to their own service, and never appear on a command line.
+.SH SEE ALSO
+\fBcurl\fR(1), \fBpdftotext\fR(1)

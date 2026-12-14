@@ -1,4 +1,7 @@
 # files with translatable text (written by tools/update-po.py)
+apps/fl-ai-chat/chat_view.cpp
+apps/fl-ai-chat/dialogs.cpp
+apps/fl-ai-chat/main.cpp
 apps/fl-diskusage/main.cpp
 apps/fl-displays/main.cpp
 apps/fl-notifyd/main.cpp

@@ -64,6 +64,7 @@ option(FLD_BUILD_REMOTE   "Build the fl-remote VNC and RDP viewer"        ON)
 option(FLD_BUILD_SCAN     "Build the fl-scan scanner app (needs SANE)"    ON)
 option(FLD_BUILD_WELCOME  "Build the fl-welcome first-run tour"           ON)
 option(FLD_BUILD_TORBROWSER "Build fl-torbrowser (installs Tor Browser for the user; packaged on its own)" ON)
+option(FLD_BUILD_AI_CHAT  "Build fl-ai-chat (an AI chat, image and audio client; packaged on its own)" ON)
 set(FLD_ADMIN_GROUP "sudo" CACHE STRING "Group whose members administer the system (sudo on Debian, wheel on Arch): polkit rules use it")
 # Optional browsers built from upstream sources (extras/, tools/fetch-extras.sh),
 # packaged on their own and not installed by default
@@ -162,7 +163,7 @@ endfunction()
 
 # ---- FLTK 1.4 (needed by everything except the compositor) ----------------
 set(FLD_NEED_FLTK OFF)
-foreach(opt SHELL GREETER LOCK TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER POLKIT NETWORK SETTINGS NOTIFYD PORTAL PRINTERS BLUETOOTH PACKAGES FLATPAK FIREWALL TASKMGR SYSINFO DISKS DISKUSAGE MEDIA_PLAYER WEBCAM RECORDER ARCHIVE WEB SNIP DOCS KEYRING LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME TORBROWSER DILLO NETSURF)
+foreach(opt SHELL GREETER LOCK TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER POLKIT NETWORK SETTINGS NOTIFYD PORTAL PRINTERS BLUETOOTH PACKAGES FLATPAK FIREWALL TASKMGR SYSINFO DISKS DISKUSAGE MEDIA_PLAYER WEBCAM RECORDER ARCHIVE WEB SNIP DOCS KEYRING LOGS SERVICES PAINT FONTS CLOCK EYES REMOTE SCAN WELCOME TORBROWSER AI_CHAT DILLO NETSURF)
   if(FLD_BUILD_${opt})
     set(FLD_NEED_FLTK ON)
   endif()
@@ -231,7 +232,7 @@ if(FLD_NEED_FLTK)
   if(FLD_BUILD_LOCK OR FLD_BUILD_SETTINGS)
     add_subdirectory(common/fprint)
   endif()
-  if(FLD_BUILD_KEYRING OR FLD_BUILD_WEB OR FLD_BUILD_PINENTRY)
+  if(FLD_BUILD_KEYRING OR FLD_BUILD_WEB OR FLD_BUILD_PINENTRY OR FLD_BUILD_AI_CHAT)
     add_subdirectory(common/secret)
   endif()
   if(FLD_BUILD_SHELL OR FLD_BUILD_SETTINGS)
@@ -287,6 +288,10 @@ foreach(app TERM CALC VIEW FILES EDIT OSK CHARMAP MIXER NETWORK DISPLAYS SETTING
     add_subdirectory(apps/fl-${lc})
   endif()
 endforeach()
+
+if(FLD_BUILD_AI_CHAT)
+  add_subdirectory(apps/fl-ai-chat)
+endif()
 
 foreach(app MEDIA_PLAYER WEBCAM RECORDER)
   if(FLD_BUILD_${app})

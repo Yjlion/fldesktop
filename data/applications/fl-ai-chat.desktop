@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=AI Chat
+GenericName=AI Assistant
+Comment=Chat with AI services, make pictures and sound, and role-play with character cards
+Exec=fl-ai-chat %F
+TryExec=fl-ai-chat
+Icon=fl-ai-chat
+Terminal=false
+Categories=Utility;Chat;
+Keywords=ai;llm;chatbot;assistant;openai;claude;deepseek;horde;koboldcpp;stable diffusion;comfyui;character;roleplay;
+StartupWMClass=fl-ai-chat

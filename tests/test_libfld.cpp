@@ -461,6 +461,12 @@ static void test_load_image_no_extension() {
   CHECK(img != nullptr);
   fld::write_file(odd, "not an image");
   CHECK(fld::load_image(odd) == nullptr);
+  // a name that says something else: what is in it counts (a PNG named .jpg)
+  std::string misnamed = g_tmp + "/thumb.jpg";
+  fld::write_file(misnamed, png);
+  std::unique_ptr<Fl_Image> m(fld::load_image(misnamed));
+  CHECK(m != nullptr);
+  if (m) CHECK_EQ(m->w(), 8);
 }
 
 static void test_toolkit_theme() {

@@ -397,19 +397,7 @@ static Fl_Image *webp_handler(const char *name, uchar *header, int len) {
 }
 #endif
 
-Fl_Image *load_image(const std::string &path) {
-  static bool registered = false;
-#ifdef FLD_HAVE_WEBP
-  if (!registered) Fl_Shared_Image::add_handler(webp_handler);
-#endif
-  if (!registered) { fl_register_images(); registered = true; }
-  std::string ext = extension(path);
-  static const char *known[] = {"svg", "svgz", "xpm", "png", "jpg", "jpeg", "jpe", "gif", "bmp", "ico",
-                                "pnm", "pbm", "pgm", "ppm", "webp"};
-  if (std::find(std::begin(known), std::end(known), ext) == std::end(known)) {
-    std::string sniffed = sniff_format(path);
-    if (!sniffed.empty()) ext = sniffed;
-  }
+static Fl_Image *load_as(const std::string &path, const std::string &ext) {
   Fl_Image *img = nullptr;
   if (ext == "svg" || ext == "svgz") img = new Fl_SVG_Image(path.c_str());
   else if (ext == "xpm") img = new Fl_XPM_Image(path.c_str());
@@ -439,7 +427,23 @@ Fl_Image *load_image(const std::string &path) {
     delete img;
     return nullptr;
   }
-  return normalize_depth(img);
+  return img;
+}
+
+Fl_Image *load_image(const std::string &path) {
+  static bool registered = false;
+#ifdef FLD_HAVE_WEBP
+  if (!registered) Fl_Shared_Image::add_handler(webp_handler);
+#endif
+  if (!registered) { fl_register_images(); registered = true; }
+  std::string ext = extension(path);
+  // the first bytes say more than the name (a .jpg that is a WebP or a PNG)
+  std::string sniffed = sniff_format(path);
+  bool same = sniffed == ext || (sniffed == "jpg" && (ext == "jpeg" || ext == "jpe")) ||
+              (sniffed == "svg" && ext == "svgz");
+  if (!sniffed.empty() && !same) ext = sniffed;
+  Fl_Image *img = load_as(path, ext);
+  return img ? normalize_depth(img) : nullptr;
 }
 
 Fl_Image *icon(const std::string &name, int size) {

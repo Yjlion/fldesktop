@@ -239,6 +239,25 @@ G["mail-unread"] = G["mail-message-new"]
 G["internet-mail"] = G["mail-message-new"]
 G["internet-chat"] = [S("M2.25 3 h11.5 v7.75 h-6.25 l-3.5 3 v-3 h-1.75 z"),
                       C(5.25, 6.9, 0.95, fill=True), C(8, 6.9, 0.95, fill=True), C(10.75, 6.9, 0.95, fill=True)]
+
+
+def _rrect(x, y, w, h, r):
+    """A rounded rectangle as a path (for shapes cut out of each other)."""
+    return (f"M{x + r:g} {y:g} h{w - 2 * r:g} a{r:g} {r:g} 0 0 1 {r:g} {r:g} v{h - 2 * r:g} "
+            f"a{r:g} {r:g} 0 0 1 {-r:g} {r:g} h{-(w - 2 * r):g} a{r:g} {r:g} 0 0 1 {-r:g} {-r:g} "
+            f"v{-(h - 2 * r):g} a{r:g} {r:g} 0 0 1 {r:g} {-r:g} z")
+
+
+# fl-youtube: a grid of videos, one playing, and a play button. Fills only
+# (tiles are rings cut with evenodd), so the -symbolic icon needs no
+# outlining. Names starting with "_" are drawn only for the programs that
+# use them (APPS_MONO), not made into icons of their own.
+G["_fl-youtube"] = [
+    F(_rrect(1.25, 1.75, 6, 5, 1) + " M3.75 2.9 v2.7 l2.2 -1.35 z", rule="evenodd"),
+    F(_rrect(8.75, 1.75, 6, 5, 1) + " M10 3 v2.5 h3.5 v-2.5 z", rule="evenodd"),
+    F(_rrect(1.25, 8.5, 6, 5, 1) + " M2.5 9.75 v2.5 h3.5 v-2.5 z", rule="evenodd"),
+    F("M7.9 11.5 a3.75 3.75 0 1 0 7.5 0 a3.75 3.75 0 1 0 -7.5 0 z M10.6 9.75 v3.5 l2.9 -1.75 z", rule="evenodd"),
+]
 G["document-edit"] = [S("M2.5 13.5 l0.75 -3 l8 -8 l2.25 2.25 l-8 8 z M9.5 4 l2.25 2.25")]
 G["accessories-text-editor"] = G["document-edit"]
 G["edit-copy"] = [R(5.5, 5.5, 8.75, 8.75, 1.25), S("M3 10.5 h-1.25 v-8.75 h8.75 v1.25")]

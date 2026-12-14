@@ -157,7 +157,7 @@ APPS_MONO = {
     "fl-keyring": "dialog-password", "fl-logs": "text-x-generic", "fl-services": "applications-system",
     "fl-paint": "applications-graphics", "fl-fonts": "preferences-desktop-font", "fl-clock": "alarm",
     "fl-remote": "video-display", "fl-scan": "scanner", "fl-welcome": "help-about",
-    "fl-torbrowser": "web-browser", "fl-ai-chat": "internet-chat", "fl-youtube": "folder-videos",
+    "fl-torbrowser": "web-browser", "fl-ai-chat": "internet-chat", "fl-youtube": "_fl-youtube",
 }
 
 
@@ -179,7 +179,7 @@ def context(name):
                         "camera-", "audio-card", "audio-speakers", "audio-head", "audio-input", "video-display",
                         "scanner", "modem", "multimedia-player")):
         return "devices"
-    if name in APPS_MONO or name.startswith(("utilities-", "accessories-", "system-software")):
+    if name in APPS_MONO or name.startswith(("_", "utilities-", "accessories-", "system-software")):
         return "apps"
     return "actions"
 
@@ -374,7 +374,7 @@ CONTEXTS = ["actions", "apps", "categories", "devices", "emblems", "mimetypes", 
 
 
 def all_names():
-    names = dict((n, n) for n in G)
+    names = dict((n, n) for n in G if not n.startswith("_"))
     for a, target in ALIASES.items():
         if target in G and a not in names:
             names[a] = target
@@ -393,7 +393,7 @@ def link_aliases(root):
 
 
 def build(out):
-    names = {n: n for n in G}
+    names = {n: n for n in G if not n.startswith("_")}
     # --- the full color theme
     root = os.path.join(out, "fldesktop")
     for n, g in names.items():

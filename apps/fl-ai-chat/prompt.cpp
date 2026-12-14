@@ -192,11 +192,19 @@ Prompt build_prompt(const Chat &chat, const Card *card, const Persona &persona, 
     ex = replace_all(ex, "<START>\n", "");
     ex = replace_all(ex, "<START>", "");
     if (!fld::trim(ex).empty()) add_part(s, "Examples of how " + C + " writes:\n" + fld::trim(ex));
+    add_part(s, macros(chat.memory, C, U));
     p.system = s;
     p.after = macros(card->post_history_instructions, C, U);
+    // the card's own note for the end of the chat (SillyTavern's depth prompt)
+    const fld::Json &dp = card->raw["extensions"]["depth_prompt"];
+    if (dp.is_object() && !fld::trim(dp["prompt"].as_string()).empty())
+      insert_note(turns, macros(dp["prompt"].as_string(), C, U),
+                  dp.has("depth") ? std::max(0, (int)dp["depth"].as_number()) : 4);
   } else {
     p.system = macros(chat.system, C, U);
+    add_part(p.system, macros(chat.memory, C, U));
   }
+  if (!fld::trim(chat.note).empty()) insert_note(turns, macros(chat.note, C, U), chat.note_depth);
 
   // instructions for continuing and writing the user's turn (chat services
   // cannot be given the start of a reply to go on from)
@@ -217,6 +225,47 @@ Prompt build_prompt(const Chat &chat, const Card *card, const Persona &persona, 
   p.turns = turns;
   if (context_tokens > 0) trim_prompt(p, context_tokens, reserve);
   return p;
+}
+
+void insert_note(std::vector<Turn> &turns, const std::string &note, int depth) {
+  std::string n = fld::trim(note);
+  if (n.empty() || turns.empty()) return;
+  int at = std::max(0, (int)turns.size() - 1 - std::max(0, depth));
+  // the user's message there, or the nearest one before (else after) it
+  int k = at;
+  while (k >= 0 && turns[k].role != "user") k--;
+  if (k < 0)
+    for (k = at; k < (int)turns.size() && turns[k].role != "user"; k++) {
+    }
+  if (k >= (int)turns.size()) return;
+  turns[k].text += "\n\n[" + n + "]";
+}
+
+std::string clean_reply(const std::string &text, const std::string &user_name, bool trim) {
+  std::string t = text;
+  if (!user_name.empty()) {
+    size_t cut = t.find("\n" + user_name + ":");
+    if (cut != std::string::npos) t.resize(cut);
+  }
+  if (trim) {
+    // keep up to the last end of a sentence (and a closing quote or *)
+    size_t end = std::string::npos;
+    for (size_t i = 0; i < t.size(); i++) {
+      char c = t[i];
+      bool ell = t.compare(i, 3, "\xe2\x80\xa6") == 0;
+      if (c == '.' || c == '!' || c == '?' || c == '\n' || ell) {
+        size_t j = i + (ell ? 3 : 1);
+        while (j < t.size() && (t[j] == '"' || t[j] == '*' || t[j] == ')' || t[j] == '\'' || t[j] == '_' ||
+                                t.compare(j, 3, "\xe2\x80\x9d") == 0))
+          j += t.compare(j, 3, "\xe2\x80\x9d") == 0 ? 3 : 1;
+        end = j;
+        i = j - 1;
+      }
+    }
+    if (end != std::string::npos && end > 0) t.resize(end);
+  }
+  while (!t.empty() && (t.back() == ' ' || t.back() == '\n' || t.back() == '\t')) t.pop_back();
+  return t;
 }
 
 void trim_prompt(Prompt &p, int context_tokens, int reserve) {

@@ -46,6 +46,8 @@ static void test_webhelpers() {
   CHECK_EQ(c.front(), std::string("/h/yt-dlp"));
   CHECK_EQ(c.back(), std::string("https://youtu.be/x"));
   CHECK(std::find(c.begin(), c.end(), std::string("--js-runtimes")) != c.end());
+  CHECK(base_cmd("/h/yt-dlp", "") == std::vector<std::string>{"/h/yt-dlp"});
+  CHECK((base_cmd("/h/yt-dlp", "quickjs") == std::vector<std::string>{"/h/yt-dlp", "--js-runtimes", "quickjs"}));
 }
 
 int main() {

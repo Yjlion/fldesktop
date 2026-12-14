@@ -47,6 +47,8 @@ apps/fl-settings/pages/users_parental.cpp
 apps/fl-settings/pages/wallpaper.cpp
 apps/fl-settings/pages/windows.cpp
 apps/fl-snip/capture.cpp
+apps/fl-youtube/grid_view.cpp
+apps/fl-youtube/main.cpp
 common/displays/displays_ui.cpp
 common/libfld/file_dialog.cpp
 common/libfld/fileops_ui.cpp

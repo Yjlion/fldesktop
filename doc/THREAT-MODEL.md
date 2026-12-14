@@ -117,14 +117,27 @@ server could make fl-remote use all memory. Screens are now limited to 8192 × 8
 pictures must lie on the screen (`apps/fl-remote/rfb.cpp`, tests in `test_remote.cpp`).
 
 fl-ai-chat (optional package) sends what the user writes and attaches to the AI service the chat uses;
-the server's replies, character cards and ComfyUI workflows are untrusted input. Replies are only shown
-as text (light Markdown, no links followed, no HTML); pictures and sound a service returns are saved under
+the server's replies, character cards, imported chats and ComfyUI workflows are untrusted input. Replies are
+only shown as text (Markdown, no HTML); a link is opened only when clicked, and only http, https and mailto
+links are made clickable. Imported archives (.zip) are read with libarchive: only `chat.json`,
+`media/*` and `character/*` are taken, file names are cut to their last part and cleaned, files are
+limited to 256 MB (1 GB in all), and a chat's files may only point at what the archive brought; pictures and sound a service returns are saved under
 `~/.local/share/fldesktop/ai-chat/media` and opened only when the user asks. Requests go through the
 `curl` program: the address and headers (with the API key) are passed on its standard input, never on its
 command line, and the request body is a 0600 file in a private directory; cloud services are reached
 only over HTTPS (`--proto =https`), and plain HTTP is allowed only for the local server presets.
 Keys are kept in the Secret Service (or in memory for the session), never in `ai-chat.ini` or the
 chats, which are written 0600 under a 0700 directory.
+
+fl-youtube (optional package) runs yt-dlp (the media player's own copy, or the system's) and `curl` with
+argv, never a shell; what was typed and every address are passed after `--`, so they cannot become
+options. yt-dlp's JSON, the channel feeds (XML) and the thumbnails are untrusted: the JSON goes through
+`fld::Json`, the feeds through a small reader that only takes known tags (`yt_util.cpp`, unit tested),
+video and channel ids are checked (`[A-Za-z0-9_-]`, 11 and 24 characters) before they are used in
+addresses or the names of cached files, yt-dlp's output is limited to 64 MB and thumbnails to 4 MB, and
+only thumbnails from `i.ytimg.com` and feeds from `www.youtube.com` are fetched (HTTPS). Subscriptions and
+the history stay on the computer; no account is used. Downloads go to the user's Videos and Music
+folders with yt-dlp's own file name cleaning.
 
 Not yet fuzzed: the EPUB and ODT readers of fl-docs (they live in the fl-docs executable; they need to move
 into `fl-docs-util` first). `.ovpn` files are parsed by NetworkManager's plugins, not by fldesktop.

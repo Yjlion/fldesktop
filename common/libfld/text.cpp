@@ -102,6 +102,29 @@ double contrast_ratio(Fl_Color a, Fl_Color b) {
   return (la + 0.05) / (lb + 0.05);
 }
 
+// one box blur along a line of n values, `stride` apart
+static void box_line(unsigned char *p, int n, int stride, int r, std::vector<int> &tmp) {
+  tmp.assign(n, 0);
+  int sum = 0, d = 2 * r + 1;
+  for (int i = -r; i <= r; i++) if (i >= 0 && i < n) sum += p[(size_t)i * stride];
+  for (int i = 0; i < n; i++) {
+    tmp[i] = (sum + d / 2) / d;
+    int out = i - r, in = i + r + 1;
+    if (out >= 0) sum -= p[(size_t)out * stride];
+    if (in < n) sum += p[(size_t)in * stride];
+  }
+  for (int i = 0; i < n; i++) p[(size_t)i * stride] = (unsigned char)tmp[i];
+}
+
+void blur_alpha(std::vector<unsigned char> &a, int w, int h, int radius, int passes) {
+  if (w <= 0 || h <= 0 || radius <= 0 || a.size() < (size_t)w * h) return;
+  std::vector<int> tmp;
+  for (int k = 0; k < passes; k++) {
+    for (int y = 0; y < h; y++) box_line(&a[(size_t)y * w], w, 1, radius, tmp);
+    for (int x = 0; x < w; x++) box_line(&a[x], h, w, radius, tmp);
+  }
+}
+
 Fl_Color text_on(Fl_Color bg) {
   Fl_Color dark = fl_rgb_color(0x14, 0x14, 0x16);
   return contrast_ratio(bg, dark) >= contrast_ratio(bg, FL_WHITE) ? dark : FL_WHITE;

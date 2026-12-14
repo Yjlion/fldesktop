@@ -31,6 +31,7 @@ A lightweight Wayland desktop built with the [FLTK](https://www.fltk.org) 1.4 to
 | **fl-scan** | Scanning with SANE (scanimage): preview, an area to scan, the glass or the document feeder, pages reordered and saved as one PDF or as PNG pictures |
 | **fl-remote** | Remote desktop: saved VNC and RDP connections; VNC in a window of its own (its own RFB client, VNC passwords, scaling, clipboard text, Ctrl+Alt+Delete), RDP through FreeRDP; computers on the network that offer VNC or RDP (mDNS) |
 | **fl-ai-chat** *(optional)* | AI client: cloud APIs (OpenAI, Claude, DeepSeek, Gemini, OpenRouter, Mistral, Groq, any OpenAI-style service), the AI Horde, BeaverNet, and local KoboldCpp, llama.cpp/Ollama, Automatic1111/Forge and ComfyUI; streamed replies with folded thinking, versions of each reply, pictures, recordings and documents attached where the service takes them; pictures, music (ComfyUI workflows) and speech; a character card mode (V1/V2/V3 PNG and JSON cards, lorebooks, a persona, “Write mine”) for character chat and role-play; keys in the keyring. Package `fldesktop-ai-chat`, not installed with the desktop |
+| **fl-youtube** *(optional)* | YouTube viewer: search, channels and playlists as grids of thumbnails, channels followed on the computer (their public feeds, no account), a history; plays in fl-media-player and downloads video or sound, with the media player's own yt-dlp and QuickJS-ng. Package `fldesktop-youtube`, not installed with the desktop |
 | **fl-keyring** | Passwords and keys: the passwords in the Secret Service (GNOME Keyring, KeePassXC) shown, copied, changed, added and deleted, keyrings locked and unlocked; SSH keys (generate, copy, passphrase, delete) and GPG keys (generate, import, copy, delete) |
 | **pinentry-fldesktop** | GnuPG's passphrase prompt: quality of new passphrases, repeat, and passphrases kept in the password manager when gpg-agent allows it |
 | **fl-logs** | Log viewer: the systemd journal (system or user, by boot or time) or the syslog and OpenRC files in /var/log; priority colours, filters by priority, program and text, following new entries, all fields of an entry, saving as text |
@@ -79,6 +80,8 @@ Select All, and the lists, tables and pictures of the programs have the commands
 | ![system information: devices](screenshots/sysinfo-devices.png) | ![GTK menus in the accent color](screenshots/gtk-menus.png) |
 | ![input settings: keyboard, shortcuts, mouse and touchpad, tablet](screenshots/settings-input.png) | ![displays and night light](screenshots/settings-displays.png) |
 | ![Dillo (optional package)](screenshots/dillo.png) | ![NetSurf (optional package)](screenshots/netsurf.png) |
+| ![AI chat: a character chat (optional package)](screenshots/ai-chat.png) | ![AI chat: a picture in the chat (optional package)](screenshots/ai-chat-picture.png) |
+| ![YouTube viewer (optional package)](screenshots/youtube.png) |  |
 | ![package files](screenshots/packages-files.png) | ![flatpak runtimes](screenshots/flatpak-runtimes.png) |
 
 ### GTK and Qt programs, Firefox, Chrome and LibreOffice

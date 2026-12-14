@@ -382,6 +382,21 @@ static void test_text() {
   CHECK(l.size() == 2 && l[0] == "one" && fld::ends_with(l[1], "\u2026"));
   CHECK_EQ(fld::wrap_label("x", 50, 2, mono10).size(), 1u);
   CHECK(fld::wrap_label("", 50, 2, mono10).empty());
+  // a soft shadow: one bright pixel spreads out, keeps its centre the
+  // brightest and fades towards the edges
+  {
+    std::vector<unsigned char> a(9 * 9, 0);
+    a[4 * 9 + 4] = 255;
+    fld::blur_alpha(a, 9, 9, 1, 3);
+    CHECK(a[4 * 9 + 4] > 0 && a[4 * 9 + 4] < 255);
+    CHECK(a[4 * 9 + 4] > a[4 * 9 + 5] && a[4 * 9 + 5] > a[4 * 9 + 7]);
+    CHECK_EQ((int)a[4 * 9 + 5], (int)a[5 * 9 + 4]); // the same both ways
+    CHECK_EQ((int)a[0], 0);
+    std::vector<unsigned char> full(4 * 4, 200);
+    fld::blur_alpha(full, 4, 4, 1, 1);
+    CHECK(full[1 * 4 + 1] >= 199); // inside stays as it was
+    fld::blur_alpha(full, 0, 0, 1); // nothing to do
+  }
   // text colour on an accent: amber takes dark text, a deep blue white
   CHECK(fld::text_on(fl_rgb_color(0xc8, 0x88, 0x00)) != FL_WHITE);
   CHECK(fld::text_on(fl_rgb_color(0x1c, 0x71, 0xd8)) == FL_WHITE);
@@ -446,6 +461,12 @@ static void test_load_image_no_extension() {
   CHECK(img != nullptr);
   fld::write_file(odd, "not an image");
   CHECK(fld::load_image(odd) == nullptr);
+  // a name that says something else: what is in it counts (a PNG named .jpg)
+  std::string misnamed = g_tmp + "/thumb.jpg";
+  fld::write_file(misnamed, png);
+  std::unique_ptr<Fl_Image> m(fld::load_image(misnamed));
+  CHECK(m != nullptr);
+  if (m) CHECK_EQ(m->w(), 8);
 }
 
 static void test_toolkit_theme() {

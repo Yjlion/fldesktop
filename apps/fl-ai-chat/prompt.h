@@ -23,6 +23,7 @@ const Template &find_template(const std::string &id);
 
 struct Persona {
   std::string name, description; // name "": "User"
+  std::string picture;           // a picture file shown beside your messages ("": your initial)
 };
 
 enum class Task {
@@ -59,6 +60,12 @@ std::vector<const LoreEntry *> lore_matches(const Card &card, const std::vector<
 // context_tokens: the most to send (0: everything); reserve: room kept for the reply
 Prompt build_prompt(const Chat &chat, const Card *card, const Persona &persona, Task task, int context_tokens,
                     int reserve);
+// Adds a note (the Author's Note, a card's depth prompt) to the user's
+// message `depth` messages from the end (0: the last one)
+void insert_note(std::vector<Turn> &turns, const std::string &note, int depth);
+// A reply made clean: cut where the model starts writing the user's part
+// ("\nUser:"), and with trim, after its last finished sentence
+std::string clean_reply(const std::string &text, const std::string &user_name, bool trim);
 // Leaves out the oldest turns until the prompt fits in context_tokens
 void trim_prompt(Prompt &p, int context_tokens, int reserve);
 // The prompt as one text for a text completion model; stop gets the

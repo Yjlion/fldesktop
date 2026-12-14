@@ -38,6 +38,12 @@ target_include_directories(fld PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 set_source_files_properties(i18n.cpp PROPERTIES COMPILE_DEFINITIONS FLD_LOCALEDIR="${CMAKE_INSTALL_FULL_LOCALEDIR}")
 find_package(Threads REQUIRED)
 pkg_check_modules(FLD_CAIRO REQUIRED IMPORTED_TARGET cairo)
+# WebP pictures (AI Horde, web pages), which FLTK cannot read
+pkg_check_modules(FLD_WEBP QUIET IMPORTED_TARGET libwebp)
+if(FLD_WEBP_FOUND)
+  target_link_libraries(fld PRIVATE PkgConfig::FLD_WEBP)
+  target_compile_definitions(fld PRIVATE FLD_HAVE_WEBP=1)
+endif()
 target_link_libraries(fld PUBLIC fltk::images fltk::fltk Threads::Threads PkgConfig::FLD_CAIRO PkgConfig::WAYLAND_CLIENT)
 
 # the primary selection (middle-click paste) over Wayland, which FLTK lacks.

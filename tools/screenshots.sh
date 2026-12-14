@@ -1,6 +1,7 @@
 #!/bin/sh
 # Regenerates screenshots/*.png from a headless session (needs grim and wtype).
 #   tools/screenshots.sh [builddir]
+#   FLD_SHOTS=desktop,youtube tools/screenshots.sh [builddir]   only these
 # Runs on a private D-Bus session bus (notifications, portal). The screenshots
 # of printers, bluetooth, packages, flatpak and firewall need those services;
 # they are taken in the test containers (tests/container).
@@ -28,7 +29,15 @@ export XDG_DATA_DIRS="$BUILD/share:/usr/share" FLD_DATADIR="$BUILD/share/fldeskt
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1
 LOG="$TMP/wm.log"
 
+# FLD_SHOTS: a comma list of the screenshots to take (all when empty)
+want() {
+	[ -z "${FLD_SHOTS:-}" ] && return 0
+	case ",$FLD_SHOTS," in *",$1,"*) return 0 ;; esac
+	return 1
+}
+
 session() { # session <startup> <wait> <name> [keys...]
+	want "$NAME" || return 0
 	"$BUILD/bin/fl-wm" -s "$1" >"$LOG" 2>&1 &
 	WM=$!
 	sleep "$2"
@@ -71,7 +80,7 @@ NAME=files-search; session "fl-panel & fl-files $HOME/Documents/fldesktop-apps &
 printf '[Appearance]\nScheme=fld-rounded\n' > "$HOME/.config/fldesktop/desktop.ini"
 NAME=styles; session "fl-panel & fl-settings appearance" 3.5 x
 rm -f "$HOME/.config/fldesktop/desktop.ini"
-if command -v ffmpeg >/dev/null 2>&1 && [ -x "$BUILD/bin/fl-media-player" ]; then
+if want video && command -v ffmpeg >/dev/null 2>&1 && [ -x "$BUILD/bin/fl-media-player" ]; then
 	ffmpeg -loglevel error -y -f lavfi -i testsrc2=duration=20:size=1280x720:rate=30 -f lavfi -i sine=frequency=440:duration=20 \
 		-c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$HOME/clip.mkv"
 	printf '1\n00:00:00,500 --> 00:00:19,000\nHello from fl-media-player subtitles\n' > "$HOME/clip.srt"
@@ -125,7 +134,114 @@ rm -f "$HOME/.config/fldesktop/files.ini"
 NAME=files-connect; session "fl-panel & fl-files --connect" 4 x
 # not the overview page: it shows the computer's name
 NAME=sysinfo-devices; session "fl-panel & fl-sysinfo --page devices" 3.5 x
+# gradient <width> <height> <#top-left> <#bottom-right> <file.png> [text-free]: a
+# picture made without image tools (placeholder thumbnails and avatars)
+gradient() {
+	python3 -I - "$@" <<'EOP'
+import struct, sys, zlib
+w, h = int(sys.argv[1]), int(sys.argv[2])
+a = [int(sys.argv[3][i:i + 2], 16) for i in (1, 3, 5)]
+b = [int(sys.argv[4][i:i + 2], 16) for i in (1, 3, 5)]
+rows = bytearray()
+for y in range(h):
+    rows.append(0)
+    for x in range(w):
+        t = (x / w + y / h) / 2
+        rows += bytes(round(a[k] + (b[k] - a[k]) * t) for k in range(3))
+def chunk(t, d):
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+open(sys.argv[5], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                              + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b""))
+EOP
+}
+
+# fl-youtube (optional package), with a fake yt-dlp and thumbnails made here:
+# no network
+if want youtube && [ -x "$BUILD/bin/fl-youtube" ]; then
+	FAKE="$TMP/fake"
+	mkdir -p "$FAKE" "$TMP/thumbs"
+	printf '[Helpers]\nManage=false\n' > "$HOME/.config/fldesktop/media-player.ini"
+	set -- "#2a5d9f #f2b880" "#1f6f5c #c8e6a0" "#4b2c6f #e88d72" "#0f3d5e #7fd1e8" "#5c3a1e #f5d76e" \
+		"#203a43 #8fb9a8" "#6d214f #f7b267" "#1b4332 #b7e4c7" "#3d2c8d #c3a6ff"
+	i=1
+	for pair in "$@"; do
+		gradient 320 180 ${pair% *} ${pair#* } "$TMP/thumbs/vid0000000$i.png"
+		i=$((i + 1))
+	done
+	cat > "$FAKE/yt-dlp" <<'EOS'
+#!/bin/sh
+for last; do :; done
+case "$last" in
+ytsearch*) exec python3 -I -c '
+import json, time
+titles = ["How lighthouses work", "Ten famous lighthouses", "A night at the lighthouse",
+          "Building a lens by hand", "Storm at sea, 4 hours", "Lighthouse keepers remember",
+          "Fog horns explained", "The tallest lighthouse", "Live: harbour camera"]
+ch = ["Coast Channel", "Sea Stories", "Maps & More"]
+now = int(time.time())
+print(json.dumps({"_type": "playlist", "title": "lighthouse", "entries": [
+    {"_type": "url", "ie_key": "Youtube", "id": "vid%08d" % (i + 1), "title": t, "channel": ch[i % 3],
+     "duration": [754, 1302, 3725, 488][i % 4], "view_count": [48213, 1200000, 987, 35000][i % 4],
+     "timestamp": now - 7200 - i * 260000, "live_status": "is_live" if t.startswith("Live") else None}
+    for i, t in enumerate(titles)]}))' ;;
+*) exit 1 ;;
+esac
+EOS
+	cat > "$FAKE/curl" <<EOS
+#!/bin/sh
+out=; for a; do [ "\$prev" = -o ] && out=\$a; prev=\$a; done
+for last; do :; done
+id=\$(echo "\$last" | sed 's|.*/vi/\([^/]*\)/.*|\1|')
+cp "$TMP/thumbs/\$id.png" "\$out"
+EOS
+	chmod +x "$FAKE/yt-dlp" "$FAKE/curl"
+	NAME=youtube; session "fl-panel & PATH=$FAKE:\$PATH fl-youtube lighthouse" 5 x
+	rm -f "$HOME/.config/fldesktop/media-player.ini"
+fi
+
+# fl-ai-chat (optional package): a character chat (role-play) and a chat with
+# a picture and Markdown, written as saved chats; nothing is sent anywhere
+if [ -x "$BUILD/bin/fl-ai-chat" ] && { want ai-chat || want ai-chat-picture; }; then
+	AI="$HOME/.local/share/fldesktop/ai-chat"
+	mkdir -p "$AI/chats" "$AI/media/c1" "$AI/characters"
+	printf '[General]\nBackend=Local\n[Persona]\nName=Sam\n[backend:Local]\nPreset=local\nType=openai\nURL=http://127.0.0.1:9/v1\nModel=local-model\n' \
+		> "$HOME/.config/fldesktop/ai-chat.ini"
+	gradient 400 600 "#2b5876" "#f4a261" "$TMP/ada.png"
+	python3 -I - "$TMP/ada.png" "$AI/characters/Ada.png" <<'EOP'
+import base64, json, struct, sys, zlib
+png = open(sys.argv[1], "rb").read()
+card = {"spec": "chara_card_v2", "spec_version": "2.0", "data": {"name": "Ada",
+        "description": "{{char}} keeps the lighthouse on a stormy coast.", "first_mes": "Welcome to the lighthouse.",
+        "creator_notes": "A lighthouse keeper who talks about ships, storms and the sea.", "personality": "",
+        "scenario": "", "mes_example": "", "alternate_greetings": [], "tags": []}}
+data = b"chara\x00" + base64.b64encode(json.dumps(card).encode())
+chunk = struct.pack(">I", len(data)) + b"tEXt" + data + struct.pack(">I", zlib.crc32(b"tEXt" + data) & 0xffffffff)
+i = png.rfind(b"IEND") - 4
+open(sys.argv[2], "wb").write(png[:i] + chunk + png[i:])
+EOP
+	cat > "$AI/chats/c2.json" <<'EOS'
+{"format":1,"id":"c2","title":"Ada","backend":"Local","model":"","media_model":"","mode":"chat","character":"Ada.png","system":"","created":1765700000,"updated":1765720000,"params":{},
+"messages":[
+{"role":"assistant","name":"Ada","text":"*The lamp swings overhead as she turns.* \"Welcome to the lighthouse, Sam. Mind the steps, they're slick tonight.\"","time":1765710000},
+{"role":"user","name":"Sam","text":"*shakes off the rain* \"Thanks. Seen any ships out there?\"","time":1765710100},
+{"role":"assistant","name":"Ada","text":"*She taps the logbook.* \"Three since dusk. The **Mary Rose** was the last; her captain never signals.\"\n\n*A gust rattles the windows.* \"Tea? It'll be a long night.\"","time":1765710200}
+]}
+EOS
+	NAME=ai-chat; session "fl-panel & fl-ai-chat" 4 x
+	gradient 512 288 "#3a6ea5" "#f0c27b" "$AI/media/c1/lighthouse-at-dusk.png"
+	cat > "$AI/chats/c1.json" <<EOS
+{"format":1,"id":"c1","title":"A lighthouse at dusk","backend":"Local","model":"","media_model":"","mode":"chat","character":"","system":"","created":1765700000,"updated":1765730000,"params":{},
+"messages":[
+{"role":"user","text":"A lighthouse at dusk, soft colours","time":1765710000},
+{"role":"assistant","text":"Here it is: **a lighthouse at dusk**, in *soft colours*.","time":1765710050,"files":[{"path":"$AI/media/c1/lighthouse-at-dusk.png","name":"lighthouse-at-dusk.png","mime":"image/png"}]}
+]}
+EOS
+	NAME=ai-chat-picture; session "fl-panel & fl-ai-chat" 4 x
+	rm -rf "$AI" "$HOME/.config/fldesktop/ai-chat.ini"
+fi
+
 # the launcher needs a key press (Super+Space) from wtype
+if want launcher; then
 "$BUILD/bin/fl-wm" -s "fl-desktop & fl-panel" >"$LOG" 2>&1 &
 WM=$!
 sleep 2.5
@@ -134,4 +250,5 @@ wtype -M logo ' ' -m logo
 sleep 3
 grim "$OUT/launcher.png"
 kill $WM; wait $WM 2>/dev/null || true
+fi
 ls -1 "$OUT"

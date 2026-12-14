@@ -7,6 +7,7 @@
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_File_Chooser.H>
 #include <FL/Fl_Image.H>
+#include <FL/Fl_Image_Surface.H>
 #include <FL/Fl_Menu_Item.H>
 #include <FL/Fl_RGB_Image.H>
 #include <FL/fl_ask.H>
@@ -42,11 +43,18 @@
 #include "desktop_layout.h"
 #include "panel.h" // PANEL_H
 
+// A label's soft shadow, drawn once and kept until the label changes
+struct LabelShadow {
+  std::string key; // the lines and the cell width it was made for
+  std::unique_ptr<Fl_RGB_Image> img;
+};
+
 struct Item {
   std::string path, name, icon_name;
   bool is_dir = false;
   Fl_Image *icon = nullptr;
   int x = 0, y = 0;
+  std::shared_ptr<LabelShadow> shadow;
 };
 
 // icon sizes for zooming (Ctrl+wheel, Ctrl +/-/0, the Icon Size menu)
@@ -375,19 +383,15 @@ public:
       if (it.icon) it.icon->draw(it.x + (CELL_W - ICON) / 2, it.y + 4);
       auto lines = fld::wrap_label(it.name, CELL_W - 8, sel ? 4 : 2);
       int ly = it.y + ICON + 8;
+      // a soft dark shadow under white text, so labels read on light
+      // wallpapers too without a hard outline
+      if (Fl_RGB_Image *sh = label_shadow(it, lines)) sh->draw(it.x - kShadowPad, ly - kShadowPad + 1);
+      fl_font(FL_HELVETICA, 12);
+      fl_color(FL_WHITE);
       for (auto &l : lines) {
         int lw = (int)fl_width(l.c_str());
-        int lx = it.x + (CELL_W - lw) / 2;
-        // a dark halo all round (not only a drop shadow), so white text
-        // reads on light wallpapers too
-        fl_color(fl_rgb_color(0x10, 0x10, 0x14));
-        for (int dy = -1; dy <= 1; dy++)
-          for (int dx = -1; dx <= 1; dx++)
-            if (dx || dy) fl_draw(l.c_str(), lx + dx, ly + 12 + dy);
-        fl_draw(l.c_str(), lx + 1, ly + 14);
-        fl_color(FL_WHITE);
-        fl_draw(l.c_str(), lx, ly + 12);
-        ly += 15;
+        fl_draw(l.c_str(), it.x + (CELL_W - lw) / 2, ly + 12);
+        ly += kLabelLine;
       }
     }
     if (banding) {
@@ -395,6 +399,57 @@ public:
       int rx = std::min(bx0, bx1), ry = std::min(by0, by1);
       fl_rect(rx, ry, std::abs(bx1 - bx0), std::abs(by1 - by0));
     }
+  }
+
+  static const int kLabelLine = 15, kShadowPad = 4;
+
+  // The label's lines drawn in white on black, blurred, as the alpha of a
+  // black image: FLTK has no blur, so it is made once per label.
+  Fl_RGB_Image *label_shadow(Item &it, const std::vector<std::string> &lines) {
+    if (lines.empty()) return nullptr;
+    std::string key = std::to_string(CELL_W);
+    for (auto &l : lines) key += '\n' + l;
+    if (!it.shadow) it.shadow = std::make_shared<LabelShadow>();
+    LabelShadow &ls = *it.shadow;
+    if (ls.img && ls.key == key) return ls.img.get();
+    ls.img.reset();
+    ls.key = key;
+    int w = CELL_W + 2 * kShadowPad, h = (int)lines.size() * kLabelLine + 4 + 2 * kShadowPad;
+    std::vector<uchar> alpha((size_t)w * h, 0);
+    {
+      Fl_Image_Surface surf(w, h);
+      Fl_Surface_Device::push_current(&surf);
+      fl_color(FL_BLACK);
+      fl_rectf(0, 0, w, h);
+      fl_color(FL_WHITE);
+      fl_font(FL_HELVETICA, 12);
+      int ly = kShadowPad;
+      for (auto &l : lines) {
+        int lw = (int)fl_width(l.c_str());
+        fl_draw(l.c_str(), kShadowPad + (CELL_W - lw) / 2, ly + 12);
+        ly += kLabelLine;
+      }
+      std::unique_ptr<Fl_RGB_Image> shot(surf.image());
+      Fl_Surface_Device::pop_current();
+      if (shot && (shot->data_w() != w || shot->data_h() != h)) // a scaled output
+        shot.reset((Fl_RGB_Image *)shot->copy(w, h));
+      if (!shot || shot->data_w() != w || shot->data_h() != h || shot->d() < 1) return nullptr;
+      const uchar *src = (const uchar *)shot->data()[0];
+      int d = shot->d(), ld = shot->ld() ? shot->ld() : w * d;
+      for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) alpha[(size_t)y * w + x] = src[(size_t)y * ld + (size_t)x * d];
+    }
+    fld::blur_alpha(alpha, w, h, 1, 3);
+    uchar *buf = new uchar[(size_t)w * h * 4];
+    for (size_t i = 0; i < (size_t)w * h; i++) {
+      // a little stronger than the blur leaves it, so thin strokes still show
+      int a = std::min(255, alpha[i] * 3);
+      buf[i * 4] = buf[i * 4 + 1] = buf[i * 4 + 2] = 0;
+      buf[i * 4 + 3] = (uchar)(a * 0.85);
+    }
+    ls.img.reset(new Fl_RGB_Image(buf, w, h, 4));
+    ls.img->alloc_array = 1;
+    return ls.img.get();
   }
 
   // A rounded cell-sized highlight with an alpha channel (FLTK has no

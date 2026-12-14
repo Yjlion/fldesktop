@@ -27,6 +27,9 @@ bool version_at_least(const std::string &version, const std::string &min);
 // there is none, or when yt-dlp is older than 2025.11 (no such option)
 std::string js_runtime(bool have_deno, const std::string &managed_qjs, bool system_qjs,
                        const std::string &ytdlp_version);
+// yt-dlp with the options every use of it needs (the JavaScript runtime);
+// the job's own options follow
+std::vector<std::string> base_cmd(const std::string &ytdlp, const std::string &js_runtime);
 // the command that finds the stream of a web page
 std::vector<std::string> resolve_cmd(const std::string &ytdlp, const std::string &js_runtime,
                                      const std::string &page_url);

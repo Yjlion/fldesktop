@@ -9,9 +9,11 @@
 #include "codec.h"
 #include "fld/util.h"
 #include "http.h"
+#include "markdown.h"
 #include "prompt.h"
 #include "store.h"
 #include "test.h"
+#include "transfer.h"
 
 using namespace aichat;
 
@@ -594,7 +596,157 @@ static void test_store() {
   fld::run_capture({"rm", "-rf", dir}, out);
 }
 
+static void test_markdown() {
+  using namespace aichat::md;
+  namespace md = aichat::md;
+  // emphasis, code, strike and links
+  Runs r = parse_inline("a **b** *c* ***d*** `e*f` ~~g~~ [h](https://x.org/h) https://y.org/i.");
+  auto find = [&](const std::string &t) -> const Run * {
+    for (auto &x : r)
+      if (x.text == t) return &x;
+    return nullptr;
+  };
+  CHECK(find("b") && find("b")->style == Bold);
+  CHECK(find("c") && find("c")->style == Italic);
+  CHECK(find("d") && find("d")->style == (Bold | Italic));
+  CHECK(find("e*f") && find("e*f")->style == Code);
+  CHECK(find("g") && find("g")->style == Strike);
+  CHECK(find("h") && find("h")->style == Link && find("h")->url == "https://x.org/h");
+  CHECK(find("https://y.org/i") && find("https://y.org/i")->url == "https://y.org/i"); // the full stop is not part of it
+  CHECK_EQ(plain(r), std::string("a b c d e*f g h https://y.org/i."));
+  // not emphasis: 2 * 3, snake_case, \*escaped\*, a link to something that is not the web
+  CHECK_EQ(parse_inline("2 * 3 * 4").size(), (size_t)1);
+  CHECK_EQ(parse_inline("snake_case_name").size(), (size_t)1);
+  CHECK_EQ(plain(parse_inline("\\*not\\*")), std::string("*not*"));
+  CHECK_EQ(parse_inline("[x](javascript:alert(1))").size(), (size_t)1);
+  // role-play: speech and actions
+  Runs rp = parse_inline("*waves* \"Hello,\" she says.", true);
+  CHECK(rp.size() >= 3 && rp[0].text == "waves" && (rp[0].style & Action));
+  bool speech = false;
+  for (auto &x : rp) speech = speech || (x.text == "\"Hello,\"" && x.style == Speech);
+  CHECK(speech);
+  // blocks
+  auto b = parse("# Title\n\nText\n- one\n  - two\n- [x] done\n3. three\n> quoted\n---\n```cpp\nint x;\n```\n"
+                 "| A | B |\n|---|--:|\n| 1 | 2 |\n| 3 |\n\n```\nopen");
+  std::vector<md::Kind> kinds;
+  for (auto &x : b) kinds.push_back(x.kind);
+  std::vector<md::Kind> want = {md::Kind::Heading, md::Kind::Blank,  md::Kind::Paragraph, md::Kind::Bullet, md::Kind::Bullet,
+                            md::Kind::Task,    md::Kind::Numbered, md::Kind::Quote,   md::Kind::Rule,   md::Kind::Code,
+                            md::Kind::Table,   md::Kind::Blank,  md::Kind::Code};
+  CHECK(kinds == want);
+  if (kinds == want) {
+    CHECK_EQ(b[0].level, 1);
+    CHECK_EQ(b[4].level, 1); // the nested item
+    CHECK(b[5].checked);
+    CHECK_EQ(b[6].marker, std::string("3."));
+    CHECK(b[9].lang == "cpp" && b[9].lines.size() == 1 && !b[9].open);
+    CHECK(b[10].rows.size() == 3 && b[10].rows[2].size() == 2); // short rows are filled out
+    CHECK(b[10].align.size() == 2 && b[10].align[1] == 'r');
+    CHECK(b[12].open && b[12].lines.size() == 1);
+  }
+  CHECK(parse("").empty());
+}
+
+static void test_story() {
+  Chat ch = sample_chat();
+  ch.memory = "The kraken sleeps.";
+  ch.note = "Keep it short.";
+  ch.note_depth = 2;
+  Persona me;
+  me.name = "Zed";
+  Prompt p = build_prompt(ch, nullptr, me, Task::Reply, 0, 0);
+  CHECK(p.system.find("The kraken sleeps.") != std::string::npos);
+  // two messages from the end: the user's message there gets the note
+  CHECK(p.turns.size() == 4 && p.turns[1].text == "Hello there\n\n[Keep it short.]");
+  CHECK(p.turns[3].text == "Fine, and the kraken?");
+  ch.note_depth = 0;
+  p = build_prompt(ch, nullptr, me, Task::Reply, 0, 0);
+  CHECK(fld::ends_with(p.turns[3].text, "[Keep it short.]"));
+  // a card's own note (SillyTavern's depth prompt)
+  Card card;
+  std::string err;
+  CHECK(read_card(R"({"spec":"chara_card_v2","data":{"name":"Bo","description":"d",
+    "extensions":{"depth_prompt":{"prompt":"{{char}} is grumpy.","depth":0}}}})",
+                  card, err));
+  ch.note.clear();
+  p = build_prompt(ch, &card, me, Task::Reply, 0, 0);
+  CHECK(fld::ends_with(p.turns.back().text, "[Bo is grumpy.]"));
+  // replies made clean
+  CHECK_EQ(clean_reply("I nod.\nZed: and I speak for you", "Zed", false), std::string("I nod."));
+  CHECK_EQ(clean_reply("She smiles. \"Come in.\" Then she", "", true), std::string("She smiles. \"Come in.\""));
+  CHECK_EQ(clean_reply("*waves* Hello there!* and", "", true), std::string("*waves* Hello there!*"));
+  CHECK_EQ(clean_reply("no end at all", "", true), std::string("no end at all"));
+}
+
+static void test_transfer() {
+  char tmpl[] = "/tmp/fl-ai-chat-transfer-XXXXXX";
+  std::string dir = mkdtemp(tmpl);
+  Chat c = sample_chat();
+  c.title = "Sea / story";
+  c.memory = "mem";
+  c.note = "note";
+  c.note_depth = 3;
+  c.messages[2].add_version("Better?");
+  c.messages[2].reasoning = "hmm";
+  fld::write_file(dir + "/pic.png", tiny_png());
+  Attachment a = attachment_for(dir + "/pic.png");
+  c.messages[2].files.push_back(a);
+  fld::write_file(dir + "/card.json", R"({"spec":"chara_card_v2","data":{"name":"Bo","description":"d"}})");
+
+  // the archive: the chat, its picture and its card come back
+  std::string err;
+  CHECK(export_archive(c, dir + "/card.json", dir + "/chat.zip", err));
+  Imported im;
+  CHECK(import_archive(dir + "/chat.zip", dir + "/media", im, err));
+  CHECK_EQ(im.chat.messages.size(), (size_t)4);
+  CHECK_EQ(im.chat.memory, std::string("mem"));
+  CHECK_EQ(im.chat.messages[2].count(), 2);
+  CHECK(im.chat.messages[2].files.size() == 1 && im.chat.messages[2].files[0].kind == Kind::Image);
+  if (!im.chat.messages[2].files.empty()) {
+    std::string back;
+    CHECK(fld::read_file(im.chat.messages[2].files[0].path, back) && back == tiny_png());
+    CHECK(fld::starts_with(im.chat.messages[2].files[0].path, dir + "/media/"));
+  }
+  CHECK(im.card_bytes.find("\"Bo\"") != std::string::npos);
+  CHECK(!import_archive(dir + "/card.json", dir + "/media2", im, err)); // not an archive
+
+  // SillyTavern: versions, thinking and the note survive
+  std::string jsonl = export_st_jsonl(c, "Zed", "Bo");
+  CHECK(jsonl.find("\"user_name\":\"Zed\"") != std::string::npos);
+  Imported st;
+  CHECK(import_st_jsonl(jsonl, st, err));
+  CHECK_EQ(st.card_name, std::string("Bo"));
+  CHECK_EQ(st.chat.note, std::string("note"));
+  CHECK_EQ(st.chat.note_depth, 3);
+  CHECK(st.chat.messages.size() == 4 && st.chat.messages[1].role == "user" && st.chat.messages[1].name == "Zed");
+  CHECK(st.chat.messages[2].count() == 2 && st.chat.messages[2].text == "Better?");
+  CHECK_EQ(st.chat.messages[2].reasoning, std::string("hmm"));
+  // as SillyTavern writes them
+  CHECK(import_st_jsonl(R"({"user_name":"You","character_name":"Seraphina","create_date":"2024-5-1 @12h 00m 00s 000ms","chat_metadata":{}}
+{"name":"Seraphina","is_user":false,"is_system":false,"send_date":"May 1, 2024 12:00pm","mes":"Hi","swipes":["Hi","Hey"],"swipe_id":1,"extra":{}}
+{"name":"You","is_user":true,"send_date":1714564800000,"mes":"Hello","extra":{}})",
+                        st, err));
+  CHECK(st.chat.messages.size() == 2 && st.chat.messages[0].text == "Hey" && st.chat.messages[1].time == 1714564800);
+  CHECK(!import_st_jsonl("not json", st, err));
+  CHECK(!import_st_jsonl("{\"user_name\":\"x\"}", st, err)); // no messages
+
+  // Markdown
+  std::vector<std::pair<std::string, std::string>> copies;
+  std::string md = export_markdown(c, "Zed", "Bo", "Sea_files", copies);
+  CHECK(md.find("# Sea / story") == 0);
+  CHECK(md.find("**Zed**") != std::string::npos && md.find("![pic.png](Sea_files/pic.png)") != std::string::npos);
+  CHECK(copies.size() == 1 && copies[0].second == "pic.png");
+  CHECK_EQ(safe_file_name("../../etc/passwd"), std::string("passwd"));
+  CHECK_EQ(safe_file_name(".hidden"), std::string("hidden"));
+  CHECK_EQ(safe_file_name("a:b?.png"), std::string("ab.png"));
+  std::string out;
+  fld::run_capture({"rm", "-rf", "--", dir}, out);
+}
+
 int main() {
+  test_markdown();
+  test_story();
+  test_transfer();
   test_codec();
   test_cards();
   test_prompt();

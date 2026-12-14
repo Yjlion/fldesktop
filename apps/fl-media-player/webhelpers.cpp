@@ -131,6 +131,16 @@ std::vector<std::string> resolve_command(const std::string &page_url) {
   return resolve_cmd(y.empty() ? "yt-dlp" : y, js, page_url);
 }
 
+std::vector<std::string> ytdlp_command() {
+  std::string y = ytdlp_path();
+  if (y.empty()) return {};
+  bool ours = load_state().manage;
+  std::string qjs = ours && executable(managed_qjs()) ? managed_qjs() : "";
+  std::string js =
+      webhelpers::js_runtime(!fld::which("deno").empty(), qjs, !fld::which("qjs").empty(), version_of(y));
+  return base_cmd(y, js);
+}
+
 bool update_due() {
   State s = load_state();
   if (!s.manage) return false;

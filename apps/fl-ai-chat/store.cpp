@@ -73,6 +73,9 @@ std::string chat_to_json(const Chat &c) {
   j.set("format", 1).set("id", c.id).set("title", c.title);
   j.set("backend", c.backend).set("model", c.model).set("media_model", c.media_model).set("mode", mode_id(c.mode));
   j.set("character", c.character).set("system", c.system);
+  if (!c.memory.empty()) j.set("memory", c.memory);
+  if (!c.note.empty()) j.set("note", c.note).set("note_depth", c.note_depth);
+  if (c.trim_sentences) j.set("trim_sentences", true);
   j.set("created", (double)c.created).set("updated", (double)c.updated);
   j.set("params", params_json(c.params));
   fld::Json msgs = fld::Json::array();
@@ -112,6 +115,10 @@ bool chat_from_json(const std::string &json, Chat &c) {
   c.mode = mode_from_id(j["mode"].as_string());
   c.character = j["character"].as_string();
   c.system = j["system"].as_string();
+  c.memory = j["memory"].as_string();
+  c.note = j["note"].as_string();
+  if (j.has("note_depth")) c.note_depth = std::max(0, std::min(100, (int)j["note_depth"].as_number()));
+  c.trim_sentences = j["trim_sentences"].as_bool();
   c.created = (time_t)j["created"].as_number();
   c.updated = (time_t)j["updated"].as_number();
   c.params = params_from(j["params"]);
@@ -202,6 +209,7 @@ Settings load_settings(const std::string &path) {
   s.persona.name = ini.get("Persona", "Name", "");
   s.persona.description = ini.get("Persona", "Description", "");
   s.persona.description = replace_all(s.persona.description, "\\n", "\n");
+  s.persona.picture = ini.get("Persona", "Picture", "");
   s.last_backend = ini.get("General", "Backend", "");
   s.theme = ini.get("General", "Theme", "");
   for (auto &g : ini.groups()) {
@@ -245,6 +253,7 @@ bool save_settings(const Settings &s, const std::string &path) {
   ini.set("General", "Theme", s.theme);
   ini.set("Persona", "Name", s.persona.name);
   ini.set("Persona", "Description", replace_all(s.persona.description, "\n", "\\n"));
+  ini.set("Persona", "Picture", s.persona.picture);
   for (auto &c : s.backends) {
     std::string g = kBackendPrefix + c.name;
     ini.set(g, "Preset", c.preset);

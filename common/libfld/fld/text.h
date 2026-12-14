@@ -27,4 +27,9 @@ double contrast_ratio(Fl_Color a, Fl_Color b);
 // better on it.
 Fl_Color text_on(Fl_Color bg);
 
+// Blurs an 8-bit alpha mask in place: `passes` box blurs of `radius` pixels
+// across and then down (three passes are close to a Gaussian). For soft
+// shadows behind text; the edges count as transparent.
+void blur_alpha(std::vector<unsigned char> &a, int w, int h, int radius, int passes = 3);
+
 } // namespace fld

@@ -2,14 +2,17 @@
 
 #include <FL/Fl.H>
 #include <FL/Fl_Image.H>
+#include <FL/Fl_RGB_Image.H>
 #include <FL/Fl_Window.H>
 #include <FL/fl_draw.H>
 
 #include <algorithm>
 #include <cstring>
 
+#include "fld/avatar.h"
 #include "fld/i18n.h"
 #include "fld/icons.h"
+#include "fld/mime.h"
 #include "fld/theme.h"
 #include "fld/util.h"
 
@@ -17,58 +20,26 @@ using namespace aichat;
 
 namespace {
 
-const int kPad = 14, kAvatar = 32, kThumb = 260, kGap = 6;
+const int kPad = 16, kGap = 8, kCardPad = 12, kMaxText = 880;
 
 bool is_space(unsigned char c) { return c == ' ' || c == '\t'; }
 
 // UTF-8 length of the character at s[i]
 int u8len(unsigned char c) { return c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : (c >> 3) == 30 ? 4 : 1; }
 
-struct Piece {
-  std::string text;
-  int font;
-  bool code;
-};
+int font_for(unsigned style, unsigned base) {
+  unsigned s = style | base;
+  if (s & md::Code) return fld::mono_font();
+  bool b = s & md::Bold, i = s & (md::Italic | md::Action);
+  if (b && i) return FL_HELVETICA_BOLD_ITALIC;
+  if (b) return FL_HELVETICA_BOLD;
+  if (i) return FL_HELVETICA_ITALIC;
+  return FL_HELVETICA;
+}
 
-// **bold**, *italic*, `code` in one line of text
-std::vector<Piece> inline_pieces(const std::string &s, int base_font) {
-  std::vector<Piece> out;
-  bool bold = base_font == FL_HELVETICA_BOLD, italic = false, code = false;
-  std::string cur;
-  auto font = [&] {
-    if (code) return fld::mono_font();
-    if (bold && italic) return (int)FL_HELVETICA_BOLD_ITALIC;
-    if (bold) return (int)FL_HELVETICA_BOLD;
-    if (italic) return (int)FL_HELVETICA_ITALIC;
-    return (int)FL_HELVETICA;
-  };
-  auto flush = [&] {
-    if (!cur.empty()) out.push_back({cur, font(), code});
-    cur.clear();
-  };
-  for (size_t i = 0; i < s.size(); i++) {
-    char c = s[i];
-    if (c == '`') {
-      flush();
-      code = !code;
-      continue;
-    }
-    if (!code && c == '*' && i + 1 < s.size() && s[i + 1] == '*') {
-      flush();
-      bold = !bold;
-      i++;
-      continue;
-    }
-    // *an action* (not "2 * 3")
-    if (!code && c == '*' && (italic || (i + 1 < s.size() && !is_space(s[i + 1])))) {
-      flush();
-      italic = !italic;
-      continue;
-    }
-    cur += c;
-  }
-  flush();
-  return out;
+Fl_Color code_bg() {
+  const fld::Palette &p = fld::palette();
+  return fl_color_average(p.bg, p.fg, 0.88f);
 }
 
 } // namespace
@@ -86,8 +57,15 @@ ChatView::ChatView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
 }
 
 ChatView::~ChatView() {
+  clear_thumbs();
+  delete avatar_round_;
+  delete user_round_;
+  delete avatar_big_;
+}
+
+void ChatView::clear_thumbs() {
   for (auto &t : thumbs_) delete t.second;
-  delete avatar_small_;
+  thumbs_.clear();
 }
 
 void ChatView::scroll_cb(Fl_Widget *, void *d) {
@@ -105,19 +83,35 @@ void ChatView::resize(int X, int Y, int W, int H) {
 
 int ChatView::content_w() const { return w() - Fl::scrollbar_size(); }
 
+int ChatView::avatar_size() const { return fld::ui_size(character_ ? 64 : 36); }
+
 void ChatView::set_chat(Chat *c) {
   chat_ = c;
   open_thinking_.clear();
   busy_ = -1;
+  hover_ = -1;
   refresh(true);
 }
 
-void ChatView::set_people(const std::string &chr, const std::string &user, Fl_Image *avatar) {
+void ChatView::make_avatars() {
+  delete avatar_round_;
+  delete user_round_;
+  delete avatar_big_;
+  int s = avatar_size();
+  avatar_round_ = avatar_ ? fld::avatar_image(avatar_, s, true) : nullptr;
+  user_round_ = user_avatar_ ? fld::avatar_image(user_avatar_, s, true) : nullptr;
+  avatar_big_ = avatar_ && character_ ? fld::avatar_image(avatar_, fld::ui_size(120), true) : nullptr;
+}
+
+void ChatView::set_people(const std::string &chr, const std::string &user, Fl_Image *avatar, Fl_Image *user_avatar,
+                          bool character, const std::string &tagline) {
   chr_ = chr;
   user_ = user;
   avatar_ = avatar;
-  delete avatar_small_;
-  avatar_small_ = avatar ? avatar->copy(kAvatar, kAvatar) : nullptr;
+  user_avatar_ = user_avatar;
+  character_ = character;
+  tagline_ = tagline;
+  make_avatars();
   dirty_ = true;
   redraw();
 }
@@ -163,159 +157,335 @@ void ChatView::scroll_to_end() {
   redraw();
 }
 
-Fl_Image *ChatView::thumb(const std::string &path) {
-  auto it = thumbs_.find(path);
+Fl_Image *ChatView::thumb(const std::string &path, int max_w, int max_h) {
+  std::string key = path + "|" + std::to_string(max_w) + "x" + std::to_string(max_h);
+  auto it = thumbs_.find(key);
   if (it != thumbs_.end()) return it->second;
   Fl_Image *t = nullptr;
   if (Fl_Image *img = fld::load_image(path)) {
     if (img->w() > 0 && img->h() > 0) {
-      double s = std::min(1.0, std::min((double)kThumb / img->w(), (double)kThumb / img->h()));
+      double s = std::min(1.0, std::min((double)max_w / img->w(), (double)max_h / img->h()));
       t = img->copy(std::max(1, (int)(img->w() * s)), std::max(1, (int)(img->h() * s)));
     }
     delete img;
   }
-  thumbs_[path] = t;
+  thumbs_[key] = t;
   return t;
 }
 
-void ChatView::text(Item &it, const std::string &md, int x0, int width, int &y, Fl_Color color, bool dim) {
+// ---- text ---------------------------------------------------------------------------
+
+void ChatView::flow(Item &it, const md::Runs &runs, int x0, int width, int &y, int size, unsigned base,
+                    Fl_Color color, bool dim) {
   const fld::Palette &p = fld::palette();
-  int size = FL_NORMAL_SIZE, right = x0 + width;
-  Fl_Color code_bg = fl_color_average(p.bg, p.fg, 0.9f);
-  bool in_code = false;
-  int code_top = 0;
-  std::vector<std::string> lines = fld::split(md, '\n', true);
-  for (size_t li = 0; li < lines.size(); li++) {
-    std::string line = lines[li];
-    std::string t = fld::trim(line);
-    if (fld::starts_with(t, "```")) {
-      if (!in_code) {
-        code_top = y;
-        y += 4;
-      } else {
-        y += 4;
-        it.boxes.push_back({x0, code_top, width, y - code_top, code_bg});
-        y += 4;
-      }
-      in_code = !in_code;
-      continue;
+  int right = x0 + width;
+  fl_font(font_for(0, base), size);
+  int lh = fl_height() + 3;
+  int x = x0;
+  Fl_Color speech = fl_color_average(p.accent, p.fg, 0.7f);
+  for (auto &r : runs) {
+    unsigned st = r.style | base;
+    int font = font_for(r.style, base), sz = (st & md::Code) ? std::max(8, size - 1) : size;
+    Fl_Color c = color;
+    if (st & md::Link)
+      c = p.accent;
+    else if (dim || (st & md::Action))
+      c = p.fg_dim;
+    else if (st & md::Speech)
+      c = speech;
+    unsigned deco = ((st & md::Link) ? Underline : 0) | ((st & md::Strike) ? Strike : 0);
+    int link = -1;
+    if (st & md::Link) {
+      link = (int)it.links.size();
+      it.links.push_back(r.url);
     }
-    if (in_code) {
-      fl_font(fld::mono_font(), fld::mono_size());
-      int lh = fl_height();
-      std::string s = line;
-      for (size_t i; (i = s.find('\t')) != std::string::npos;) s.replace(i, 1, "    ");
-      // long code lines are cut, not wrapped
-      it.spans.push_back({s, fld::mono_font(), fld::mono_size(), color, x0 + 8, y, (int)fl_width(s.c_str()), lh});
+    fl_font(font, sz);
+    size_t i = 0;
+    while (i < r.text.size()) {
+      // a word with the spaces after it
+      size_t j = i;
+      while (j < r.text.size() && !is_space(r.text[j])) j++;
+      while (j < r.text.size() && is_space(r.text[j])) j++;
+      std::string word = r.text.substr(i, j - i);
+      i = j;
+      std::string bare = word;
+      while (!bare.empty() && is_space(bare.back())) bare.pop_back();
+      int ww = (int)fl_width(bare.c_str());
+      if (x + ww > right && x > x0) {
+        x = x0;
+        y += lh;
+        if (bare.empty()) continue; // spaces at the end of a line
+      }
+      // a word wider than the line is broken where it must be
+      while ((int)fl_width(bare.c_str()) > right - x && bare.size() > 1) {
+        size_t k = 0;
+        std::string head;
+        while (k < bare.size()) {
+          int n = u8len((unsigned char)bare[k]);
+          if ((int)fl_width((head + bare.substr(k, n)).c_str()) > right - x && !head.empty()) break;
+          head += bare.substr(k, n);
+          k += n;
+        }
+        int hw = (int)fl_width(head.c_str());
+        if (st & md::Code) it.boxes.push_back({x - 2, y, hw + 4, lh - 1, code_bg(), 3});
+        it.spans.push_back({head, font, sz, c, x, y, hw, lh, deco});
+        if (link >= 0) it.hits.push_back({x, y, hw, lh, OpenLink, link});
+        bare = bare.substr(k);
+        word = word.substr(k);
+        x = x0;
+        y += lh;
+      }
+      int full = (int)fl_width(word.c_str()), bw = (int)fl_width(bare.c_str());
+      if (st & md::Code) it.boxes.push_back({x - 2, y, bw + 4, lh - 1, code_bg(), 3});
+      it.spans.push_back({word, font, sz, c, x, y, (deco ? bw : full), lh, deco});
+      if (link >= 0) it.hits.push_back({x, y, bw, lh, OpenLink, link});
+      x += full;
+    }
+  }
+  y += lh;
+}
+
+void ChatView::code_block(Item &it, const md::Block &b, int x0, int width, int &y) {
+  const fld::Palette &p = fld::palette();
+  int top = y, inner = width - 24;
+  size_t box_at = it.boxes.size();
+  // the bar above: the language and Copy
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE - 2);
+  int bar = fl_height() + 8;
+  std::string lang = b.lang.empty() ? std::string(_("code")) : b.lang;
+  it.spans.push_back({lang, FL_HELVETICA, FL_NORMAL_SIZE - 2, p.fg_dim, x0 + 12, y + 4, (int)fl_width(lang.c_str()),
+                      bar - 8});
+  std::string copy = _("Copy");
+  int cw = (int)fl_width(copy.c_str());
+  int idx = (int)it.codes.size();
+  it.codes.push_back(fld::join(b.lines, "\n"));
+  it.spans.push_back({copy, FL_HELVETICA, FL_NORMAL_SIZE - 2, p.accent, x0 + width - cw - 12, y + 4, cw, bar - 8});
+  it.hits.push_back({x0 + width - cw - 18, y, cw + 12, bar, CopyCode, idx});
+  y += bar;
+  fl_font(fld::mono_font(), fld::mono_size());
+  int lh = fl_height() + 1;
+  y += 6;
+  // long lines wrap at the box's edge
+  for (auto &line : b.lines) {
+    std::string rest = line;
+    if (rest.empty()) {
       y += lh;
       continue;
     }
-    if (t.empty()) {
+    while (!rest.empty()) {
+      size_t k = 0;
+      std::string head;
+      while (k < rest.size()) {
+        int n = u8len((unsigned char)rest[k]);
+        if ((int)fl_width((head + rest.substr(k, n)).c_str()) > inner && !head.empty()) break;
+        head += rest.substr(k, n);
+        k += n;
+      }
+      it.spans.push_back(
+          {head, fld::mono_font(), fld::mono_size(), p.fg, x0 + 12, y, (int)fl_width(head.c_str()), lh});
+      rest = rest.substr(k);
+      y += lh;
+    }
+  }
+  y += 8;
+  it.boxes.insert(it.boxes.begin() + box_at, Box{x0, top, width, y - top, code_bg(), 6});
+  it.boxes.insert(it.boxes.begin() + box_at + 1,
+                  Box{x0, top + bar, width, 1, fl_color_average(code_bg(), p.fg, 0.85f)});
+  y += 6;
+}
+
+void ChatView::table(Item &it, const md::Block &b, int x0, int width, int &y) {
+  const fld::Palette &p = fld::palette();
+  size_t cols = b.align.size();
+  if (!cols) return;
+  // columns as wide as their text, narrowed to fit the width when needed
+  std::vector<int> nat(cols, 40);
+  for (size_t r = 0; r < b.rows.size(); r++)
+    for (size_t c = 0; c < cols; c++) {
+      fl_font(r == 0 ? FL_HELVETICA_BOLD : FL_HELVETICA, FL_NORMAL_SIZE);
+      nat[c] = std::max(nat[c], (int)fl_width(md::plain(b.rows[r][c]).c_str()) + 20);
+    }
+  int sum = 0;
+  for (int n : nat) sum += n;
+  std::vector<int> cw = nat;
+  if (sum > width)
+    for (size_t c = 0; c < cols; c++) cw[c] = std::max(48, nat[c] * width / sum);
+  int tw = 0;
+  for (int n : cw) tw += n;
+  Fl_Color line = fl_color_average(p.border, p.bg, 0.8f);
+  int top = y;
+  for (size_t r = 0; r < b.rows.size(); r++) {
+    size_t box_at = it.boxes.size();
+    int row_top = y, row_h = 0, cx = x0;
+    for (size_t c = 0; c < cols; c++) {
+      int cy = row_top + 5;
+      size_t span_at = it.spans.size();
+      flow(it, b.rows[r][c], cx + 10, cw[c] - 20, cy, FL_NORMAL_SIZE, r == 0 ? (unsigned)md::Bold : 0u, p.fg, false);
+      // right and centred columns: move the cell's one line over
+      if (b.align[c] != 'l' && it.spans.size() > span_at) {
+        int lw = 0;
+        bool one = true;
+        for (size_t k = span_at; k < it.spans.size(); k++) {
+          one = one && it.spans[k].y == it.spans[span_at].y;
+          lw = std::max(lw, it.spans[k].x + it.spans[k].w - (cx + 10));
+        }
+        int shift = b.align[c] == 'r' ? cw[c] - 20 - lw : (cw[c] - 20 - lw) / 2;
+        if (one && shift > 0)
+          for (size_t k = span_at; k < it.spans.size(); k++) it.spans[k].x += shift;
+      }
+      row_h = std::max(row_h, cy - row_top + 3);
+      cx += cw[c];
+    }
+    y = row_top + row_h;
+    if (r == 0) it.boxes.insert(it.boxes.begin() + box_at, Box{x0, row_top, tw, row_h, code_bg()});
+    it.boxes.push_back({x0, y - 1, tw, 1, line});
+  }
+  it.boxes.push_back({x0, top, tw, y - top, line, 0, false, true});
+  int cx = x0;
+  for (size_t c = 0; c + 1 < cols; c++) {
+    cx += cw[c];
+    it.boxes.push_back({cx, top, 1, y - top, line});
+  }
+  y += 8;
+}
+
+void ChatView::text(Item &it, const std::string &src, int x0, int width, int &y, Fl_Color color, bool dim) {
+  const fld::Palette &p = fld::palette();
+  int size = FL_NORMAL_SIZE + 1;
+  for (auto &b : md::parse(src, character_)) {
+    switch (b.kind) {
+    case md::Kind::Blank:
       fl_font(FL_HELVETICA, size);
       y += fl_height() / 2;
-      continue;
-    }
-    int indent = 0, fsize = size, base_font = dim ? FL_HELVETICA_ITALIC : FL_HELVETICA;
-    Fl_Color c = color;
-    std::string body = t, marker;
-    if (t == "---" || t == "***" || t == "___") {
-      it.boxes.push_back({x0, y + 6, width, 1, p.border});
-      y += 13;
-      continue;
-    }
-    size_t hashes = t.find_first_not_of('#');
-    if (hashes > 0 && hashes <= 6 && hashes < t.size() && t[hashes] == ' ') {
-      base_font = FL_HELVETICA_BOLD;
-      fsize = size + std::max(0, 6 - 2 * (int)hashes);
-      body = t.substr(hashes + 1);
-      y += 4;
-    } else if ((t[0] == '-' || t[0] == '*' || t[0] == '+') && t.size() > 1 && t[1] == ' ') {
-      marker = "\xe2\x80\xa2"; // •
-      indent = 18;
-      body = t.substr(2);
-    } else if (isdigit((unsigned char)t[0])) {
-      size_t d = t.find_first_not_of("0123456789");
-      if (d != std::string::npos && d + 1 < t.size() && (t[d] == '.' || t[d] == ')') && t[d + 1] == ' ') {
-        marker = t.substr(0, d + 1);
-        indent = 24;
-        body = t.substr(d + 2);
+      break;
+    case md::Kind::Rule:
+      y += 6;
+      it.boxes.push_back({x0, y, width, 1, p.border});
+      y += 8;
+      break;
+    case md::Kind::Code: code_block(it, b, x0, width, y); break;
+    case md::Kind::Table: table(it, b, x0, width, y); break;
+    case md::Kind::Heading: {
+      int hs = size + std::max(0, 8 - 2 * b.level);
+      y += b.level <= 2 ? 8 : 4;
+      flow(it, b.runs, x0, width, y, hs, md::Bold, color, dim);
+      if (b.level == 1) {
+        it.boxes.push_back({x0, y, width, 1, p.border});
+        y += 4;
       }
-    } else if (t[0] == '>') {
-      indent = 12;
-      body = fld::trim(t.substr(1));
-      c = p.fg_dim;
-      base_font = FL_HELVETICA_ITALIC;
+      y += 2;
+      break;
     }
-    fl_font(base_font, fsize);
-    int lh = fl_height();
-    if (t[0] == '>') it.boxes.push_back({x0 + 2, y, 3, lh, p.border});
-    if (!marker.empty()) {
-      fl_font(FL_HELVETICA, fsize);
-      it.spans.push_back({marker, FL_HELVETICA, fsize, p.fg_dim, x0 + 4, y, (int)fl_width(marker.c_str()), lh});
+    case md::Kind::Quote: {
+      int y0 = y, ind = 14 * b.level;
+      flow(it, b.runs, x0 + ind, width - ind, y, size, 0, p.fg_dim, dim);
+      for (int l = 0; l < b.level; l++)
+        it.boxes.push_back({x0 + 2 + 14 * l, y0, 3, y - y0, fl_color_average(p.accent, p.bg, 0.5f), 1});
+      break;
     }
-    int x = x0 + indent, line_start = x;
-    for (auto &pc : inline_pieces(body, base_font)) {
-      int font = pc.font, sz = pc.code ? fld::mono_size() : fsize;
-      fl_font(font, sz);
-      // words with the space after them
-      size_t i = 0;
-      while (i < pc.text.size()) {
-        size_t j = i;
-        while (j < pc.text.size() && !is_space(pc.text[j])) j++;
-        while (j < pc.text.size() && is_space(pc.text[j])) j++;
-        std::string word = pc.text.substr(i, j - i);
-        i = j;
-        std::string bare = word;
-        while (!bare.empty() && is_space(bare.back())) bare.pop_back();
-        int ww = (int)fl_width(bare.c_str());
-        if (x + ww > right && x > line_start) {
-          x = line_start;
-          y += lh;
-        }
-        // a word wider than the line is broken where it must be
-        while ((int)fl_width(bare.c_str()) > right - x && bare.size() > 1) {
-          size_t k = 0;
-          std::string head;
-          while (k < bare.size()) {
-            int n = u8len((unsigned char)bare[k]);
-            if ((int)fl_width((head + bare.substr(k, n)).c_str()) > right - x && !head.empty()) break;
-            head += bare.substr(k, n);
-            k += n;
-          }
-          it.spans.push_back({head, font, sz, c, x, y, (int)fl_width(head.c_str()), lh});
-          if (pc.code) it.boxes.push_back({x - 1, y, (int)fl_width(head.c_str()) + 2, lh, code_bg});
-          bare = bare.substr(k);
-          word = word.substr(k);
-          x = line_start;
-          y += lh;
-        }
-        int full = (int)fl_width(word.c_str());
-        if (pc.code) it.boxes.push_back({x - 1, y, (int)fl_width(bare.c_str()) + 2, lh, code_bg});
-        it.spans.push_back({word, font, sz, c, x, y, full, lh});
-        x += full;
+    case md::Kind::Bullet:
+    case md::Kind::Numbered:
+    case md::Kind::Task: {
+      int ind = 20 * b.level;
+      fl_font(FL_HELVETICA, size);
+      int lh = fl_height() + 3, tx = x0 + ind + 20;
+      if (b.kind == md::Kind::Bullet) {
+        const char *dot = b.level % 2 ? "\xe2\x97\xa6" : "\xe2\x80\xa2"; // ◦ •
+        it.spans.push_back({dot, FL_HELVETICA, size, p.fg_dim, x0 + ind + 6, y, (int)fl_width(dot), lh});
+      } else if (b.kind == md::Kind::Numbered) {
+        int mw = (int)fl_width(b.marker.c_str());
+        tx = x0 + ind + std::max(22, mw + 8);
+        it.spans.push_back({b.marker, FL_HELVETICA, size, p.fg_dim, tx - mw - 6, y, mw, lh});
+      } else {
+        int bs = lh - 8;
+        it.boxes.push_back({x0 + ind + 2, y + 4, bs, bs, b.checked ? p.accent : p.border, 3, false, !b.checked});
+        if (b.checked)
+          it.spans.push_back({"\xe2\x9c\x93", FL_HELVETICA_BOLD, size - 2, p.accent_fg, x0 + ind + 4, y + 1, bs, lh});
+        tx = x0 + ind + bs + 10;
       }
+      flow(it, b.runs, tx, x0 + width - tx, y, size, 0, b.checked ? p.fg_dim : color, dim);
+      break;
     }
-    y += lh;
-    if (hashes > 0 && hashes <= 6 && base_font == FL_HELVETICA_BOLD) y += 2;
+    case md::Kind::Paragraph: flow(it, b.runs, x0, width, y, size, dim ? (unsigned)md::Italic : 0u, color, dim); break;
+    }
   }
-  if (in_code) { // an unclosed fence while it streams
-    y += 4;
-    it.boxes.push_back({x0, code_top, width, y - code_top, code_bg});
+}
+
+// ---- messages -----------------------------------------------------------------------
+
+void ChatView::hover_buttons(Item &it, const Message &m, int right, int y) {
+  const fld::Palette &p = fld::palette();
+  bool last = it.msg == (int)chat_->messages.size() - 1, user = m.role == "user";
+  std::vector<std::pair<std::string, Action>> b;
+  b.push_back({_("Copy"), Copy});
+  b.push_back({_("Edit"), Edit});
+  if (last && !user && it.msg != busy_) {
+    b.push_back({_("Again"), Regenerate});
+    if (!m.error && m.files.empty() && chat_->mode == Mode::Chat) b.push_back({_("Continue"), Continue});
   }
+  b.push_back({_("Delete"), Delete});
+  fl_font(FL_HELVETICA, FL_NORMAL_SIZE - 2);
+  int bh = fl_height() + 6, x = right;
+  for (auto i = b.rbegin(); i != b.rend(); ++i) {
+    int bw = (int)fl_width(i->first.c_str()) + 14;
+    x -= bw;
+    it.boxes.push_back({x, y, bw, bh, p.bg, 4, true});
+    it.boxes.push_back({x, y, bw, bh, p.border, 4, true, true});
+    it.spans.push_back({i->first, FL_HELVETICA, FL_NORMAL_SIZE - 2, p.fg, x + 7, y + 3, bw - 14, bh - 6, 0, true});
+    it.hits.push_back({x, y, bw, bh, i->second, 0, true});
+    x -= 4;
+  }
+}
+
+void ChatView::layout_header() {
+  const fld::Palette &p = fld::palette();
+  Item &it = header_;
+  it = Item();
+  it.msg = -1;
+  int big = fld::ui_size(120), y = kPad + 8, cx = content_w() / 2;
+  if (avatar_big_) it.pictures.push_back({cx - big / 2, y, big, big, avatar_big_});
+  y += big + 10;
+  fl_font(FL_HELVETICA_BOLD, FL_NORMAL_SIZE + 8);
+  int nw = (int)fl_width(chr_.c_str());
+  it.spans.push_back({chr_, FL_HELVETICA_BOLD, FL_NORMAL_SIZE + 8, p.fg, cx - nw / 2, y, nw, fl_height()});
+  y += fl_height() + 4;
+  if (!tagline_.empty()) {
+    int tw = std::min(content_w() - 2 * kPad, 560);
+    fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+    // centred lines
+    Item tmp;
+    int ty = y;
+    flow(tmp, md::parse_inline(tagline_), 0, tw, ty, FL_NORMAL_SIZE, 0, p.fg_dim, true);
+    std::map<int, int> width_of;
+    for (auto &s : tmp.spans) width_of[s.y] = std::max(width_of[s.y], s.x + s.w);
+    for (auto &s : tmp.spans) {
+      s.x += cx - width_of[s.y] / 2;
+      it.spans.push_back(s);
+    }
+    y = ty;
+  }
+  y += 8;
+  it.boxes.push_back({cx - 40, y, 80, 1, p.border});
+  it.h = y + 8;
 }
 
 void ChatView::layout_item(Item &it) {
   const fld::Palette &p = fld::palette();
   const Message &m = chat_->messages[it.msg];
-  it.spans.clear();
-  it.boxes.clear();
-  it.hits.clear();
-  it.pictures.clear();
-  int L = kPad + kAvatar + 12, W = content_w() - L - kPad;
-  if (W < 80) W = 80;
-  int y = kPad;
+  int msg = it.msg;
+  it = Item();
+  it.msg = msg;
+  int av = avatar_size();
+  int cardx = kPad + av + 10, cardw = std::min(content_w() - cardx - kPad, kMaxText + 2 * kCardPad);
+  if (cardw < 120) cardw = 120;
+  int L = cardx + kCardPad, W = cardw - 2 * kCardPad;
+  int y = kGap / 2;
+  it.card_x = cardx;
+  it.card_y = y;
+  it.card_w = cardw;
+  y += kCardPad - 2;
   bool user = m.role == "user";
-  // who and when
+  // who and when, and the buttons that show on hover
   std::string who = !m.name.empty() ? m.name
                     : user          ? (user_.empty() ? _("You") : user_)
                                     : (chr_.empty() ? _("Assistant") : chr_);
@@ -324,12 +494,13 @@ void ChatView::layout_item(Item &it) {
   it.spans.push_back(
       {who, FL_HELVETICA_BOLD, FL_NORMAL_SIZE, user ? p.accent : p.fg, L, y, (int)fl_width(who.c_str()), lh});
   if (m.time) {
-    std::string when = fld::format_time(m.time, "%H:%M");
+    std::string when = fld::format_time(m.time, time(nullptr) - m.time > 20 * 3600 ? "%b %d, %H:%M" : "%H:%M");
     int wx = L + (int)fl_width(who.c_str()) + 8;
     fl_font(FL_HELVETICA, FL_NORMAL_SIZE - 2);
-    it.spans.push_back({when, FL_HELVETICA, FL_NORMAL_SIZE - 2, p.fg_dim, wx, y + 2, (int)fl_width(when.c_str()), lh});
+    it.spans.push_back({when, FL_HELVETICA, FL_NORMAL_SIZE - 2, p.fg_dim, wx, y + 1, (int)fl_width(when.c_str()), lh});
   }
-  y += lh + 4;
+  if (it.msg != busy_) hover_buttons(it, m, L + W, y - 3);
+  y += lh + 6;
   if (!m.reasoning.empty()) {
     bool open = open_thinking_.count(it.msg);
     std::string label = open ? _("\xe2\x96\xbe Thinking") : _("\xe2\x96\xb8 Thinking");
@@ -337,10 +508,10 @@ void ChatView::layout_item(Item &it) {
     int tw = (int)fl_width(label.c_str());
     it.spans.push_back({label, FL_HELVETICA_ITALIC, FL_NORMAL_SIZE - 1, p.fg_dim, L, y, tw, fl_height()});
     it.hits.push_back({L, y, tw, fl_height(), ToggleThinking, 0});
-    y += fl_height() + 2;
+    y += fl_height() + 4;
     if (open) {
       int y0 = y;
-      text(it, m.reasoning, L + 10, W - 10, y, p.fg_dim, true);
+      text(it, m.reasoning, L + 12, W - 12, y, p.fg_dim, true);
       it.boxes.push_back({L, y0, 2, y - y0, p.border});
       y += 6;
     }
@@ -350,21 +521,28 @@ void ChatView::layout_item(Item &it) {
   if (!body.empty()) text(it, body, L, W, y, m.error ? p.danger : p.fg, false);
   // files: pictures as pictures, others as a button with their name
   if (!m.files.empty()) {
-    y += kGap;
+    y += 4;
+    int pics = 0;
+    for (auto &a : m.files) pics += a.kind == Kind::Image;
+    // one picture large, several in a grid
+    int pw = pics > 1 ? std::min(W, 256) : std::min(W, 512), ph = pics > 1 ? 256 : 512;
     int x = L, row_h = 0;
     for (size_t i = 0; i < m.files.size(); i++) {
       const Attachment &a = m.files[i];
-      Fl_Image *img = a.kind == Kind::Image ? thumb(a.path) : nullptr;
+      Fl_Image *img = a.kind == Kind::Image ? thumb(a.path, pw, ph) : nullptr;
       int fw, fh;
       std::string label;
       if (img) {
         fw = img->w();
         fh = img->h();
       } else {
-        label = (a.kind == Kind::Audio ? "\xe2\x96\xb6  " : "") + a.name; // ▶
+        const char *glyph = a.kind == Kind::Audio   ? "\xe2\x96\xb6  "  // ▶
+                            : a.kind == Kind::Image ? "\xe2\x96\xa3  " // ▣ (cannot be shown)
+                                                    : "\xe2\x96\xa4  ";    // ▤
+        label = glyph + a.name;
         fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
-        fw = std::min(W, (int)fl_width(label.c_str()) + 24);
-        fh = fl_height() + 12;
+        fw = std::min(W, (int)fl_width(label.c_str()) + 28);
+        fh = fl_height() + 14;
       }
       if (x > L && x + fw > L + W) {
         x = L;
@@ -374,20 +552,21 @@ void ChatView::layout_item(Item &it) {
       if (img)
         it.pictures.push_back({x, y, fw, fh, img});
       else {
-        it.boxes.push_back({x, y, fw, fh, p.bg2});
-        it.spans.push_back({label, FL_HELVETICA, FL_NORMAL_SIZE, p.fg, x + 12, y + 6, fw - 24, fh - 12});
+        it.boxes.push_back({x, y, fw, fh, p.bg, 6});
+        it.boxes.push_back({x, y, fw, fh, p.border, 6, false, true});
+        it.spans.push_back({label, FL_HELVETICA, FL_NORMAL_SIZE, p.fg, x + 14, y + 7, fw - 28, fh - 14});
       }
       it.hits.push_back({x, y, fw, fh, OpenFile, (int)i});
       x += fw + kGap;
       row_h = std::max(row_h, fh);
     }
-    y += row_h;
+    y += row_h + 4;
   }
   // ‹ 2/3 › between the versions of a reply; › on the last one makes a new one
   bool last_reply =
       !user && it.msg == (int)chat_->messages.size() - 1 && !m.error && it.msg != busy_ && chat_->mode == Mode::Chat;
   if (!user && (m.count() > 1 || last_reply)) {
-    y += 4;
+    y += 2;
     fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
     int bh = fl_height() + 4, bw = bh + 6;
     std::string n = std::to_string(m.current + 1) + "/" + std::to_string(m.count());
@@ -406,21 +585,28 @@ void ChatView::layout_item(Item &it) {
     }
     y += bh;
   }
-  it.h = y + kPad;
+  y += kCardPad - 4;
+  it.card_h = y - it.card_y;
+  // the picture beside the card is at least as tall as the card
+  it.h = std::max(y, it.card_y + av) + kGap / 2;
 }
 
 void ChatView::place() {
-  int y = 0;
+  int y = kGap;
+  if (has_header_) y += header_.h;
   for (auto &it : items_) {
     it.y = y;
     y += it.h;
   }
-  total_ = y;
+  total_ = y + kGap;
   sync_scrollbar();
 }
 
 void ChatView::layout() {
+  if (laid_w_ != w()) clear_thumbs();
   items_.clear();
+  has_header_ = chat_ && character_ && !chr_.empty();
+  if (has_header_) layout_header();
   if (chat_)
     for (int i = 0; i < (int)chat_->messages.size(); i++) {
       if (chat_->messages[i].role == "system") continue;
@@ -438,10 +624,77 @@ int ChatView::top() const { return (int)sb_->value(); }
 
 void ChatView::sync_scrollbar() {
   int max_top = std::max(0, total_ - view_h());
-  int t = to_end_ ? max_top : std::min(top(), max_top);
+  // at the end it stays at the end (as the window gets its size, or a reply grows)
+  int t = to_end_ || stick_ ? max_top : std::min(top(), max_top);
   sb_->value(t, view_h(), 0, std::max(total_, view_h()));
   sb_->linesize(40);
   to_end_ = false;
+}
+
+// ---- drawing --------------------------------------------------------------------------
+
+void ChatView::draw_item(const Item &it, int iy) {
+  const fld::Palette &p = fld::palette();
+  bool hovered = it.msg >= 0 && it.msg == hover_;
+  if (it.msg >= 0) {
+    const Message &m = chat_->messages[it.msg];
+    bool user = m.role == "user";
+    // the card
+    Fl_Color card = user ? fl_color_average(p.accent, p.bg, 0.10f) : fl_color_average(p.bg2, p.bg, 0.7f);
+    if (m.error) card = fl_color_average(p.danger, p.bg, 0.10f);
+    fl_color(card);
+    fl_rounded_rectf(x() + it.card_x, iy + it.card_y, it.card_w, it.card_h, 8);
+    fl_color(hovered ? fl_color_average(p.border, p.accent, 0.7f) : fl_color_average(p.border, p.bg, 0.6f));
+    fl_rounded_rect(x() + it.card_x, iy + it.card_y, it.card_w, it.card_h, 8);
+    if (it.msg == busy_) {
+      fl_color(p.accent);
+      fl_rectf(x() + it.card_x, iy + it.card_y + 8, 3, it.card_h - 16);
+    }
+    // who: their picture, or a circle with an initial
+    int av = avatar_size(), ax = x() + kPad, ay = iy + it.card_y;
+    Fl_RGB_Image *pic = user ? user_round_ : (m.role == "assistant" ? avatar_round_ : nullptr);
+    if (pic)
+      pic->draw(ax, ay);
+    else {
+      std::string who = !m.name.empty() ? m.name : user ? (user_.empty() ? "You" : user_) : (chr_.empty() ? "AI" : chr_);
+      if (user)
+        fld::draw_initial_avatar(ax, ay, av, who, who);
+      else {
+        fl_color(fl_color_average(p.fg_dim, p.bg, 0.6f));
+        fl_pie(ax, ay, av, av, 0, 360);
+        fl_color(p.bg);
+        fl_font(FL_HELVETICA_BOLD, std::max(8, av / 2));
+        std::string initial = who.substr(0, u8len((unsigned char)who[0]));
+        fl_draw(initial.c_str(), ax, ay, av, av, FL_ALIGN_CENTER);
+      }
+    }
+  }
+  for (auto &b : it.boxes) {
+    if (b.hover && !hovered) continue;
+    fl_color(b.color);
+    if (b.frame)
+      b.radius ? fl_rounded_rect(x() + b.x, iy + b.y, b.w, b.h, b.radius) : fl_rect(x() + b.x, iy + b.y, b.w, b.h);
+    else if (b.radius && b.w > 2 * b.radius && b.h > 2 * b.radius)
+      fl_rounded_rectf(x() + b.x, iy + b.y, b.w, b.h, b.radius);
+    else
+      fl_rectf(x() + b.x, iy + b.y, b.w, b.h);
+  }
+  for (auto &pic : it.pictures) {
+    pic.img->draw(x() + pic.x, iy + pic.y);
+    if (it.msg >= 0) {
+      fl_color(p.border);
+      fl_rect(x() + pic.x, iy + pic.y, pic.w, pic.h);
+    }
+  }
+  for (auto &s : it.spans) {
+    if (s.hover && !hovered) continue;
+    fl_font(s.font, s.size);
+    fl_color(s.color);
+    int base = iy + s.y + fl_height() - fl_descent();
+    fl_draw(s.text.c_str(), x() + s.x, base);
+    if (s.deco & Underline) fl_xyline(x() + s.x, base + 2, x() + s.x + s.w - 1);
+    if (s.deco & Strike) fl_xyline(x() + s.x, base - fl_height() / 3, x() + s.x + s.w - 1);
+  }
 }
 
 void ChatView::draw() {
@@ -451,55 +704,25 @@ void ChatView::draw() {
   fl_push_clip(x(), y(), content_w(), h());
   fl_color(p.bg);
   fl_rectf(x(), y(), content_w(), h());
+  int oy = y() - top();
+  if (has_header_ && oy + kGap + header_.h >= y()) draw_item(header_, oy + kGap);
   if (!chat_ || items_.empty()) {
     fl_color(p.fg_dim);
     fl_font(FL_HELVETICA, FL_NORMAL_SIZE + 1);
-    fl_draw(empty_.c_str(), x() + 40, y() + 20, content_w() - 80, h() - 40, FL_ALIGN_CENTER | FL_ALIGN_WRAP);
+    int ty = has_header_ ? oy + kGap + header_.h : y() + 20;
+    fl_draw(empty_.c_str(), x() + 40, ty, content_w() - 80, has_header_ ? 60 : h() - 40,
+            FL_ALIGN_CENTER | FL_ALIGN_WRAP | (has_header_ ? FL_ALIGN_TOP : 0));
   }
-  int oy = y() - top();
   for (auto &it : items_) {
     int iy = oy + it.y;
     if (iy + it.h < y() || iy > y() + h()) continue;
-    const Message &m = chat_->messages[it.msg];
-    if (m.role == "user") {
-      fl_color(fl_color_average(p.bg, p.bg2, 0.4f));
-      fl_rectf(x(), iy, content_w(), it.h);
-    }
-    // who: the character's picture, or a circle with an initial
-    int ax = x() + kPad, ay = iy + kPad;
-    if (m.role == "assistant" && avatar_small_)
-      avatar_small_->draw(ax, ay);
-    else {
-      std::string who = m.role == "user" ? (user_.empty() ? "Y" : user_) : (chr_.empty() ? "A" : chr_);
-      fl_color(m.role == "user" ? p.accent : fl_color_average(p.fg_dim, p.bg, 0.6f));
-      fl_pie(ax, ay, kAvatar, kAvatar, 0, 360);
-      fl_color(m.role == "user" ? p.accent_fg : p.bg);
-      fl_font(FL_HELVETICA_BOLD, FL_NORMAL_SIZE + 2);
-      std::string initial = who.substr(0, u8len((unsigned char)who[0]));
-      fl_draw(initial.c_str(), ax, ay, kAvatar, kAvatar, FL_ALIGN_CENTER);
-    }
-    for (auto &b : it.boxes) {
-      fl_color(b.color);
-      fl_rectf(x() + b.x, iy + b.y, b.w, b.h);
-    }
-    for (auto &pic : it.pictures) {
-      pic.img->draw(x() + pic.x, iy + pic.y);
-      fl_color(p.border);
-      fl_rect(x() + pic.x, iy + pic.y, pic.w, pic.h);
-    }
-    for (auto &s : it.spans) {
-      fl_font(s.font, s.size);
-      fl_color(s.color);
-      fl_draw(s.text.c_str(), x() + s.x, iy + s.y + fl_height() - fl_descent());
-    }
-    if (it.msg == busy_) {
-      fl_color(p.accent);
-      fl_rectf(x() + 2, iy + 4, 3, it.h - 8);
-    }
+    draw_item(it, iy);
   }
   fl_pop_clip();
   draw_child(*sb_);
 }
+
+// ---- events ---------------------------------------------------------------------------
 
 int ChatView::message_at(int ex, int ey) const {
   int oy = y() - top();
@@ -519,14 +742,25 @@ int ChatView::handle(int e) {
       redraw();
     }
     return 1;
-  case FL_ENTER:
-  case FL_LEAVE: return 1;
+  case FL_ENTER: return 1;
+  case FL_LEAVE:
+    if (hover_ != -1) {
+      hover_ = -1;
+      redraw();
+    }
+    window()->cursor(FL_CURSOR_DEFAULT);
+    return 1;
   case FL_MOVE: {
+    int msg = Fl::event_inside(sb_) ? -1 : message_at(Fl::event_x(), Fl::event_y());
+    if (msg != hover_) {
+      hover_ = msg;
+      redraw();
+    }
     bool over = false;
     int oy = y() - top();
     for (auto &it : items_)
       for (auto &h : it.hits)
-        if (Fl::event_inside(x() + h.x, oy + it.y + h.y, h.w, h.h)) over = true;
+        if ((!h.hover || it.msg == hover_) && Fl::event_inside(x() + h.x, oy + it.y + h.y, h.w, h.h)) over = true;
     window()->cursor(over ? FL_CURSOR_HAND : FL_CURSOR_DEFAULT);
     return 1;
   }
@@ -543,11 +777,24 @@ int ChatView::handle(int e) {
     for (auto &it : items_) {
       if (it.msg != msg) continue;
       for (auto &h : it.hits) {
+        if (h.hover && msg != hover_) continue;
         if (!Fl::event_inside(x() + h.x, oy + it.y + h.y, h.w, h.h)) continue;
         if (h.action == ToggleThinking) {
           if (!open_thinking_.erase(msg)) open_thinking_.insert(msg);
           stick_ = false;
           refresh_message(msg);
+          return 1;
+        }
+        if (h.action == OpenLink) {
+          if (h.arg >= 0 && h.arg < (int)it.links.size()) fld::open_path(it.links[h.arg]);
+          return 1;
+        }
+        if (h.action == CopyCode) {
+          if (h.arg >= 0 && h.arg < (int)it.codes.size()) {
+            const std::string &c = it.codes[h.arg];
+            Fl::copy(c.c_str(), (int)c.size(), 1);
+            if (on_action) on_action(msg, Copied, 0);
+          }
           return 1;
         }
         if (on_action) on_action(msg, h.action, h.arg);

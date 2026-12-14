@@ -32,6 +32,7 @@ Build-Depends: debhelper-compat (= 13),
                libflatpak-dev,
                libappstream-dev,
                libjxl-dev,
+               libwebp-dev,
                libarchive-dev,
                libpoppler-cpp-dev,
                libxml2-dev,
@@ -85,7 +86,7 @@ Recommends: fldesktop-greeter, adwaita-icon-theme, fonts-dejavu-core, fldesktop-
             fldesktop-passwords, fldesktop-pinentry, fldesktop-logs, fldesktop-services, fldesktop-paint, fldesktop-fonts, fldesktop-clock, fldesktop-remote, fldesktop-scan,
             plymouth, plymouth-themes, fldesktop-plymouth-theme, power-profiles-daemon, avahi-daemon, libnss-mdns,
             gnome-keyring, libpam-gnome-keyring, orca, malcontent
-Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf, fldesktop-torbrowser, fldesktop-ai-chat, libreoffice-gtk3
+Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf, fldesktop-torbrowser, fldesktop-ai-chat, fldesktop-youtube, libreoffice-gtk3
 Description: lightweight Wayland desktop built with FLTK (metapackage)
  fldesktop is a small desktop environment for Wayland made with the FLTK
  toolkit: its own wlroots compositor, a taskbar panel, an application
@@ -594,3 +595,18 @@ Description: fldesktop AI chat client
  makes pictures, music and speech, and has a character card mode (V1, V2
  and V3 cards, lorebooks) for character chat and role-play.
  API keys are kept in the keyring.
+
+Package: fldesktop-youtube
+Architecture: any
+Depends: fldesktop-media-player (= ${binary:Version}), curl, python3, ${shlibs:Depends}, ${misc:Depends}
+Recommends: ffmpeg
+Description: fldesktop YouTube viewer
+ fl-youtube searches YouTube, shows channels and playlists as grids of
+ thumbnails, keeps a list of followed channels on the computer (their
+ newest videos come from the channels' public feeds; no account is used)
+ and a history of what was watched. Videos play in fl-media-player, and
+ can be downloaded as video or as sound only.
+ .
+ It uses the media player's own up-to-date yt-dlp and QuickJS-ng, which
+ the media player downloads and keeps up to date. ffmpeg is needed to
+ download the best video with its sound in one file.

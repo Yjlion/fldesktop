@@ -13,11 +13,13 @@
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Hold_Browser.H>
+#include <FL/Fl_Input.H>
 #include <FL/Fl_Input_Choice.H>
 #include <FL/Fl_PNG_Image.H>
 #include <FL/Fl_Text_Buffer.H>
 #include <FL/Fl_Text_Editor.H>
 #include <FL/fl_ask.H>
+#include <FL/fl_draw.H>
 
 #include <algorithm>
 #include <cstdio>
@@ -46,6 +48,7 @@
 #include "keys.h"
 #include "prompt.h"
 #include "store.h"
+#include "transfer.h"
 
 using namespace aichat;
 
@@ -80,10 +83,13 @@ struct State {
   bool has_card = false;
   Card card;
   std::string card_png;
-  Fl_Image *avatar = nullptr;
+  Fl_Image *avatar = nullptr, *user_avatar = nullptr;
+  std::string user_avatar_path;
   std::vector<ChatInfo> chats;
   std::vector<CharInfo> chars;
   std::vector<Fl_Image *> char_icons;
+  std::map<std::string, Fl_Image *> chat_icons; // a character's file → its small picture
+  std::string chat_filter;
   std::vector<Attachment> pending;
   std::vector<Mode> modes; // the mode menu's entries
   std::unique_ptr<Running> run;
@@ -99,10 +105,15 @@ ChatView *g_view;
 Fl_Text_Buffer *g_input_buf;
 Fl_Text_Editor *g_input;
 Fl_Box *g_attached, *g_status;
-Fl_Button *g_send, *g_attach, *g_clear_files, *g_write_mine, *g_settings_b;
+Fl_Button *g_send, *g_attach, *g_clear_files, *g_write_mine, *g_continue, *g_settings_b;
+Fl_Group *g_bottom;
+Fl_Input *g_search;
+int g_bottom_h = 0; // the bottom's height, which grows with what is typed
 
 void send();
 void stop();
+void import_chats(const std::vector<std::string> &paths);
+void message_action(int i, ChatView::Action a, int arg);
 void update_controls();
 void refresh_chat_list();
 void save();
@@ -212,12 +223,14 @@ void load_card_for_chat() {
   }
   S.has_card = true;
   std::string sq;
+  // large enough for the picture at the top of the chat
+  int size = fld::ui_size(240);
   if (!S.card_png.empty()) {
     Fl_PNG_Image img(nullptr, (const unsigned char *)S.card_png.data(), (int)S.card_png.size());
-    if (img.w() <= 0 || !fld::avatar_png(&img, 64, sq)) sq.clear();
+    if (img.w() <= 0 || !fld::avatar_png(&img, size, sq)) sq.clear();
   }
   // no picture: the same coloured initial as in the character list
-  if (sq.empty() && !fld::initial_avatar_png(S.card.name, S.card.name, 64, sq)) return;
+  if (sq.empty() && !fld::initial_avatar_png(S.card.name, S.card.name, size, sq)) return;
   // the PNG image keeps a pointer to its data: give it its own pixels
   Fl_PNG_Image png(nullptr, (const unsigned char *)sq.data(), (int)sq.size());
   if (png.w() > 0) S.avatar = png.copy();
@@ -225,9 +238,39 @@ void load_card_for_chat() {
 
 std::string user_name() { return S.settings.persona.name.empty() ? "User" : S.settings.persona.name; }
 
+// The first lines of the card's notes from its maker, under its name
+std::string tagline() {
+  std::string t = fld::trim(S.card.creator_notes);
+  if (t.empty()) return "";
+  size_t para = t.find("\n\n");
+  if (para != std::string::npos) t = t.substr(0, para);
+  for (auto &c : t)
+    if (c == '\n') c = ' ';
+  // notes are often HTML: leave the tags out
+  std::string out;
+  bool tag = false;
+  for (char c : t) {
+    if (c == '<') tag = true;
+    else if (c == '>') tag = false;
+    else if (!tag) out += c;
+  }
+  out = fld::trim(out);
+  return out.size() > 220 ? utf8_cut(out, 210) + "\xe2\x80\xa6" : out;
+}
+
+void apply_people() {
+  if (S.user_avatar_path != S.settings.persona.picture) {
+    delete S.user_avatar;
+    S.user_avatar = S.settings.persona.picture.empty() ? nullptr : fld::load_image(S.settings.persona.picture);
+    S.user_avatar_path = S.settings.persona.picture;
+  }
+  g_view->set_people(S.has_card ? S.card.name : "", S.settings.persona.name, S.avatar, S.user_avatar, S.has_card,
+                     S.has_card ? tagline() : "");
+}
+
 void show_chat() {
   load_card_for_chat();
-  g_view->set_people(S.has_card ? S.card.name : "", S.settings.persona.name, S.avatar);
+  apply_people();
   g_view->set_chat(&S.chat);
   std::string title = _("AI Chat");
   if (S.has_card) title = S.card.name + " \xe2\x80\x94 " + title;
@@ -297,14 +340,43 @@ void save() {
 
 // ---- lists -----------------------------------------------------------------------
 
+Fl_Image *char_icon(const std::string &file, const std::string &name, int size);
+
 void refresh_chat_list() {
-  S.chats = list_chats(chats_dir());
+  S.chats.clear();
+  std::string f = fld::lower(fld::trim(S.chat_filter));
+  for (auto &c : list_chats(chats_dir()))
+    if (f.empty() || fld::lower(c.title).find(f) != std::string::npos) S.chats.push_back(c);
   g_chat_list->clear();
+  int size = fld::ui_size(24);
   for (auto &c : S.chats) {
     std::string label = c.title.empty() ? _("New chat") : c.title;
     g_chat_list->add(label.c_str());
+    if (!c.character.empty()) {
+      Fl_Image *&icon = S.chat_icons[c.character];
+      if (!icon) icon = char_icon(c.character, c.title, size);
+      if (icon) g_chat_list->icon(g_chat_list->size(), icon);
+    }
     if (c.id == S.chat.id) g_chat_list->select(g_chat_list->size());
   }
+}
+
+// A character's picture as a small circle (its initial when it has none)
+Fl_Image *char_icon(const std::string &file, const std::string &name, int size) {
+  Card card;
+  std::string png, err, sq;
+  Fl_Image *icon = nullptr;
+  if (load_character(characters_dir() + "/" + file, card, png, err) && !png.empty()) {
+    Fl_PNG_Image img(nullptr, (const unsigned char *)png.data(), (int)png.size());
+    if (img.w() > 0) icon = fld::avatar_image(&img, size, true);
+  }
+  std::string n = card.name.empty() ? name : card.name;
+  if (!icon && fld::initial_avatar_png(n, n, size, sq)) {
+    Fl_PNG_Image img(nullptr, (const unsigned char *)sq.data(), (int)sq.size());
+    // the PNG image keeps a pointer to its data: give it its own pixels
+    if (img.w() > 0) icon = img.copy();
+  }
+  return icon;
 }
 
 void refresh_char_list() {
@@ -312,27 +384,19 @@ void refresh_char_list() {
   S.char_icons.clear();
   S.chars = list_characters(characters_dir());
   g_char_list->clear();
-  int size = fld::ui_size(28);
+  int size = fld::ui_size(48);
   for (auto &c : S.chars) {
     g_char_list->add(c.name.c_str());
-    Card card;
-    std::string png, err, sq;
-    Fl_Image *icon = nullptr;
-    if (load_character(characters_dir() + "/" + c.file, card, png, err) && !png.empty()) {
-      Fl_PNG_Image img(nullptr, (const unsigned char *)png.data(), (int)png.size());
-      if (img.w() > 0 && fld::avatar_png(&img, size, sq))
-        icon = new Fl_PNG_Image(nullptr, (const unsigned char *)sq.data(), (int)sq.size());
-    }
-    if (!icon && fld::initial_avatar_png(c.name, c.name, size, sq))
-      icon = new Fl_PNG_Image(nullptr, (const unsigned char *)sq.data(), (int)sq.size());
-    if (icon) {
-      // the PNG image keeps a pointer to its data: give it its own pixels
-      Fl_Image *own = icon->copy();
-      delete icon;
-      S.char_icons.push_back(own);
-      g_char_list->icon(g_char_list->size(), own);
+    if (Fl_Image *icon = char_icon(c.file, c.name, size)) {
+      S.char_icons.push_back(icon);
+      g_char_list->icon(g_char_list->size(), icon);
     }
   }
+  // the chat list's pictures again, as the cards may have changed
+  g_chat_list->clear();
+  for (auto &i : S.chat_icons) delete i.second;
+  S.chat_icons.clear();
+  refresh_chat_list();
 }
 
 const CharInfo *selected_char() {
@@ -485,6 +549,10 @@ void update_controls() {
     b ? w->deactivate() : w->activate();
   S.has_card &&S.chat.mode == Mode::Chat ? g_write_mine->show() : g_write_mine->hide();
   b ? g_write_mine->deactivate() : g_write_mine->activate();
+  bool can_continue = !b && S.chat.mode == Mode::Chat && !S.chat.messages.empty() &&
+                      S.chat.messages.back().role == "assistant" && !S.chat.messages.back().error &&
+                      S.chat.messages.back().files.empty() && !S.chat.messages.back().text.empty();
+  can_continue ? g_continue->show() : g_continue->hide();
   update_attached();
   const char *empty = "";
   switch (S.chat.mode) {
@@ -594,14 +662,26 @@ void finish() {
       }
     } else {
       if (!res.ok) status = res.error;
+      // the model writing the user's part, and an unfinished last sentence, are cut off
+      bool clean = S.has_card || S.chat.trim_sentences;
+      std::string who = S.has_card ? user_name() : "";
       if (kind == JobKind::Continue) {
         m.blocks_version = -1; // the text is not Claude's reply as it was
+        if (clean) m.set_text(clean_reply(m.text, who, S.chat.trim_sentences));
       } else {
-        m.set_text(res.text.empty() && !res.ok ? m.text : res.text);
+        std::string t = res.text.empty() && !res.ok ? m.text : res.text;
+        bool changed = false;
+        if (clean && !t.empty()) {
+          std::string c = clean_reply(t, who, S.chat.trim_sentences);
+          changed = !c.empty() && c != t;
+          if (changed) t = c;
+        }
+        m.set_text(t);
         m.reasoning = res.reasoning;
         m.blocks = res.blocks;
         m.blocks_model = r->model;
-        m.blocks_version = res.blocks.empty() ? -1 : m.current;
+        // a reply that was cut is not Claude's as it was
+        m.blocks_version = res.blocks.empty() || changed ? -1 : m.current;
       }
       if (res.text.empty() && m.text.empty() && res.ok) {
         m.error = true;
@@ -848,6 +928,19 @@ public:
       send();
       return 1;
     }
+    // with nothing typed, ← and → go between the versions of the last reply
+    // (→ on the newest writes another), as in SillyTavern
+    if (e == FL_KEYBOARD && (Fl::event_key() == FL_Left || Fl::event_key() == FL_Right) &&
+        !(Fl::event_state() & (FL_SHIFT | FL_CTRL | FL_ALT | FL_META)) && buffer()->length() == 0 &&
+        !S.chat.messages.empty() && S.chat.messages.back().role == "assistant" && S.chat.mode == Mode::Chat) {
+      int i = (int)S.chat.messages.size() - 1;
+      const Message &m = S.chat.messages[i];
+      if (Fl::event_key() == FL_Left && m.current > 0)
+        message_action(i, ChatView::Prev, 0);
+      else if (Fl::event_key() == FL_Right && !m.error)
+        message_action(i, ChatView::Next, 0);
+      return 1;
+    }
     if (e == FL_PASTE && Fl::event_text()) {
       std::vector<std::string> files;
       bool all = true;
@@ -860,7 +953,12 @@ public:
           all = false;
       }
       if (all && !files.empty()) {
-        attach(files);
+        // chats exported before are imported; anything else is attached
+        std::vector<std::string> chats, other;
+        for (auto &f : files)
+          (fld::extension(f) == "jsonl" || fld::extension(f) == "zip" ? chats : other).push_back(f);
+        if (!chats.empty()) import_chats(chats);
+        if (!other.empty()) attach(other);
         return 1;
       }
     }
@@ -880,6 +978,63 @@ void save_file_as(const Attachment &a) {
   std::string data;
   if (!fld::read_file(a.path, data, 1u << 30) || !fld::write_file(r.paths[0], data))
     fl_alert("%s", _("The file could not be saved."));
+}
+
+void copy_message(int i) {
+  const std::string &t = S.chat.messages[i].text;
+  Fl::copy(t.c_str(), (int)t.size(), 1);
+  set_status(_("Copied."));
+}
+
+void edit_message(int i) {
+  if (busy()) return;
+  Message &m = S.chat.messages[i];
+  std::string t = m.text;
+  if (!edit_text_dialog(_("Edit the message"), t)) return;
+  m.set_text(t);
+  m.error = false;
+  m.blocks_version = -1; // no longer Claude's reply as it was
+  save();
+  g_view->refresh();
+  update_controls();
+}
+
+void delete_message(int i) {
+  if (busy()) return;
+  S.chat.messages.erase(S.chat.messages.begin() + i);
+  save();
+  g_view->refresh();
+  update_controls();
+}
+
+// A new chat with the messages up to this one: a story told another way
+void branch_from(int i) {
+  if (busy()) return;
+  save();
+  Chat c = S.chat;
+  c.id.clear();
+  c.created = 0;
+  c.messages.resize(i + 1);
+  c.title = (S.chat.title.empty() ? std::string(_("Chat")) : S.chat.title) + " " + _("(branch)");
+  // the branch keeps its own copies of the files
+  std::string dir = media_dir(c.id = new_id());
+  for (auto &m : c.messages)
+    for (auto &a : m.files) {
+      std::string data;
+      if (!fld::read_file(a.path, data, 1u << 30)) continue;
+      fld::mkdir_p(dir, 0700);
+      std::string copy = fld::unique_name(dir, fld::basename(a.path));
+      if (fld::write_file(copy, data)) a.path = copy;
+    }
+  if (!save_chat(c, chats_dir())) {
+    set_status(_("The chat could not be saved."));
+    return;
+  }
+  S.chat = c;
+  S.pending.clear();
+  refresh_chat_list();
+  show_chat();
+  set_status(_("A new chat from that message."));
 }
 
 void message_action(int i, ChatView::Action a, int arg) {
@@ -905,32 +1060,27 @@ void message_action(int i, ChatView::Action a, int arg) {
   case ChatView::OpenFile:
     if (arg >= 0 && arg < (int)m.files.size()) fld::open_path(m.files[arg].path);
     return;
-  case ChatView::ToggleThinking: return;
+  case ChatView::Copy: copy_message(i); return;
+  case ChatView::Edit: edit_message(i); return;
+  case ChatView::Regenerate: regenerate(i); return;
+  case ChatView::Continue: continue_reply(i); return;
+  case ChatView::Delete: delete_message(i); return;
+  case ChatView::Copied: set_status(_("Copied.")); return;
   case ChatView::Menu: break;
+  default: return;
   }
   fld::Menu menu;
   bool last = i == last_index(), b = busy();
-  menu.item(_("Copy"), [i] {
-    const std::string &t = S.chat.messages[i].text;
-    Fl::copy(t.c_str(), (int)t.size(), 1);
-  });
+  menu.item(_("Copy"), [i] { copy_message(i); });
   if (!b) {
-    menu.item(_("Edit…"), [i] {
-      Message &m = S.chat.messages[i];
-      std::string t = m.text;
-      if (!edit_text_dialog(_("Edit the message"), t)) return;
-      m.set_text(t);
-      m.error = false;
-      m.blocks_version = -1; // no longer Claude's reply as it was
-      save();
-      g_view->refresh();
-    });
+    menu.item(_("Edit…"), [i] { edit_message(i); });
     if (last && m.role == "assistant") {
       menu.item(_("Write again"), [i] { regenerate(i); });
       if (S.chat.mode == Mode::Chat && m.files.empty()) menu.item(_("Continue"), [i] { continue_reply(i); });
     }
     BackendConfig *be = backend();
     if (be && can(*be, Mode::Speech) && !m.text.empty()) menu.item(_("Read aloud"), [i] { read_aloud(i); });
+    if (!last) menu.item(_("New chat from here"), [i] { branch_from(i); });
   }
   for (size_t f = 0; f < m.files.size(); f++) {
     if (f == 0) menu.divider();
@@ -940,19 +1090,146 @@ void message_action(int i, ChatView::Action a, int arg) {
   }
   if (!b) {
     menu.divider();
-    menu.item(_("Delete"), [i] {
-      S.chat.messages.erase(S.chat.messages.begin() + i);
-      save();
-      g_view->refresh();
-    });
+    menu.item(_("Delete"), [i] { delete_message(i); });
     if (!last)
       menu.item(_("Delete this and all after it"), [i] {
         S.chat.messages.resize(i);
         save();
         g_view->refresh();
+        update_controls();
       });
   }
   menu.popup();
+}
+
+// ---- export and import --------------------------------------------------------------
+
+void export_chat(const std::string &id) {
+  if (busy()) return;
+  Chat c;
+  if (id == S.chat.id)
+    c = S.chat;
+  else if (!load_chat(chats_dir(), id, c))
+    return;
+  if (c.messages.empty()) {
+    set_status(_("The chat is empty."));
+    return;
+  }
+  std::string char_name, card_path;
+  if (!c.character.empty()) {
+    Card card;
+    std::string png, err;
+    card_path = characters_dir() + "/" + c.character;
+    if (load_character(card_path, card, png, err))
+      char_name = card.name;
+    else
+      card_path.clear();
+  }
+  std::string base = safe_file_name(c.title.empty() ? std::string("chat") : c.title);
+  if (base.empty()) base = "chat";
+  fld::FileDialogOptions o;
+  o.mode = fld::FileDialogOptions::SAVE;
+  o.title = _("Export the chat");
+  o.name = base + ".zip";
+  o.filters = {{_("Chat archive, with its pictures and character (.zip)"), {"*.zip"}, {}},
+               {_("SillyTavern chat (.jsonl)"), {"*.jsonl"}, {}},
+               {_("Markdown transcript (.md)"), {"*.md"}, {}}};
+  auto r = fld::run_file_dialog(o);
+  if (!r.ok || r.paths.empty()) return;
+  std::string path = r.paths[0], ext = fld::extension(path), err;
+  if (ext != "zip" && ext != "jsonl" && ext != "md") {
+    // the type chosen in the dialog says which
+    ext = r.filter == 1 ? "jsonl" : r.filter == 2 ? "md" : "zip";
+    path += "." + ext;
+  }
+  bool ok = false;
+  if (ext == "zip") {
+    ok = export_archive(c, card_path, path, err);
+  } else if (ext == "jsonl") {
+    ok = fld::write_file(path, export_st_jsonl(c, user_name(), char_name.empty() ? "Assistant" : char_name));
+  } else {
+    std::vector<std::pair<std::string, std::string>> copies;
+    std::string stem = fld::basename(path);
+    stem = stem.substr(0, stem.size() - 3) + "_files";
+    std::string md = export_markdown(c, user_name(), char_name, stem, copies);
+    ok = fld::write_file(path, md);
+    std::string dir = fld::dirname(path) + "/" + stem;
+    for (auto &cp : copies) {
+      std::string data;
+      if (!fld::read_file(cp.first, data, 1u << 30)) continue;
+      fld::mkdir_p(dir, 0755);
+      ok = fld::write_file(dir + "/" + cp.second, data) && ok;
+    }
+  }
+  if (ok)
+    set_status(fld::format(_("Exported to %s."), {fld::basename(path)}));
+  else
+    fl_alert("%s", fld::format(_("The chat could not be exported: %s."), {err.empty() ? _("cannot write") : err}).c_str());
+}
+
+void import_chats(const std::vector<std::string> &paths) {
+  if (busy()) return;
+  std::string last;
+  int done = 0;
+  for (auto &p : paths) {
+    Imported im;
+    std::string err, id = new_id();
+    bool ok;
+    if (fld::extension(p) == "zip") {
+      ok = import_archive(p, media_dir(id), im, err);
+    } else {
+      std::string text;
+      ok = fld::read_file(p, text, 256u << 20) && import_st_jsonl(text, im, err);
+      if (!ok && err.empty()) err = _("it could not be read");
+    }
+    if (!ok) {
+      fl_alert("%s", fld::format(_("%s could not be imported: %s."), {fld::basename(p), err}).c_str());
+      continue;
+    }
+    Chat &c = im.chat;
+    c.id = id;
+    if (!find_backend(S.settings, c.backend)) c.backend = S.chat.backend;
+    // the character: the card that came with it, else one here with its name
+    if (!im.card_bytes.empty()) {
+      Card card;
+      std::string png, file, e2;
+      if (read_card(im.card_bytes, card, e2)) {
+        for (auto &ch : list_characters(characters_dir()))
+          if (ch.name == card.name) file = ch.file;
+        if (file.empty()) {
+          if (im.card_bytes.compare(0, 4, "\x89PNG") == 0) png = im.card_bytes;
+          save_character(characters_dir(), card, png, file, e2);
+        }
+        c.character = file;
+      }
+    } else if (!im.card_name.empty()) {
+      for (auto &ch : list_characters(characters_dir()))
+        if (ch.name == im.card_name) c.character = ch.file;
+      // names in the chat that are the user's
+      for (auto &m : c.messages)
+        if (m.role == "user" && c.character.empty()) m.name.clear();
+    }
+    if (c.title.empty()) c.title = title_for(c);
+    if (save_chat(c, chats_dir())) {
+      done++;
+      last = c.id;
+    }
+  }
+  if (!done) return;
+  refresh_char_list();
+  refresh_chat_list();
+  g_side->value(g_chat_list->parent());
+  open_chat(last);
+  set_status(fld::format(P_("%d chat imported.", "%d chats imported.", done), {std::to_string(done)}));
+}
+
+void import_dialog_chats() {
+  fld::FileDialogOptions o;
+  o.title = _("Import chats");
+  o.multiple = true;
+  o.filters = {{_("Chats (.zip, .jsonl)"), {"*.zip", "*.jsonl"}, {}}};
+  auto r = fld::run_file_dialog(o);
+  if (r.ok) import_chats(r.paths);
 }
 
 // ---- the window -----------------------------------------------------------------
@@ -971,6 +1248,28 @@ void services() {
   fetch_models();
 }
 
+// The input grows with what is typed: from three lines up to a third of
+// the window, the chat above getting smaller
+void grow_input(void *) {
+  if (!g_input || !g_bottom) return;
+  fl_font(g_input->textfont(), g_input->textsize());
+  int lh = fl_height();
+  int lines = std::max(1, g_input->count_lines(0, g_input_buf->length(), true));
+  if (g_input_buf->length() > 0 && g_input_buf->char_at(g_input_buf->length() - 1) == '\n') lines++;
+  const int base = 132, base_lines = 3; // the input shows 3 lines at the start
+  int want = base + std::max(0, lines - base_lines) * lh;
+  want = std::min(want, std::max(base, g_win->h() / 3));
+  if (want == g_bottom_h) return;
+  g_bottom_h = want;
+  int W = g_win->w(), H = g_win->h(), top = g_view->y();
+  g_view->resize(g_view->x(), top, g_view->w(), H - top - want);
+  g_bottom->resize(g_bottom->x(), H - want, g_bottom->w(), want);
+  g_win->init_sizes();
+  g_win->redraw();
+  g_input->show_insert_position();
+  (void)W;
+}
+
 void build(int W, int H) {
   const fld::Palette &p = fld::palette();
   const int SW = 250, TB = 46, BOT = 132;
@@ -979,9 +1278,20 @@ void build(int W, int H) {
 
   g_side = new fld::Tabs(0, 0, SW, H);
   Fl_Group *chats = new Fl_Group(0, 30, SW, H - 30, _("Chats"));
-  Fl_Button *newb = new Fl_Button(8, 38, SW - 16, 30, _("New chat"));
+  int nbw = SW - 16 - 86;
+  Fl_Button *newb = new Fl_Button(8, 38, nbw, 30, _("New chat"));
   newb->callback([](Fl_Widget *, void *) { new_chat(); });
-  g_chat_list = new Fl_Hold_Browser(8, 74, SW - 16, H - 82);
+  Fl_Button *impb = new Fl_Button(8 + nbw + 6, 38, 80, 30, _("Import…"));
+  impb->tooltip(_("Add chats exported from here (.zip) or from SillyTavern (.jsonl)"));
+  impb->callback([](Fl_Widget *, void *) { import_dialog_chats(); });
+  g_search = new Fl_Input(8, 74, SW - 16, 28);
+  g_search->tooltip(_("Find a chat by its name"));
+  g_search->when(FL_WHEN_CHANGED);
+  g_search->callback([](Fl_Widget *w, void *) {
+    S.chat_filter = ((Fl_Input *)w)->value();
+    refresh_chat_list();
+  });
+  g_chat_list = new Fl_Hold_Browser(8, 108, SW - 16, H - 116);
   g_chat_list->format_char(0);
   g_chat_list->callback([](Fl_Widget *w, void *) {
     int v = ((Fl_Hold_Browser *)w)->value();
@@ -1001,6 +1311,9 @@ void build(int W, int H) {
       if (S.chat.id == c.id) S.chat.title = c.title;
       refresh_chat_list();
     });
+    std::string id = S.chats[v - 1].id;
+    m.item(_("Export…"), [id] { export_chat(id); });
+    m.divider();
     m.item(_("Delete…"), [v] { delete_chat(v - 1); });
   });
   chats->resizable(g_chat_list);
@@ -1089,7 +1402,7 @@ void build(int W, int H) {
     if (busy()) return;
     if (chat_settings_dialog(S.chat, backend(), S.settings)) {
       save();
-      g_view->set_people(S.has_card ? S.card.name : "", S.settings.persona.name, S.avatar);
+      apply_people();
       g_view->refresh();
     }
   });
@@ -1103,7 +1416,8 @@ void build(int W, int H) {
   g_view->on_action = message_action;
 
   // the bottom: what is attached, the input, the buttons, the status
-  Fl_Group *bottom = new Fl_Group(SW, H - BOT, W - SW, BOT);
+  Fl_Group *bottom = g_bottom = new Fl_Group(SW, H - BOT, W - SW, BOT);
+  g_bottom_h = BOT;
   int bx = SW + 8, by = H - BOT + 6, iw = W - bx - 8 - 118;
   g_attached = new Fl_Box(bx, by, iw - 70, 22);
   g_attached->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
@@ -1120,12 +1434,19 @@ void build(int W, int H) {
   g_input->buffer(g_input_buf);
   g_input->wrap_mode(Fl_Text_Display::WRAP_AT_BOUNDS, 0);
   g_input->textsize(FL_NORMAL_SIZE + 1);
-  g_input->tooltip(_("Enter sends; Shift+Enter starts a new line"));
+  g_input->tooltip(_("Enter sends; Shift+Enter starts a new line. With nothing typed, ← and → go between the "
+                     "versions of the last reply."));
+  g_input_buf->add_modify_callback(
+      [](int, int, int, int, const char *, void *) { Fl::add_timeout(0, grow_input); }, nullptr);
   int rx = bx + iw + 8;
   g_send = new fld::ReturnButton(rx, by + 26, 110, 36, _("Send"));
   g_send->callback([](Fl_Widget *, void *) { send(); });
   g_attach = new Fl_Button(rx, by + 66, 110, 30, _("Attach…"));
   g_attach->callback([](Fl_Widget *, void *) { attach_dialog(); });
+  g_continue = new Fl_Button(rx - 118, by - 2, 110, 26, _("Continue"));
+  g_continue->labelsize(FL_NORMAL_SIZE - 1);
+  g_continue->tooltip(_("Let the model write more of its last reply"));
+  g_continue->callback([](Fl_Widget *, void *) { continue_reply(last_index()); });
   g_write_mine = new Fl_Button(rx, by - 2, 110, 26, _("Write mine"));
   g_write_mine->labelsize(FL_NORMAL_SIZE - 1);
   g_write_mine->tooltip(_("Let the model write your next message"));
@@ -1158,7 +1479,8 @@ void build(int W, int H) {
   fld::set_window_icon(g_win, "fl-ai-chat");
 }
 
-// Ctrl+N a new chat, Ctrl+O attach files, Ctrl+comma this chat's settings
+// Ctrl+N a new chat, Ctrl+O attach files, Ctrl+comma this chat's settings,
+// Ctrl+E export the chat
 int keys(int ev) {
   if (ev != FL_SHORTCUT || !(Fl::event_state() & FL_CTRL) || Fl::modal()) return 0;
   switch (Fl::event_key()) {
@@ -1170,6 +1492,7 @@ int keys(int ev) {
     if (g_attach->active()) attach_dialog();
     return 1;
   case ',': g_settings_b->do_callback(); return 1;
+  case 'e': export_chat(S.chat.id); return 1;
   }
   return 0;
 }

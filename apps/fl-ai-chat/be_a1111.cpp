@@ -1,4 +1,5 @@
 // Automatic1111's and Forge's API (KoboldCpp makes pictures through the same)
+#include <algorithm>
 #include <atomic>
 #include <thread>
 #include <unistd.h>
@@ -63,7 +64,7 @@ Result a1111_image(const Job &job, Http &http, const Events &ev) {
       HttpResponse pr = ph.run(q);
       fld::Json j;
       if (pr.ok() && fld::Json::parse(pr.body, j) && j["progress"].as_number() > 0 && ev.status && !done)
-        ev.status("Drawing… " + std::to_string((int)(j["progress"].as_number() * 100)) + "%");
+        ev.status("Drawing… " + std::to_string((int)std::min(100.0, j["progress"].as_number() * 100)) + "%");
     }
   });
   HttpResponse resp = http.run(r);

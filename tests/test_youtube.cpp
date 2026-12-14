@@ -104,6 +104,14 @@ static void test_listing() {
   }
   CHECK_EQ(l.channel_id, std::string("UCabcdefghijklmnopqrstuv"));
 
+  // numbers that do not fit (found by the fuzzer in the AI chat): clamped, not undefined
+  CHECK(parse_listing(R"({"id":"hhhhhhhhhhh","title":"H","duration":1e300,"view_count":-1e300,"timestamp":1e300})", l, err));
+  if (!l.videos.empty()) {
+    CHECK_EQ(l.videos[0].duration, 1000000000);
+    CHECK_EQ(l.videos[0].views, -1LL);
+    CHECK(l.videos[0].published > 0);
+  }
+
   // not something to show
   CHECK(!parse_listing("not json", l, err));
   CHECK(!err.empty());

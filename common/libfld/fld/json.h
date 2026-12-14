@@ -29,6 +29,17 @@ public:
 
   bool as_bool() const { return type_ == Bool && b_; }
   double as_number() const { return type_ == Number ? n_ : 0; }
+  // The number as a whole number in [lo, hi] (by default what an int holds),
+  // def when it is not a number or NaN. Use it instead of casting
+  // as_number(): casting a number out of range (1e300, inf) is undefined.
+  long long as_int(long long def = 0, long long lo = -2147483647LL - 1, long long hi = 2147483647LL) const {
+    if (type_ != Number || n_ != n_) return def;
+    if (n_ <= (double)lo) return lo;
+    if (n_ >= (double)hi) return hi;
+    return (long long)n_;
+  }
+  // the same for times and sizes (±2^62)
+  long long as_int64(long long def = 0) const { return as_int(def, -(1LL << 62), 1LL << 62); }
   const std::string &as_string() const { return s_; }
   const std::vector<Json> &items() const { return a_; }
   const std::map<std::string, Json> &members() const { return o_; }

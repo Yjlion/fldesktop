@@ -87,7 +87,7 @@ std::string jstr(const Json &j, const char *k) {
 // numbers may come as numbers or (older lsblk) as strings
 int64_t jnum(const Json &j, const char *k, int64_t def = -1) {
   const Json &v = j[k];
-  if (v.type() == Json::Number) return (int64_t)v.as_number();
+  if (v.type() == Json::Number) return (int64_t)v.as_int64();
   if (v.is_string() && !v.as_string().empty()) return strtoll(v.as_string().c_str(), nullptr, 10);
   return def;
 }

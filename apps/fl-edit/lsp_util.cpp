@@ -251,10 +251,10 @@ std::vector<TextEdit> parse_text_edits(const Json &result) {
     const Json &r = e["range"];
     if (!r.is_object()) continue;
     TextEdit t;
-    t.line = (int)r["start"]["line"].as_number();
-    t.col = (int)r["start"]["character"].as_number();
-    t.end_line = (int)r["end"]["line"].as_number();
-    t.end_col = (int)r["end"]["character"].as_number();
+    t.line = (int)r["start"]["line"].as_int();
+    t.col = (int)r["start"]["character"].as_int();
+    t.end_line = (int)r["end"]["line"].as_int();
+    t.end_col = (int)r["end"]["character"].as_int();
     t.new_text = e["newText"].as_string();
     out.push_back(t);
   }
@@ -330,7 +330,7 @@ std::string reply_null(int id) {
   return j.dump();
 }
 
-static int num(const Json &j) { return (int)j.as_number(); }
+static int num(const Json &j) { return (int)j.as_int(); }
 
 Message parse(const std::string &body) {
   Message m;

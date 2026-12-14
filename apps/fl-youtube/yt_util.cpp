@@ -116,12 +116,12 @@ Video video_from(const fld::Json &e) {
   v.channel_url = str(e, "channel_url");
   if (v.channel_url.empty()) v.channel_url = str(e, "uploader_url");
   v.description = str(e, "description");
+  // clamped: yt-dlp's numbers are not to be trusted to fit (1e300, inf)
   double d = num(e, "duration", -1);
-  v.duration = d >= 0 ? (int)std::lround(d) : -1;
-  double views = num(e, "view_count", -1);
-  v.views = views >= 0 ? (long long)views : -1;
-  double ts = num(e, "timestamp", 0);
-  if (ts <= 0) ts = num(e, "release_timestamp", 0);
+  v.duration = d >= 0 ? (int)std::min(1e9, std::round(d)) : -1;
+  v.views = e["view_count"].as_int(-1, -1, 1LL << 62);
+  long long ts = e["timestamp"].as_int64(0);
+  if (ts <= 0) ts = e["release_timestamp"].as_int64(0);
   v.published = ts > 0 ? (time_t)ts : parse_date(str(e, "upload_date"));
   std::string live = str(e, "live_status");
   v.live = live == "is_live";
@@ -482,9 +482,9 @@ std::vector<Video> load_history(const std::string &path) {
     v.channel = str(e, "channel");
     v.channel_id = str(e, "channel_id");
     v.channel_url = str(e, "channel_url");
-    v.duration = (int)num(e, "duration", -1);
-    v.views = (long long)num(e, "views", -1);
-    v.published = (time_t)num(e, "published", 0);
+    v.duration = (int)e["duration"].as_int(-1, -1, 1000000000);
+    v.views = e["views"].as_int(-1, -1, 1LL << 62);
+    v.published = (time_t)e["published"].as_int64(0);
     v.url = watch_url(v.id);
     out.push_back(v);
   }

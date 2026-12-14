@@ -46,20 +46,21 @@ static fld::Json params_json(const Params &p) {
 static Params params_from(const fld::Json &j) {
   Params p;
   auto num = [&](const char *k, double def) { return j[k].type() == fld::Json::Number ? j[k].as_number() : def; };
-  p.max_tokens = (int)num("max_tokens", p.max_tokens);
-  p.context = (int)num("context", p.context);
+  auto inum = [&](const char *k, int def) { return (int)j[k].as_int(def); };
+  p.max_tokens = inum("max_tokens", p.max_tokens);
+  p.context = inum("context", p.context);
   p.temperature = num("temperature", p.temperature);
   p.top_p = num("top_p", p.top_p);
   p.min_p = num("min_p", p.min_p);
   p.rep_pen = num("rep_pen", p.rep_pen);
-  p.top_k = (int)num("top_k", p.top_k);
+  p.top_k = inum("top_k", p.top_k);
   p.effort = j["effort"].as_string();
-  p.width = (int)num("width", p.width);
-  p.height = (int)num("height", p.height);
-  p.steps = (int)num("steps", p.steps);
-  p.count = (int)num("count", p.count);
+  p.width = inum("width", p.width);
+  p.height = inum("height", p.height);
+  p.steps = inum("steps", p.steps);
+  p.count = inum("count", p.count);
   p.cfg = num("cfg", p.cfg);
-  p.seed = (long long)num("seed", (double)p.seed);
+  p.seed = j["seed"].as_int64(p.seed);
   p.sampler = j["sampler"].as_string();
   p.negative = j["negative"].as_string();
   p.denoise = num("denoise", p.denoise);
@@ -117,19 +118,19 @@ bool chat_from_json(const std::string &json, Chat &c) {
   c.system = j["system"].as_string();
   c.memory = j["memory"].as_string();
   c.note = j["note"].as_string();
-  if (j.has("note_depth")) c.note_depth = std::max(0, std::min(100, (int)j["note_depth"].as_number()));
+  if (j.has("note_depth")) c.note_depth = std::max(0, std::min(100, (int)j["note_depth"].as_int()));
   c.trim_sentences = j["trim_sentences"].as_bool();
-  c.created = (time_t)j["created"].as_number();
-  c.updated = (time_t)j["updated"].as_number();
+  c.created = (time_t)j["created"].as_int64();
+  c.updated = (time_t)j["updated"].as_int64();
   c.params = params_from(j["params"]);
   for (auto &mj : j["messages"].items()) {
     Message m;
     m.role = mj["role"].as_string();
     m.name = mj["name"].as_string();
     m.text = mj["text"].as_string();
-    m.time = (time_t)mj["time"].as_number();
+    m.time = (time_t)mj["time"].as_int64();
     for (auto &v : mj["versions"].items()) m.versions.push_back(v.as_string());
-    m.current = (int)mj["current"].as_number();
+    m.current = (int)mj["current"].as_int();
     if (m.current < 0 || m.current >= (int)m.versions.size())
       m.current = m.versions.empty() ? 0 : (int)m.versions.size() - 1;
     if (!m.versions.empty()) m.text = m.versions[m.current];
@@ -145,7 +146,7 @@ bool chat_from_json(const std::string &json, Chat &c) {
     }
     m.blocks = mj["blocks"].as_string();
     m.blocks_model = mj["blocks_model"].as_string();
-    m.blocks_version = mj.has("blocks_version") ? (int)mj["blocks_version"].as_number() : -1;
+    m.blocks_version = mj.has("blocks_version") ? (int)mj["blocks_version"].as_int() : -1;
     m.error = mj["error"].as_bool();
     if (m.role == "user" || m.role == "assistant" || m.role == "system") c.messages.push_back(m);
   }

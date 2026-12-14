@@ -93,7 +93,7 @@ bool claim_tab_file(const std::string &file, const std::string &app, std::string
   }
   unlink(claimed.c_str());
   state = j["state"].as_string();
-  if (pid) *pid = (int)j["pid"].as_number();
+  if (pid) *pid = (int)j["pid"].as_int();
   return true;
 }
 

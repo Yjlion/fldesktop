@@ -59,8 +59,8 @@ bool parse_card_json(const std::string &text, Card &card, std::string &err) {
   const fld::Json &book = d["character_book"];
   if (book.is_object()) {
     card.book_name = str(book, "name");
-    card.scan_depth = (int)book["scan_depth"].as_number();
-    card.token_budget = (int)book["token_budget"].as_number();
+    card.scan_depth = (int)book["scan_depth"].as_int();
+    card.token_budget = (int)book["token_budget"].as_int();
     for (auto &e : book["entries"].items()) {
       if (!e.is_object()) continue;
       LoreEntry le;
@@ -74,7 +74,7 @@ bool parse_card_json(const std::string &text, Card &card, std::string &err) {
       le.constant = e["constant"].as_bool();
       le.selective = e["selective"].as_bool();
       le.case_sensitive = e["case_sensitive"].as_bool();
-      if (e["insertion_order"].type() == fld::Json::Number) le.order = (int)e["insertion_order"].as_number();
+      if (e["insertion_order"].type() == fld::Json::Number) le.order = (int)e["insertion_order"].as_int();
       card.book.push_back(le);
     }
   }

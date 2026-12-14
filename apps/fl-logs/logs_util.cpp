@@ -23,10 +23,10 @@ std::string value_text(const fld::Json &v) {
   if (v.is_array()) {
     std::string s;
     for (const fld::Json &b : v.items())
-      if (b.type() == fld::Json::Number) s += (char)(int)b.as_number();
+      if (b.type() == fld::Json::Number) s += (char)(int)b.as_int();
     return s;
   }
-  if (v.type() == fld::Json::Number) return std::to_string((long long)v.as_number());
+  if (v.type() == fld::Json::Number) return std::to_string((long long)v.as_int64());
   return "";
 }
 

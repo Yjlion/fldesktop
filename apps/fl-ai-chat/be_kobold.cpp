@@ -43,7 +43,7 @@ static int server_context(const BackendConfig &c, Http &http) {
   r.headers = auth_headers(c);
   HttpResponse resp = http.run(r);
   fld::Json j;
-  if (resp.ok() && fld::Json::parse(resp.body, j) && j["value"].as_number() > 0) return (int)j["value"].as_number();
+  if (resp.ok() && fld::Json::parse(resp.body, j) && j["value"].as_number() > 0) return (int)j["value"].as_int();
   return 4096;
 }
 

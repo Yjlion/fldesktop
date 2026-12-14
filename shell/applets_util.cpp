@@ -69,16 +69,16 @@ Weather parse_forecast(const std::string &json) {
   const fld::Json &c = j["current"];
   w.temp = c["temperature_2m"].as_number();
   w.feels = c["apparent_temperature"].is_null() ? w.temp : c["apparent_temperature"].as_number();
-  w.code = (int)c["weather_code"].as_number();
+  w.code = (int)c["weather_code"].as_int();
   w.wind = c["wind_speed_10m"].as_number();
-  w.humidity = c["relative_humidity_2m"].is_null() ? -1 : (int)c["relative_humidity_2m"].as_number();
+  w.humidity = c["relative_humidity_2m"].is_null() ? -1 : (int)c["relative_humidity_2m"].as_int();
   w.day = c["is_day"].is_null() || c["is_day"].as_number() != 0;
   const fld::Json &d = j["daily"];
   const auto &dates = d["time"].items();
   for (size_t i = 0; i < dates.size(); i++) {
     Day day;
     day.date = dates[i].as_string();
-    if (i < d["weather_code"].items().size()) day.code = (int)d["weather_code"].items()[i].as_number();
+    if (i < d["weather_code"].items().size()) day.code = (int)d["weather_code"].items()[i].as_int();
     if (i < d["temperature_2m_min"].items().size()) day.tmin = d["temperature_2m_min"].items()[i].as_number();
     if (i < d["temperature_2m_max"].items().size()) day.tmax = d["temperature_2m_max"].items()[i].as_number();
     w.days.push_back(day);

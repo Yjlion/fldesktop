@@ -80,6 +80,8 @@ Select All, and the lists, tables and pictures of the programs have the commands
 | ![system information: devices](screenshots/sysinfo-devices.png) | ![GTK menus in the accent color](screenshots/gtk-menus.png) |
 | ![input settings: keyboard, shortcuts, mouse and touchpad, tablet](screenshots/settings-input.png) | ![displays and night light](screenshots/settings-displays.png) |
 | ![Dillo (optional package)](screenshots/dillo.png) | ![NetSurf (optional package)](screenshots/netsurf.png) |
+| ![AI chat: a character chat (optional package)](screenshots/ai-chat.png) | ![AI chat: a picture in the chat (optional package)](screenshots/ai-chat-picture.png) |
+| ![YouTube viewer (optional package)](screenshots/youtube.png) |  |
 | ![package files](screenshots/packages-files.png) | ![flatpak runtimes](screenshots/flatpak-runtimes.png) |
 
 ### GTK and Qt programs, Firefox, Chrome and LibreOffice

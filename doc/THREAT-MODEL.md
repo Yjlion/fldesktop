@@ -107,13 +107,24 @@ use a shell:
 ## 5. Parsers of untrusted input
 
 Fuzz targets (`tests/fuzz`, see CONTRIBUTING.md) cover: `fld::Ini`, `fld::Json`, desktop entries and MIME
-sniffing, Markdown (fl-docs), M3U/PLS playlists, wg-quick files, the RFB (VNC) client, and fl-wm's wm.ini.
+sniffing, Markdown (fl-docs), M3U/PLS playlists, wg-quick files, the RFB (VNC) client, character cards
+(fl-ai-chat: PNG chunks, base64 and card JSON), and fl-wm's wm.ini.
 ctest replays their seed corpora on every build; CI also runs the whole test suite with ASan and UBSan.
 
 **Found by the fuzzer in this review:** the RFB client allocated the screen a server asked for, up to
 65535 × 65535 pixels (17 GB), and waited for names and clipboard texts of up to 4 GB, so a hostile VNC
 server could make fl-remote use all memory. Screens are now limited to 8192 × 8192, texts to 1 MB, and
 pictures must lie on the screen (`apps/fl-remote/rfb.cpp`, tests in `test_remote.cpp`).
+
+fl-ai-chat (optional package) sends what the user writes and attaches to the AI service the chat uses;
+the server's replies, character cards and ComfyUI workflows are untrusted input. Replies are only shown
+as text (light Markdown, no links followed, no HTML); pictures and sound a service returns are saved under
+`~/.local/share/fldesktop/ai-chat/media` and opened only when the user asks. Requests go through the
+`curl` program: the address and headers (with the API key) are passed on its standard input, never on its
+command line, and the request body is a 0600 file in a private directory; cloud services are reached
+only over HTTPS (`--proto =https`), and plain HTTP is allowed only for the local server presets.
+Keys are kept in the Secret Service (or in memory for the session), never in `ai-chat.ini` or the
+chats, which are written 0600 under a 0700 directory.
 
 Not yet fuzzed: the EPUB and ODT readers of fl-docs (they live in the fl-docs executable; they need to move
 into `fl-docs-util` first). `.ovpn` files are parsed by NetworkManager's plugins, not by fldesktop.

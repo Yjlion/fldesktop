@@ -9,7 +9,7 @@ pkgname=(fldesktop fldesktop-wm fldesktop-shell fldesktop-greeter fldesktop-term
          fldesktop-printers fldesktop-bluetooth fldesktop-packages fldesktop-flatpak fldesktop-firewall
          fldesktop-lock fldesktop-icon-theme fldesktop-l10n fldesktop-plymouth-theme fldesktop-keyring
          fldesktop-passwords fldesktop-pinentry fldesktop-logs fldesktop-services fldesktop-paint fldesktop-fonts fldesktop-clock fldesktop-remote fldesktop-scan fldesktop-welcome
-         fldesktop-torbrowser)
+         fldesktop-torbrowser fldesktop-ai-chat)
 pkgver=0.1.0.r18.ga0a76c4
 pkgrel=1
 pkgdesc="Lightweight Wayland desktop built with FLTK"
@@ -100,6 +100,7 @@ package_fldesktop() {
               'fldesktop-remote: VNC and RDP remote desktop viewer'
               'fldesktop-scan: document scanner (SANE)'
               'fldesktop-torbrowser: installs and starts Tor Browser'
+              'fldesktop-ai-chat: AI chat, picture and sound client'
               'gnome-keyring: saved passwords'
               'orca: screen reader'
               'malcontent: parental controls'
@@ -336,6 +337,15 @@ package_fldesktop-torbrowser() {
   depends=(fltk curl gnupg xz tar)
   _app torbrowser
   _install_files usr/share/fldesktop/torbrowser-keyring.gpg
+}
+package_fldesktop-ai-chat() {
+  pkgdesc="fldesktop AI chat client (cloud APIs, AI Horde, KoboldCpp, Automatic1111, ComfyUI; character cards)"
+  depends=(fltk glib2 curl)
+  optdepends=('gnome-keyring: keep API keys'
+              'poppler: read PDF documents'
+              'unzip: read ODT and DOCX documents')
+  _app ai-chat
+  _install_files usr/share/fldesktop/ai-chat
 }
 package_fldesktop-calc()  { pkgdesc="fldesktop calculator"; depends=(fltk); _app calc; }
 package_fldesktop-view()  { pkgdesc="fldesktop image viewer"; depends=(fltk); _app view; }

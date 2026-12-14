@@ -16,9 +16,9 @@ pkgdesc="Lightweight Wayland desktop built with FLTK"
 arch=(x86_64 aarch64)
 url="https://github.com/Yjlion/fldesktop"
 license=(GPL-2.0-or-later)
-makedepends=(cmake ninja pkgconf wayland-protocols git gnupg librsvg libcups packagekit flatpak appstream libjxl gstreamer gst-plugins-base libarchive wpewebkit poppler libxml2 avahi enchant)
+makedepends=(cmake ninja pkgconf wayland-protocols git gnupg librsvg libcups packagekit flatpak appstream libjxl libwebp gstreamer gst-plugins-base libarchive wpewebkit poppler libxml2 avahi enchant)
 depends=(fltk wlroots0.20 wayland libxkbcommon libinput pango cairo libdrm pixman libvterm shared-mime-info
-         glib2 libpipewire polkit libnm fontconfig pam)
+         glib2 libpipewire polkit libnm fontconfig pam libwebp)
 checkdepends=()
 # Builds the checkout this PKGBUILD is part of; set FLDESKTOP_SRC to override.
 source=()

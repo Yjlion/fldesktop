@@ -16,6 +16,9 @@
 #include <FL/Fl_SVG_Image.H>
 #include <FL/Fl_Shared_Image.H>
 #include <FL/Fl_XPM_Image.H>
+#ifdef FLD_HAVE_WEBP
+#include <webp/decode.h>
+#endif
 
 #include <algorithm>
 #include <cctype>
@@ -359,6 +362,7 @@ static std::string sniff_format(const std::string &path) {
   if (n >= 8 && !memcmp(b, "\x89PNG\r\n\x1a\n", 8)) return "png";
   if (n >= 3 && b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff) return "jpg";
   if (n >= 6 && (!memcmp(b, "GIF87a", 6) || !memcmp(b, "GIF89a", 6))) return "gif";
+  if (n >= 12 && !memcmp(b, "RIFF", 4) && !memcmp(b + 8, "WEBP", 4)) return "webp";
   if (n >= 2 && b[0] == 'B' && b[1] == 'M') return "bmp";
   if (n >= 4 && !memcmp(b, "\0\0\1\0", 4)) return "ico";
   if (n >= 2 && b[0] == 0x1f && b[1] == 0x8b) return "svgz";
@@ -368,12 +372,40 @@ static std::string sniff_format(const std::string &path) {
   return "";
 }
 
+#ifdef FLD_HAVE_WEBP
+// WebP (what AI Horde and many web pages send), which FLTK does not read
+static Fl_RGB_Image *load_webp(const std::string &path) {
+  std::string data;
+  if (!read_file(path, data, 256u << 20)) return nullptr;
+  int w = 0, h = 0;
+  const uint8_t *in = (const uint8_t *)data.data();
+  if (!WebPGetInfo(in, data.size(), &w, &h) || w <= 0 || h <= 0 || (long long)w * h > (1LL << 28)) return nullptr;
+  uchar *buf = new uchar[(size_t)w * h * 4];
+  if (!WebPDecodeRGBAInto(in, data.size(), buf, (size_t)w * h * 4, w * 4)) {
+    delete[] buf;
+    return nullptr;
+  }
+  auto *img = new Fl_RGB_Image(buf, w, h, 4);
+  img->alloc_array = 1;
+  return img;
+}
+
+// so Fl_Shared_Image (and what uses it) reads WebP as well
+static Fl_Image *webp_handler(const char *name, uchar *header, int len) {
+  if (len < 12 || memcmp(header, "RIFF", 4) || memcmp(header + 8, "WEBP", 4)) return nullptr;
+  return load_webp(name);
+}
+#endif
+
 Fl_Image *load_image(const std::string &path) {
   static bool registered = false;
+#ifdef FLD_HAVE_WEBP
+  if (!registered) Fl_Shared_Image::add_handler(webp_handler);
+#endif
   if (!registered) { fl_register_images(); registered = true; }
   std::string ext = extension(path);
   static const char *known[] = {"svg", "svgz", "xpm", "png", "jpg", "jpeg", "jpe", "gif", "bmp", "ico",
-                                "pnm", "pbm", "pgm", "ppm"};
+                                "pnm", "pbm", "pgm", "ppm", "webp"};
   if (std::find(std::begin(known), std::end(known), ext) == std::end(known)) {
     std::string sniffed = sniff_format(path);
     if (!sniffed.empty()) ext = sniffed;
@@ -389,6 +421,9 @@ Fl_Image *load_image(const std::string &path) {
   else if (ext == "bmp") img = new Fl_BMP_Image(path.c_str());
   else if (ext == "ico") img = new Fl_ICO_Image(path.c_str());
   else if (ext == "pnm" || ext == "pbm" || ext == "pgm" || ext == "ppm") img = new Fl_PNM_Image(path.c_str());
+#ifdef FLD_HAVE_WEBP
+  else if (ext == "webp") img = load_webp(path);
+#endif
   else {
     Fl_Shared_Image *s = Fl_Shared_Image::get(path.c_str());
     if (!s) return nullptr;

@@ -430,7 +430,7 @@ package_fldesktop-notifyd() {
   provides=(notification-daemon)
   _stage
   _install_files usr/bin/fl-notifyd usr/share/dbus-1/services/org.fldesktop.Notifyd.service \
-    etc/xdg/autostart/fl-notifyd.desktop usr/share/man/man1/fl-notifyd.1
+    usr/share/man/man1/fl-notifyd.1
 }
 package_xdg-desktop-portal-fl() {
   pkgdesc="xdg-desktop-portal backend for fldesktop"

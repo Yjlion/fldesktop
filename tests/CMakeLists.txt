@@ -309,6 +309,11 @@ endif()
 if(FLD_BUILD_WM AND TARGET fl-notifyd)
   add_test(NAME notify-smoke COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/notify-smoke.sh ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
   set_tests_properties(notify-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 40)
+  if(FLD_BUILD_SHELL)
+    # the server in fl-panel, the handover from fl-notifyd and the history file
+    add_test(NAME notify-panel-smoke COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/notify-smoke.sh ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} fl-panel)
+    set_tests_properties(notify-panel-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+  endif()
 endif()
 
 if(TARGET fl-osk-keymap)

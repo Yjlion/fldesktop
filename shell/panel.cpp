@@ -44,6 +44,7 @@
 #include "panel.h"
 #include "panel_app.h"
 #ifdef FLD_HAVE_NOTIFY
+#include "fld/notify_server.h"
 #endif
 #ifdef FLD_HAVE_AUDIO
 #include "audiobackend.h"
@@ -537,6 +538,7 @@ int main(int argc, char **argv) {
   auto check_restart = [] {
     if (settings_signature() == s_sig) return;
 #ifdef FLD_HAVE_NOTIFY
+    fld::notify_server_flush(); // the panel after the restart reads it
 #endif
     fld::restart_self(s_argc, s_argv);
   };
@@ -655,6 +657,16 @@ int main(int argc, char **argv) {
   panel_context_menu(P.clock, clock_menu);
 #ifdef FLD_HAVE_NOTIFY
   Fl::lock();
+  {
+    // the panel is the notification server: one process less than with
+    // fl-notifyd, which D-Bus starts only when no panel runs (it gives the
+    // name back here: replace)
+    fld::NotifyServerOptions o;
+    o.who = "fl-panel";
+    o.replace = true;
+    o.history_file = fld::notify_history_file();
+    fld::notify_server_start(o);
+  }
   P.bell = notify_indicator_create();
 #endif
   load_plugins(cfg);

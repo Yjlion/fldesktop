@@ -1,4 +1,5 @@
-// fl-panel: the notification bell (history and do not disturb of fl-notifyd)
+// fl-panel: the notification bell (history and do not disturb of the
+// notification server, which runs in the panel: fld/notify_server.h)
 #include "fld/i18n.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>

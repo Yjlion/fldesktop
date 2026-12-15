@@ -162,6 +162,7 @@ static const struct {
 	{"fldesktop.osd", "fl-panel", FLWM_ROLE_OSD},
 	{"fldesktop.osk", "fl-osk", FLWM_ROLE_OSK},
 	{"fldesktop.panel-popup", "fl-panel", FLWM_ROLE_POPUP},
+	{"fldesktop.notification", "fl-panel", FLWM_ROLE_NOTIFY},
 	{"fldesktop.notification", "fl-notifyd", FLWM_ROLE_NOTIFY},
 	{"fldesktop.lock", "fl-lock", FLWM_ROLE_LOCK},
 	{"fldesktop.snip", "fl-snip", FLWM_ROLE_SNIP},
@@ -192,6 +193,7 @@ void view_detect_role(struct flwm_view *view) {
 	const char *title = view->xdg_toplevel->title;
 	if (view->role_checked || (!app_id && !title)) return;
 	view->role_checked = true;
+	const char *foreign = NULL; /* a role whose program did not match */
 	for (size_t i = 0; i < sizeof shell_roles / sizeof shell_roles[0]; i++) {
 		const char *want = shell_roles[i].app_id;
 		if (shell_roles[i].role == FLWM_ROLE_POPUP) {
@@ -206,8 +208,10 @@ void view_detect_role(struct flwm_view *view) {
 		}
 		struct wl_client *client = wl_resource_get_client(view->xdg_toplevel->resource);
 		if (!flwm_client_exe_is(view->server, client, shell_roles[i].exe)) {
-			wlr_log(WLR_INFO, "%s claimed by a foreign program; treating as normal", want);
-			return;
+			/* a later entry may give the role to another program
+			 * (notifications: fl-panel or fl-notifyd) */
+			foreign = want;
+			continue;
 		}
 		/* the lock role only for the locker fl-wm started itself */
 		if (shell_roles[i].role == FLWM_ROLE_LOCK && !lock_client_is_locker(view->server, client)) {
@@ -232,6 +236,7 @@ void view_detect_role(struct flwm_view *view) {
 		wlr_log(WLR_DEBUG, "shell client %s gets role %d", want, view->role);
 		return;
 	}
+	if (foreign) wlr_log(WLR_INFO, "%s claimed by a foreign program; treating as normal", foreign);
 }
 
 /* ---- focus & stacking ------------------------------------------------------ */

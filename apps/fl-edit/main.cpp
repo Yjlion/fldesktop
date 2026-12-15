@@ -521,7 +521,7 @@ static bool import_doc(const std::string &state, int at) {
       d->buf->canUndo(1);
       d->path = path.empty() ? "" : fld::abs_path(path);
       if (j.has("lang")) {
-        d->lang = (syntax::Language)(int)j["lang"].as_number();
+        d->lang = (syntax::Language)(int)j["lang"].as_int();
         d->lang_forced = true;
       } else d->lang = syntax::detect(d->path, text.substr(0, text.find('\n')));
       d->modified = modified;
@@ -532,7 +532,7 @@ static bool import_doc(const std::string &state, int at) {
     }
     show_doc(d);
   }
-  int cursor = (int)j["cursor"].as_number();
+  int cursor = (int)j["cursor"].as_int();
   if (cursor >= 0 && cursor <= d->buf->length()) {
     d->ed->insert_position(cursor);
     d->ed->show_insert_position();

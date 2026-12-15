@@ -182,6 +182,20 @@ static void test_json() {
   fld::Json o = fld::Json::object();
   o.set("type", "create_session").set("username", "bob");
   CHECK_EQ(o.dump(), std::string("{\"type\":\"create_session\",\"username\":\"bob\"}"));
+  // whole numbers, clamped: casting 1e300 or inf is undefined (found by the fuzzer)
+  fld::Json n;
+  CHECK(fld::Json::parse("[3.9,-2.5,1e300,-1e300,\"7\",null,4e18]", n));
+  CHECK_EQ(n.items()[0].as_int(), 3LL);
+  CHECK_EQ(n.items()[1].as_int(), -2LL);
+  CHECK_EQ(n.items()[2].as_int(), 2147483647LL);
+  CHECK_EQ(n.items()[3].as_int(), -2147483648LL);
+  CHECK_EQ(n.items()[4].as_int(5), 5LL); // a string is not a number
+  CHECK_EQ(n.items()[5].as_int(-1), -1LL);
+  CHECK_EQ(n.items()[2].as_int(0, 0, 100), 100LL);
+  CHECK_EQ(n.items()[3].as_int(0, 0, 100), 0LL);
+  CHECK_EQ(n.items()[6].as_int64(), 4000000000000000000LL);
+  CHECK_EQ(n.items()[2].as_int64(), 1LL << 62);
+  CHECK_EQ(fld::Json(0.0 / 0.0).as_int(9), 9LL);
 }
 
 static void test_mime() {

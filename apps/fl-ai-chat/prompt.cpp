@@ -199,7 +199,7 @@ Prompt build_prompt(const Chat &chat, const Card *card, const Persona &persona, 
     const fld::Json &dp = card->raw["extensions"]["depth_prompt"];
     if (dp.is_object() && !fld::trim(dp["prompt"].as_string()).empty())
       insert_note(turns, macros(dp["prompt"].as_string(), C, U),
-                  dp.has("depth") ? std::max(0, (int)dp["depth"].as_number()) : 4);
+                  dp.has("depth") ? std::max(0, (int)dp["depth"].as_int()) : 4);
   } else {
     p.system = macros(chat.system, C, U);
     add_part(p.system, macros(chat.memory, C, U));

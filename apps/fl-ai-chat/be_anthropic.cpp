@@ -113,7 +113,7 @@ void ClaudeStream::event(const std::string &type, const std::string &data, std::
   fld::Json j;
   if (!fld::Json::parse(data, j) || !j.is_object()) return;
   std::string t = j["type"].is_string() ? j["type"].as_string() : type;
-  size_t idx = (size_t)j["index"].as_number();
+  size_t idx = (size_t)j["index"].as_int(0, 0, 2147483647);
   if (t == "content_block_start") {
     if (open.size() <= idx) open.resize(idx + 1);
     Block &b = open[idx];

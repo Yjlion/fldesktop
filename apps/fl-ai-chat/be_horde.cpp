@@ -58,7 +58,7 @@ fld::Json horde_image_body(const Job &job, const std::string &init_b64) {
 std::string horde_wait_text(const fld::Json &s) {
   if (s.has("is_possible") && !s["is_possible"].as_bool()) return "No volunteer can do this request now.";
   if (s["processing"].as_number() > 0) return "A volunteer is working on it…";
-  int pos = (int)s["queue_position"].as_number(), wait = (int)s["wait_time"].as_number();
+  int pos = (int)s["queue_position"].as_int(), wait = (int)s["wait_time"].as_int();
   if (pos > 0)
     return "In the queue: number " + std::to_string(pos) + (wait > 0 ? ", about " + std::to_string(wait) + " s" : "");
   return "Waiting for a volunteer…";
@@ -209,7 +209,7 @@ bool horde_models(const BackendConfig &c, Mode mode, Http &http, std::vector<std
   // the ones most volunteers run first
   std::vector<std::pair<int, std::string>> list;
   for (auto &m : j.items())
-    if (m["name"].is_string()) list.push_back({-(int)m["count"].as_number(), m["name"].as_string()});
+    if (m["name"].is_string()) list.push_back({-(int)m["count"].as_int(0, 0, 2147483647), m["name"].as_string()});
   std::sort(list.begin(), list.end());
   for (auto &m : list) models.push_back(m.second);
   if (models.empty()) err = "no volunteers are online";

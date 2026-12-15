@@ -45,8 +45,8 @@ std::string st_date(time_t t) {
 
 time_t parse_st_date(const fld::Json &v) {
   if (!v.is_string() && !v.is_null()) {
-    double n = v.as_number();
-    return (time_t)(n > 1e11 ? n / 1000 : n); // milliseconds or seconds
+    long long n = v.as_int64();
+    return (time_t)(n > 100000000000LL ? n / 1000 : n); // milliseconds or seconds
   }
   std::string s = v.as_string();
   if (s.empty()) return 0;
@@ -274,7 +274,7 @@ bool import_st_jsonl(const std::string &text, Imported &out, std::string &err) {
       out.card_name = j["character_name"].as_string();
       const fld::Json &meta = j["chat_metadata"];
       c.note = meta["note_prompt"].as_string();
-      if (meta.has("note_depth")) c.note_depth = std::max(0, std::min(100, (int)meta["note_depth"].as_number()));
+      if (meta.has("note_depth")) c.note_depth = std::max(0, std::min(100, (int)meta["note_depth"].as_int()));
       c.memory = meta["memory"].as_string();
       c.created = parse_st_date(j["create_date"]);
       continue;
@@ -289,7 +289,7 @@ bool import_st_jsonl(const std::string &text, Imported &out, std::string &err) {
     for (auto &s : j["swipes"].items())
       if (s.is_string()) m.versions.push_back(s.as_string());
     if (!m.versions.empty()) {
-      int id = (int)j["swipe_id"].as_number();
+      int id = (int)j["swipe_id"].as_int();
       m.current = std::max(0, std::min((int)m.versions.size() - 1, id));
       m.text = m.versions[m.current];
       if (m.versions.size() == 1) m.versions.clear();

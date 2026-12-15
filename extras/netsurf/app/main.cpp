@@ -1,8 +1,11 @@
 // fl-netsurf: a light web browser in fldesktop's look. NetSurf lays out and
 // draws the pages (nsfl::View, extras/netsurf/fltk); this is the window
-// around them: tabs, the toolbar and address bar, find, the status line.
+// around them: tabs, the toolbar and address bar, find, the status line,
+// and the menu that opens the windows NetSurf draws itself (history,
+// bookmarks, cookies, page information: extras/netsurf/fltk/corewindow.cpp).
 //
 // SPDX-License-Identifier: GPL-2.0-only
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Double_Window.H>
@@ -55,6 +58,12 @@ public:
       on_escape();
       return 1;
     }
+    // Fl_Input's own Ctrl+D, Ctrl+H and Ctrl+I (delete, backspace, tab)
+    // are the browser's shortcuts here: they go to the window
+    if (e == FL_KEYBOARD && Fl::event_state(FL_CTRL) && !Fl::event_state(FL_ALT)) {
+      int k = Fl::event_key();
+      if (k == 'd' || k == 'h' || k == 'i') return 0;
+    }
     int r = Fl_Input::handle(e);
     if (e == FL_FOCUS) insert_position(size(), 0); // select all on focus
     return r;
@@ -66,7 +75,7 @@ public:
   static const int TAB_H = 32, TB = 42, STATUS_H = 22, FIND_H = 36;
   fld::TabBar *tabbar;
   fld::Toolbar *bar;
-  fld::FlatButton *back_b, *fwd_b, *reload_b, *home_b, *menu_b;
+  fld::FlatButton *back_b, *fwd_b, *reload_b, *home_b, *menu_b, *site_b, *star_b;
   UrlInput *url;
   Fl_Group *content;
   Fl_Group *findbar;
@@ -91,14 +100,19 @@ public:
     };
     bar = new fld::Toolbar(0, TAB_H, W, TB);
     bar->color(p.bg2);
-    back_b = bar->add_button("go-previous", "Back (Alt+Left)", [](Fl_Widget *, void *d) { ((Win *)d)->go(-1); }, this);
-    fwd_b = bar->add_button("go-next", "Forward (Alt+Right)", [](Fl_Widget *, void *d) { ((Win *)d)->go(1); }, this);
+    back_b = bar->add_button("go-previous", "Back (Alt+Left; right click: the list)",
+                             [](Fl_Widget *, void *d) { ((Win *)d)->back_forward_click(-1); }, this);
+    fwd_b = bar->add_button("go-next", "Forward (Alt+Right; right click: the list)",
+                            [](Fl_Widget *, void *d) { ((Win *)d)->back_forward_click(1); }, this);
     reload_b = bar->add_button("view-refresh", "Reload (F5)",
                                [](Fl_Widget *, void *d) { ((Win *)d)->reload_or_stop(); }, this);
     home_b = bar->add_button("go-home", "Home (Alt+Home)",
                              [](Fl_Widget *, void *d) { ((Win *)d)->load(home_page()); }, this);
-    int ux = bar->next_x() + 4;
-    url = new UrlInput(ux, TAB_H + 7, W - ux - 48, 28);
+    // the page's security in front of the address: page information
+    site_b = bar->add_button("text-html", "Page Information",
+                             [](Fl_Widget *, void *d) { ((Win *)d)->page_info(); }, this);
+    int ux = bar->next_x() + 2;
+    url = new UrlInput(ux, TAB_H + 7, W - ux - 84, 28);
     url->selection_color(p.selection); // the desktop's, not FLTK's navy
     url->when(FL_WHEN_ENTER_KEY_ALWAYS);
     url->callback([](Fl_Widget *, void *d) { ((Win *)d)->url_entered(); }, this);
@@ -107,9 +121,13 @@ public:
       if (view()) view()->canvas_focus();
     };
     bar->add_widget(url);
+    star_b = new fld::FlatButton(W - 80, TAB_H + 5, 36, 32);
+    star_b->icon_name("non-starred");
+    star_b->tooltip(_("Bookmark This Page (Ctrl+D)"));
+    star_b->callback([](Fl_Widget *, void *d) { ((Win *)d)->toggle_bookmark(); }, this);
     menu_b = new fld::FlatButton(W - 44, TAB_H + 5, 36, 32);
     menu_b->icon_name("open-menu");
-    menu_b->tooltip("Menu");
+    menu_b->tooltip(_("Menu"));
     menu_b->callback([](Fl_Widget *, void *d) { ((Win *)d)->main_menu(); }, this);
     bar->end();
     bar->resizable(url);
@@ -119,7 +137,7 @@ public:
     findbar = new Fl_Group(0, H - STATUS_H - FIND_H, W, FIND_H);
     findbar->box(FL_FLAT_BOX);
     findbar->color(p.bg2);
-    find_input = new fld::SearchInput(8, H - STATUS_H - FIND_H + 5, 260, 26, "Find in page");
+    find_input = new fld::SearchInput(8, H - STATUS_H - FIND_H + 5, 260, 26, _("Find in page"));
     find_input->selection_color(p.selection);
     find_input->when(FL_WHEN_CHANGED | FL_WHEN_ENTER_KEY_ALWAYS);
     find_input->callback([](Fl_Widget *, void *d) {
@@ -128,16 +146,16 @@ public:
     }, this);
     auto *prev = new fld::FlatButton(272, H - STATUS_H - FIND_H + 3, 32, 30);
     prev->icon_name("go-up");
-    prev->tooltip("Previous (Shift+Enter)");
+    prev->tooltip(_("Previous (Shift+Enter)"));
     prev->callback([](Fl_Widget *, void *d) { ((Win *)d)->find(false); }, this);
     auto *next = new fld::FlatButton(306, H - STATUS_H - FIND_H + 3, 32, 30);
     next->icon_name("go-down");
-    next->tooltip("Next (Enter)");
+    next->tooltip(_("Next (Enter)"));
     next->callback([](Fl_Widget *, void *d) { ((Win *)d)->find(true); }, this);
     auto *fill = new Fl_Box(340, H - STATUS_H - FIND_H, W - 380, FIND_H);
     auto *close = new fld::FlatButton(W - 38, H - STATUS_H - FIND_H + 3, 32, 30);
     close->icon_name("window-close");
-    close->tooltip("Close (Escape)");
+    close->tooltip(_("Close (Escape)"));
     close->callback([](Fl_Widget *, void *d) { ((Win *)d)->hide_find(); }, this);
     findbar->end();
     findbar->resizable(fill);
@@ -225,6 +243,51 @@ public:
     reload_b->icon_name(v->loading() ? "process-stop" : "view-refresh");
     reload_b->tooltip(v->loading() ? "Stop (Escape)" : "Reload (F5)");
     status->copy_label(fld::escape_at(v->status()).c_str());
+    refresh_site();
+  }
+
+  // the icon in front of the address and the bookmark star
+  void refresh_site() {
+    nsfl::View *v = view();
+    if (!v) return;
+    const char *icon = "text-html", *tip = "Page Information";
+    switch (nsfl::page_state(v)) {
+    case nsfl::PageState::Secure: icon = "security-high", tip = "Secure Connection: Page Information"; break;
+    case nsfl::PageState::Warning:
+      icon = "security-medium", tip = "Secure Connection with Problems: Page Information";
+      break;
+    case nsfl::PageState::Insecure: icon = "security-low", tip = "Not Secure: Page Information"; break;
+    case nsfl::PageState::Local: icon = "folder", tip = "A File on This Computer: Page Information"; break;
+    default: break;
+    }
+    site_b->icon_name(icon);
+    site_b->tooltip(tip);
+    bool on = nsfl::bookmarked(v);
+    star_b->icon_name(on ? "starred" : "non-starred");
+    star_b->tooltip(on ? "Remove the Bookmark (Ctrl+D)" : "Bookmark This Page (Ctrl+D)");
+    bar->redraw();
+  }
+
+  void page_info() {
+    if (view()) nsfl::show_page_info(view());
+  }
+
+  void toggle_bookmark() {
+    nsfl::View *v = view();
+    if (!v || v->url().empty()) return;
+    bool on = nsfl::bookmarked(v);
+    if (!nsfl::bookmark(v, !on)) status->copy_label(_("The bookmark could not be saved"));
+    else status->copy_label(on ? "Bookmark removed" : "Bookmarked");
+    refresh_site();
+  }
+
+  // a click on Back or Forward goes there; a right click shows the list
+  void back_forward_click(int d) {
+    if (Fl::event_button() == FL_RIGHT_MOUSE) {
+      if (view()) nsfl::show_local_history(view());
+      return;
+    }
+    go(d);
   }
 
   void new_tab(const std::string &u) {
@@ -332,6 +395,11 @@ public:
       if (ctrl && k == 'q') return quit_all(), 1;
       if (ctrl && k == 'l') return url->take_focus(), url->insert_position(url->size(), 0), 1;
       if (ctrl && k == 'f') return show_find(), 1;
+      if (ctrl && k == 'd') return toggle_bookmark(), 1;
+      if (ctrl && !shift && k == 'h') return nsfl::show_history(), 1;
+      if (ctrl && shift && (k == 'o' || k == 'b')) return nsfl::show_bookmarks(), 1;
+      if (ctrl && shift && k == 'h') return view() && (nsfl::show_local_history(view()), true), 1;
+      if (ctrl && k == 'i') return page_info(), 1;
       if ((ctrl && k == 'r') || k == FL_F + 5) return view() && (view()->reload(), true), 1;
       if (alt && k == FL_Left) return go(-1), 1;
       if (alt && k == FL_Right) return go(1), 1;
@@ -505,17 +573,25 @@ void Win::quit_all() {
 }
 
 void Win::main_menu() {
-  enum { NEW_TAB = 1, NEW_WINDOW, FIND, ZOOM_IN, ZOOM_OUT, ZOOM_RESET, SET_HOME, ABOUT, QUIT };
+  enum { NEW_TAB = 1, NEW_WINDOW, FIND, ZOOM_IN, ZOOM_OUT, ZOOM_RESET, SET_HOME, ABOUT, QUIT, BOOKMARK, BOOKMARKS,
+         HISTORY, LOCAL_HISTORY, COOKIES, PAGE_INFO };
+  bool on = view() && nsfl::bookmarked(view());
   Fl_Menu_Item m[] = {
-      {"New Tab", FL_CTRL + 't', nullptr, (void *)NEW_TAB},
-      {"New Window", FL_CTRL + 'n', nullptr, (void *)NEW_WINDOW, FL_MENU_DIVIDER},
-      {"Find in Page…", FL_CTRL + 'f', nullptr, (void *)FIND, FL_MENU_DIVIDER},
-      {"Zoom In", FL_CTRL + '=', nullptr, (void *)ZOOM_IN},
-      {"Zoom Out", FL_CTRL + '-', nullptr, (void *)ZOOM_OUT},
-      {"Actual Size", FL_CTRL + '0', nullptr, (void *)ZOOM_RESET, FL_MENU_DIVIDER},
-      {"Use This Page as Home Page", 0, nullptr, (void *)SET_HOME, FL_MENU_DIVIDER},
-      {"About", 0, nullptr, (void *)ABOUT},
-      {"Quit", FL_CTRL + 'q', nullptr, (void *)QUIT},
+      {_("New Tab"), FL_CTRL + 't', nullptr, (void *)NEW_TAB},
+      {_("New Window"), FL_CTRL + 'n', nullptr, (void *)NEW_WINDOW, FL_MENU_DIVIDER},
+      {on ? "Remove Bookmark" : "Bookmark This Page", FL_CTRL + 'd', nullptr, (void *)BOOKMARK},
+      {_("Bookmarks"), FL_CTRL + FL_SHIFT + 'o', nullptr, (void *)BOOKMARKS},
+      {_("History"), FL_CTRL + 'h', nullptr, (void *)HISTORY},
+      {_("Back and Forward…"), FL_CTRL + FL_SHIFT + 'h', nullptr, (void *)LOCAL_HISTORY},
+      {_("Cookies"), 0, nullptr, (void *)COOKIES},
+      {_("Page Information"), FL_CTRL + 'i', nullptr, (void *)PAGE_INFO, FL_MENU_DIVIDER},
+      {_("Find in Page…"), FL_CTRL + 'f', nullptr, (void *)FIND, FL_MENU_DIVIDER},
+      {_("Zoom In"), FL_CTRL + '=', nullptr, (void *)ZOOM_IN},
+      {_("Zoom Out"), FL_CTRL + '-', nullptr, (void *)ZOOM_OUT},
+      {_("Actual Size"), FL_CTRL + '0', nullptr, (void *)ZOOM_RESET, FL_MENU_DIVIDER},
+      {_("Use This Page as Home Page"), 0, nullptr, (void *)SET_HOME, FL_MENU_DIVIDER},
+      {_("About"), 0, nullptr, (void *)ABOUT},
+      {_("Quit"), FL_CTRL + 'q', nullptr, (void *)QUIT},
       {nullptr}};
   const Fl_Menu_Item *r = m[0].popup(menu_b->x(), menu_b->y() + menu_b->h());
   if (!r) return;
@@ -523,6 +599,14 @@ void Win::main_menu() {
   case NEW_TAB: new_tab(""); break;
   case NEW_WINDOW: open_window(""); break;
   case FIND: show_find(); break;
+  case BOOKMARK: toggle_bookmark(); break;
+  case BOOKMARKS: nsfl::show_bookmarks(); break;
+  case HISTORY: nsfl::show_history(); break;
+  case LOCAL_HISTORY:
+    if (view()) nsfl::show_local_history(view());
+    break;
+  case COOKIES: nsfl::show_cookies(); break;
+  case PAGE_INFO: page_info(); break;
   case ZOOM_IN: zoom(1.1); break;
   case ZOOM_OUT: zoom(1 / 1.1); break;
   case ZOOM_RESET: zoom(0); break;
@@ -576,7 +660,7 @@ int main(int argc, char **argv) {
   g_app = &app;
   int nargc = 1;
   if (!nsfl::init(nargc, argv, &app, res, config_dir(), cache)) {
-    fl_alert("The web browser could not start: NetSurf's resources were not found in %s.", res.c_str());
+    fl_alert(_("The web browser could not start: NetSurf's resources were not found in %s."), res.c_str());
     return 1;
   }
   if (urls.empty()) urls.push_back("");

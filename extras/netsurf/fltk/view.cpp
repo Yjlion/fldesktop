@@ -41,6 +41,16 @@ int g_area_x = 0, g_area_y = 0, g_area_w = 0, g_area_h = 0;
 bool g_clip_pushed = false;
 } // namespace
 
+void draw_area_begin(int x, int y, int w, int h) { g_area_x = x, g_area_y = y, g_area_w = w, g_area_h = h; }
+
+void draw_area_end() {
+  if (g_clip_pushed) {
+    fl_pop_clip();
+    g_clip_pushed = false;
+  }
+  fl_line_style(0);
+}
+
 // ---------------------------------------------------------------------------
 // The page area: the core draws into it and gets its events
 
@@ -69,13 +79,9 @@ void Canvas::draw() {
   fl_color(FL_WHITE);
   fl_rectf(cx, cy, cw, ch);
   if (view->bw) {
-    g_area_x = cx, g_area_y = cy, g_area_w = cw, g_area_h = ch;
+    draw_area_begin(cx, cy, cw, ch);
     nsfl_bw_redraw(view->bw, x() - view->scroll_x(), y() - view->scroll_y(), cx, cy, cx + cw, cy + ch);
-    if (g_clip_pushed) {
-      fl_pop_clip();
-      g_clip_pushed = false;
-    }
-    fl_line_style(0);
+    draw_area_end();
     if (view->caret_h > 0) {
       int px = x() + view->caret_x - view->scroll_x(), py = y() + view->caret_y - view->scroll_y();
       fl_color(FL_BLACK);
@@ -453,6 +459,7 @@ void *nsfl_view_create(struct browser_window *bw, void *existing, int tab, int f
 
 void nsfl_view_destroy(void *view) {
   View *v = (View *)view;
+  nsfl::close_core_windows(v); // page info and local history hold its browser window
   v->bw = nullptr;
   if (nsfl::g_host) nsfl::g_host->view_closed(v);
 }

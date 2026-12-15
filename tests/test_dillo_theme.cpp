@@ -27,5 +27,16 @@ int main() {
   for (size_t p = 0; (p = rc.find('\n', p)) != std::string::npos; p++) lines++;
   CHECK(has("bg_color=0xffffff"));
   CHECK_EQ(lines, size_t(13));
+  // the toolbar icons: every button the patch themes, each with a name to try
+  CHECK_EQ(dillotheme::icon_dir_rc("/run/x"), std::string("ui_icon_dir=/run/x\n"));
+  size_t found = 0;
+  for (const auto &ic : dillotheme::toolbar_icons()) {
+    CHECK(!ic.second.empty());
+    for (const char *n : {"back", "forward", "home", "reload", "save", "stop", "bookmarks", "tools", "search",
+                          "help", "clear"})
+      if (ic.first == n) found++;
+  }
+  CHECK_EQ(found, size_t(11));
+  CHECK_EQ(dillotheme::toolbar_icons().size(), size_t(11));
   return test_result("dillo-theme");
 }

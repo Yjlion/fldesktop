@@ -13,8 +13,11 @@ desktop's colours from a file before its own \fIdillorc\fR.
 from Settings > Appearance: the widget style as one of FLTK's schemes, the
 window, text and selection colours of the light, dark or high contrast
 theme, the accent for the selection and the current tab, and the interface
-font. It names the file in \fBDILLO_THEMERC\fR and starts \fBdillo\fR with
-the arguments it was given.
+font. The toolbar's icons come from the desktop's icon theme: copies in
+\fI$XDG_RUNTIME_DIR/fldesktop/dillo-icons\fR, named in the file as
+\fBui_icon_dir\fR (an icon the theme lacks stays Dillo's own). It names the
+file in \fBDILLO_THEMERC\fR and starts \fBdillo\fR with the arguments it was
+given.
 .PP
 Settings in \fI~/.dillo/dillorc\fR still win: remove the \fBui_*_color\fR
 and \fBtheme\fR lines there to follow the desktop.

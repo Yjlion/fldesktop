@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "fld/toolkit_theme.h"
 
@@ -42,5 +44,27 @@ inline std::string theme_rc(const fld::ToolkitTheme &t, const std::string &schem
   if (!t.font.empty()) s += "font_sans_serif=" + t.font + "\n";
   return s;
 }
+
+// The toolbar's icons: Dillo's name for each (the file in ui_icon_dir, see
+// patches/0002) and the icon theme's names to try, in order.
+inline const std::vector<std::pair<std::string, std::vector<std::string>>> &toolbar_icons() {
+  static const std::vector<std::pair<std::string, std::vector<std::string>>> icons = {
+      {"back", {"go-previous"}},
+      {"forward", {"go-next"}},
+      {"home", {"go-home"}},
+      {"reload", {"view-refresh"}},
+      {"save", {"document-save"}},
+      {"stop", {"process-stop"}},
+      {"bookmarks", {"user-bookmarks", "bookmark-new"}},
+      {"tools", {"open-menu", "preferences-system"}},
+      {"search", {"edit-find", "system-search"}},
+      {"help", {"help-browser", "help-contents"}},
+      {"clear", {"edit-clear"}},
+  };
+  return icons;
+}
+
+// the line that names the folder of the icons
+inline std::string icon_dir_rc(const std::string &dir) { return "ui_icon_dir=" + dir + "\n"; }
 
 } // namespace dillotheme

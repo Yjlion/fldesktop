@@ -9,6 +9,13 @@ pages (HTML, CSS and basic JavaScript) and fldesktop's FLTK front end shows
 them, with tabs, an address bar that also searches the web, find in page,
 zoom and downloads to the Downloads folder.
 .PP
+The menu also opens the windows NetSurf draws itself: \fBBookmarks\fR,
+\fBHistory\fR (every page visited), \fBCookies\fR, the back and forward
+list of a tab (a right click on Back or Forward), and \fBPage
+Information\fR (the button in front of the address, which shows whether the
+connection is secure): the certificate, the cookies of the site and its
+security. The star after the address bookmarks the page.
+.PP
 Each \fIURL\fR or \fIFILE\fR opens in a tab of its own; without one the home
 page opens (the menu sets it to the page shown).
 .SH KEYS
@@ -33,12 +40,25 @@ Back, forward, home page.
 .TP
 \fBCtrl++\fR, \fBCtrl+\-\fR, \fBCtrl+0\fR, \fBCtrl\fR+wheel
 Zoom.
+.TP
+\fBCtrl+D\fR, \fBCtrl+Shift+O\fR
+Bookmark the page (again: remove the bookmark), the bookmarks.
+.TP
+\fBCtrl+H\fR, \fBCtrl+Shift+H\fR
+History, the back and forward list of the tab.
+.TP
+\fBCtrl+I\fR
+Page information.
+.TP
+\fBEscape\fR
+Closes the bookmarks, history and other such windows (first it ends a
+rename or a search there).
 .PP
 This browser is in the optional package \fBfldesktop-netsurf\fR, which is
 not installed with the desktop.
 .SH FILES
 \fI~/.config/fldesktop/netsurf.ini\fR ([General] Home), \fI~/.config/fldesktop/netsurf/\fR
-(Choices, Cookies, URLs), \fI~/.cache/fldesktop-netsurf\fR,
+(Choices, Cookies, URLs, Hotlist: the bookmarks), \fI~/.cache/fldesktop-netsurf\fR,
 \fI/usr/share/fldesktop-netsurf\fR (NetSurf's resources).
 .SH ENVIRONMENT
 .TP

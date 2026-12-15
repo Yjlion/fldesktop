@@ -12,7 +12,7 @@ target_link_libraries(fl-ai-chat-util PUBLIC Threads::Threads)
 pkg_check_modules(AI_CHAT_ARCHIVE REQUIRED IMPORTED_TARGET libarchive)
 target_link_libraries(fl-ai-chat-util PUBLIC PkgConfig::AI_CHAT_ARCHIVE)
 
-add_executable(fl-ai-chat main.cpp chat_view.cpp dialogs.cpp keys.cpp)
+add_executable(fl-ai-chat main.cpp lists.cpp jobs.cpp actions.cpp window.cpp chat_view.cpp dialogs.cpp keys.cpp)
 target_link_libraries(fl-ai-chat PRIVATE fl-ai-chat-util fld)
 if(TARGET fld-secret)
   target_link_libraries(fl-ai-chat PRIVATE fld-secret)

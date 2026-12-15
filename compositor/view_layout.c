@@ -25,6 +25,7 @@ void view_apply_opacity(struct flwm_view *view) {
 	if (!view->surface_tree || view->opacity <= 0) return;
 	float o = view->opacity;
 	wlr_scene_node_for_each_buffer(&view->surface_tree->node, apply_opacity_to_buffer, &o);
+	view_round_set_opacity(view, o);
 }
 
 void view_set_above(struct flwm_view *view, bool above) {

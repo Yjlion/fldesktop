@@ -30,7 +30,9 @@ static bool step(struct flwm_view *view, int64_t now) {
 	double e = anim_ease(now - view->anim_start, FLWM_ANIM_MS);
 	float a = (float)(e * end_opacity(view));
 	if (view->surface_tree) wlr_scene_node_for_each_buffer(&view->surface_tree->node, set_buffer_alpha, &a);
+	view_round_set_opacity(view, a);
 	if (view->decor.title) wlr_scene_buffer_set_opacity(view->decor.title, (float)e);
+	if (view->decor.bottom) wlr_scene_buffer_set_opacity(view->decor.bottom, (float)e);
 	int dy = (int)((1.0 - e) * view->anim_rise + 0.5);
 	wlr_scene_node_set_position(&view->tree->node, view->x, view->y + dy);
 	return e < 1.0;

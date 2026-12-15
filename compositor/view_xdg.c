@@ -223,6 +223,7 @@ void view_free(struct flwm_view *view) {
 	wl_list_remove(&view->link);
 	/* wlroots destroys the surface's scene nodes, but view->tree and the
 	 * decorations in it are ours; their node data points at this view */
+	view_round_finish(view);
 	wlr_scene_node_destroy(&view->tree->node);
 	view->decor.tree = NULL;
 	free(view->decor.title_text);

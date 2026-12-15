@@ -66,6 +66,15 @@ static struct cairo_buffer *cairo_buffer_create(int width, int height) {
 
 /* ---- helpers ------------------------------------------------------------ */
 
+/* the title bar's top corners: corner_radius, or 7 when it is not set (only
+ * the title bar is rounded then) */
+static int title_radius(struct flwm_view *view) {
+	int cr = view->server->config.corner_radius;
+	if (view->maximized) return 0;
+	if (cr < 0) return 7;
+	return view_corner_radius(view) > 0 ? cr : 0;
+}
+
 int decor_title_height(struct flwm_server *server) { return server->config.title_height; }
 int decor_border(struct flwm_server *server) { return server->config.border_width; }
 
@@ -151,7 +160,7 @@ static void render_title(struct flwm_view *view) {
 	struct flwm_config *c = &server->config;
 	uint32_t bg = d->active ? c->active_title : c->inactive_title;
 	uint32_t fg = d->active ? c->active_text : c->inactive_text;
-	double rad = view->maximized ? 0 : 7;
+	double rad = title_radius(view);
 
 	/* rounded top corners; the outline is the window border */
 	cairo_new_path(cr);
@@ -217,6 +226,48 @@ static void render_title(struct flwm_view *view) {
 	wlr_scene_node_set_position(&d->title->node, -B, -T - B);
 }
 
+/* The bottom border with rounded corners, r rows tall plus the border, at
+ * the bottom of the content: the ring between the content's rounded corners
+ * (round.c cuts them) and the frame's. */
+static void render_bottom(struct flwm_view *view, int r) {
+	struct flwm_server *server = view->server;
+	struct flwm_decor *d = &view->decor;
+	int B = decor_border(server);
+	int W = d->width + 2 * B, H = r + B;
+	float scale = view_scale(view);
+	int pw = (int)ceil(W * scale), ph = (int)ceil(H * scale);
+	struct cairo_buffer *buf = cairo_buffer_create(pw, ph);
+	if (!buf) return;
+	cairo_t *cr = cairo_create(buf->surface);
+	cairo_scale(cr, scale, scale);
+	double R = r + B;
+	/* the outer edge */
+	cairo_new_path(cr);
+	cairo_move_to(cr, 0, 0);
+	cairo_line_to(cr, 0, H - R);
+	cairo_arc_negative(cr, R, H - R, R, M_PI, 0.5 * M_PI);
+	cairo_line_to(cr, W - R, H);
+	cairo_arc_negative(cr, W - R, H - R, R, 0.5 * M_PI, 0);
+	cairo_line_to(cr, W, 0);
+	cairo_close_path(cr);
+	/* less the content */
+	cairo_move_to(cr, B, 0);
+	cairo_arc_negative(cr, B + r, 0, r, M_PI, 0.5 * M_PI);
+	cairo_line_to(cr, W - B - r, r);
+	cairo_arc_negative(cr, W - B - r, 0, r, 0.5 * M_PI, 0);
+	cairo_line_to(cr, W - B, 0);
+	cairo_close_path(cr);
+	cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD);
+	set_source_argb(cr, border_for(server, d->active));
+	cairo_fill(cr);
+	cairo_destroy(cr);
+	cairo_surface_flush(buf->surface);
+	wlr_scene_buffer_set_buffer(d->bottom, &buf->base);
+	wlr_scene_buffer_set_dest_size(d->bottom, W, H);
+	wlr_buffer_drop(&buf->base);
+	wlr_scene_node_set_position(&d->bottom->node, -B, d->height - r);
+}
+
 void decor_create(struct flwm_view *view) {
 	struct flwm_decor *d = &view->decor;
 	if (d->tree) return;
@@ -227,8 +278,10 @@ void decor_create(struct flwm_view *view) {
 	for (int i = 2; i >= 0; i--) {
 		float a = shadow_alpha[i];
 		float col[4] = {0, 0, 0, a}; /* premultiplied black */
-		d->shadow[i] = wlr_scene_rect_create(d->tree, 1, 1, col);
-		wlr_scene_node_set_enabled(&d->shadow[i]->node, false);
+		for (int k = 0; k < 3; k++) {
+			d->shadow[i][k] = wlr_scene_rect_create(d->tree, 1, 1, col);
+			wlr_scene_node_set_enabled(&d->shadow[i][k]->node, false);
+		}
 	}
 	for (int i = 0; i < 8; i++) {
 		d->handle[i] = wlr_scene_rect_create(d->tree, 1, 1, transparent);
@@ -249,6 +302,9 @@ void decor_create(struct flwm_view *view) {
 		d->border[i] = wlr_scene_rect_create(d->tree, 1, 1, bc);
 		d->border[i]->node.data = &d->title_desc; /* clicking a border acts like the title */
 	}
+	d->bottom = wlr_scene_buffer_create(d->tree, NULL);
+	d->bottom->node.data = &d->title_desc;
+	wlr_scene_node_set_enabled(&d->bottom->node, false);
 	d->title = wlr_scene_buffer_create(d->tree, NULL);
 	d->title_desc.kind = FLWM_NODE_DECOR;
 	d->title_desc.ptr = view;
@@ -285,11 +341,14 @@ void decor_update(struct flwm_view *view) {
 	float scale = view_scale(view);
 
 	bool shadowed = server->config.shadows && !view->maximized && view->snap == FLWM_SNAP_NONE;
+	int r = view_corner_radius(view);
+	if (B <= 0) r = 0; /* no frame to round: round.c still cuts the content */
 	if (w == d->width && h == d->height && active == d->active && !title_changed &&
-			scale == d->scale && shadowed == d->shadowed)
+			scale == d->scale && shadowed == d->shadowed && r == d->radius)
 		return;
 
-	bool size_changed = w != d->width || h != d->height || shadowed != d->shadowed;
+	bool size_changed = w != d->width || h != d->height || shadowed != d->shadowed || r != d->radius;
+	d->radius = r;
 	bool active_changed = active != d->active;
 	d->width = w;
 	d->height = h;
@@ -301,14 +360,18 @@ void decor_update(struct flwm_view *view) {
 
 	if (size_changed) {
 		/* borders: top unused (drawn in the title), bottom, left, right */
+		/* with rounded corners the bottom border and the sides' last r
+		 * rows are render_bottom()'s ring */
 		wlr_scene_node_set_enabled(&d->border[0]->node, false);
 		wlr_scene_rect_set_size(d->border[1], w + 2 * B, B);
 		wlr_scene_node_set_position(&d->border[1]->node, -B, h);
-		wlr_scene_rect_set_size(d->border[2], B, h);
+		wlr_scene_rect_set_size(d->border[2], B, h - r);
 		wlr_scene_node_set_position(&d->border[2]->node, -B, 0);
-		wlr_scene_rect_set_size(d->border[3], B, h);
+		wlr_scene_rect_set_size(d->border[3], B, h - r);
 		wlr_scene_node_set_position(&d->border[3]->node, w, 0);
 		for (int i = 1; i < 4; i++) wlr_scene_node_set_enabled(&d->border[i]->node, B > 0);
+		wlr_scene_node_set_enabled(&d->border[1]->node, B > 0 && r == 0);
+		wlr_scene_node_set_enabled(&d->bottom->node, r > 0);
 
 		int top = -T - B - HANDLE, left = -B - HANDLE;
 		int full_w = w + 2 * B, full_h = h + T + 2 * B;
@@ -336,19 +399,28 @@ void decor_update(struct flwm_view *view) {
 		/* corners above edges */
 		for (int i = 4; i < 8; i++) wlr_scene_node_raise_to_top(&d->handle[i]->node);
 
-		/* the shadow: sides and bottom, starting below the rounded title corners */
+		/* the shadow: sides and bottom, starting below the rounded title
+		 * corners; only outside the frame (rounded corners leave the
+		 * frame's corners clear, and a translucent window is not darkened) */
 		d->shadowed = shadowed;
+		int tr = title_radius(view);
 		for (int i = 0; i < 3; i++) {
-			int s = shadow_spread[i], sy = -T - B + 8;
-			wlr_scene_rect_set_size(d->shadow[i], w + 2 * (B + s), h + B + s - sy);
-			wlr_scene_node_set_position(&d->shadow[i]->node, -B - s, sy);
-			wlr_scene_node_set_enabled(&d->shadow[i]->node, shadowed);
+			int s = shadow_spread[i], sy = -T - B + tr + 1, bottom = h + B;
+			/* left, right: from sy down to the bottom ring; bottom: below the frame */
+			wlr_scene_rect_set_size(d->shadow[i][0], s, bottom + s - sy);
+			wlr_scene_node_set_position(&d->shadow[i][0]->node, -B - s, sy);
+			wlr_scene_rect_set_size(d->shadow[i][1], s, bottom + s - sy);
+			wlr_scene_node_set_position(&d->shadow[i][1]->node, w + B, sy);
+			wlr_scene_rect_set_size(d->shadow[i][2], w + 2 * B, s);
+			wlr_scene_node_set_position(&d->shadow[i][2]->node, -B, bottom);
+			for (int k = 0; k < 3; k++) wlr_scene_node_set_enabled(&d->shadow[i][k]->node, shadowed);
 		}
 	}
 	if (size_changed || active_changed) {
 		float bc[4];
 		argb_to_float(border_for(server, active), bc);
 		for (int i = 0; i < 4; i++) wlr_scene_rect_set_color(d->border[i], bc);
+		if (r > 0) render_bottom(view, r);
 	}
 	render_title(view);
 }

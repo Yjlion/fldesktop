@@ -93,6 +93,7 @@
 {"windows", "Hot Corners"},
 {"windows", "Title Bars and Shadows"},
 {"windows", "Title bar height:"},
+{"windows", "Window corners:"},
 {"windows", "The active window's border has the accent color"},
 {"windows", "Shadows under windows"},
 {"defaultapps", "Terminal:"},

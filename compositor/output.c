@@ -32,6 +32,8 @@ static void output_frame(struct wl_listener *listener, void *data) {
 	struct flwm_output *output = wl_container_of(listener, output, frame);
 	struct wlr_scene_output *scene_output = output->scene_output;
 	if (!scene_output) return;
+	/* rounded corners follow the windows' new buffers and states */
+	views_round_update(output->server);
 	if (!zoom_output_frame(output)) {
 		/* a fullscreen window that asks for tearing (games) gets async flips */
 		struct flwm_view *fs = output_fullscreen_view(output);

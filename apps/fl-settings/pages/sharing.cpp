@@ -138,17 +138,20 @@ public:
 
   void run(const char *what, std::vector<std::string> args) {
     if (!can_run_as_root()) {
-      fl_alert(_("%s needs pkexec (polkit)."), what);
+      status_error(format(_("%s needs pkexec (polkit)."), {what}));
       update();
       return;
     }
     busy = true;
     update();
+    status_busy(format(_("%s… (polkit asks for an administrator password)"), {what}));
     std::string w = what;
     run_helper(args, [this, w](int code, const std::string &out) {
       busy = false;
       // 126 / 127: the authentication was cancelled
-      if (code != 0 && code != 126 && code != 127) fl_alert(_("%s failed:\n%s"), w.c_str(), trim(out).c_str());
+      if (code == 0) status(format(_("%s: done"), {w}));
+      else if (code == 126 || code == 127) status_error(_("Not changed: the authentication was cancelled or failed."));
+      else status_error(format(_("%s failed: %s"), {w, trim(out)}));
       // the daemon takes a moment to come up or go away
       Fl::add_timeout(0.6, [](void *d) { ((SharingPage *)d)->update(); }, this);
       update();

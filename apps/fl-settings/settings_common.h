@@ -39,7 +39,8 @@ struct ConfigFile {
   std::string path;
   Ini ini;
   explicit ConfigFile(const std::string &p) : path(p) { ini.load(p); }
-  void save() { ini.save(path); }
+  // saves and says so in the status bar
+  void save();
 };
 
 std::string wm_ini_path();
@@ -65,7 +66,21 @@ Fl_Button *reset_button(int x, int y, ConfigFile &f, ConfigKeys keys, std::funct
 // The same for keys in several files (path, keys); afterwards the page is
 // made again from the files (reload_current_page()).
 Fl_Button *reset_page_button(int x, int y, std::vector<std::pair<std::string, ConfigKeys>> files);
-// Makes the page shown now again (main.cpp), e.g. after its settings changed.
+// Makes the page shown now again (main.cpp), e.g. after its settings changed;
+// a page with tabs comes back on the tab that was shown.
 void reload_current_page();
+
+// The status bar under the pages: every page reports there what it applied
+// and what failed, rather than in a box of its own or a dialog.
+//   status():       a short note ("Saved"), gone after a few seconds
+//   status_busy():  something that takes a while ("Saving… polkit asks for
+//                   a password"); stays until the next status
+//   status_error(): a failure, in the error colour; stays longer
+// Without a status bar (set_status_bar() not called) errors are shown in a
+// dialog and the rest is dropped.
+void set_status_bar(Fl_Box *b);
+void status(const std::string &msg);
+void status_busy(const std::string &msg);
+void status_error(const std::string &msg);
 
 } // namespace fld

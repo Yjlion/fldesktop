@@ -17,6 +17,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "fld/desktop_entry.h"
@@ -25,6 +26,7 @@
 #include "fld/util.h"
 #include "fld/widgets.h"
 #include "fld/window_size.h"
+#include "settings_common.h"
 #include "settings_page.h"
 #include "settings_cli.h"
 #include "settings_search.h"
@@ -144,6 +146,18 @@ static void rebuild_list() {
     g_entries.push_back(e);
     g_list->add(("  " + fld::escape_at(d.name)).c_str());
     g_list->icon(g_list->size(), fld::ui_icon_first({d.icon, "preferences-system"}, 16));
+  }
+  // pages this build left out, and the library each needed: dimmed, so it is
+  // clear why a page is missing (a search shows the ones it matches)
+  bool any_skipped = false;
+  for (auto &s : fld::skipped_pages()) {
+    if (!q.empty() && !matches(s.first, q)) continue;
+    if (!any_skipped) { add_header(_("Not in This Build")); any_skipped = true; }
+    Entry e;
+    e.label = s.first;
+    g_entries.push_back(e);
+    std::string line = fld::format(_("%s (needs %s)"), {s.first, s.second});
+    g_list->add(("  @i@C" + std::to_string((unsigned)fld::palette().fg_dim) + fld::escape_at(line)).c_str());
   }
   for (size_t i = 0; i < g_entries.size(); i++)
     if (g_entries[i].page_id == g_current) g_list->value((int)i + 1);
@@ -347,17 +361,37 @@ static void show_page(const std::string &asked) {
   g_win->redraw();
 }
 
+// the label of the tab shown in g (the first Fl_Tabs found), "" without tabs
+static std::string shown_tab(Fl_Group *g) {
+  for (int i = 0; i < g->children(); i++) {
+    Fl_Widget *c = g->child(i);
+    if (Fl_Tabs *t = dynamic_cast<Fl_Tabs *>(c)) return t->value() && t->value()->label() ? t->value()->label() : "";
+    if (Fl_Group *cg = c->as_group()) {
+      std::string s = shown_tab(cg);
+      if (!s.empty()) return s;
+    }
+  }
+  return "";
+}
+
 namespace fld {
 void reload_current_page() {
   auto it = g_created.find(g_current);
   if (it == g_created.end()) return;
   Fl_Group *g = it->second;
+  std::string tab = shown_tab(g);
   g_content->remove(g);
   g_page_min_h.erase(g);
   g_page_min_w.erase(g);
   g_created.erase(it);
   Fl::delete_widget(g);
   show_page(g_current);
+  auto now = g_created.find(g_current);
+  if (!tab.empty() && now != g_created.end())
+    if (Fl_Widget *t = find_tab(now->second, tab)) {
+      select_tabs_of(t);
+      now->second->redraw();
+    }
 }
 } // namespace fld
 
@@ -432,7 +466,10 @@ static void list_cb(Fl_Widget *, void *) {
     if (!e.focus.empty()) point_at(e.page_id, e.focus);
   } else {
     for (auto &d : g_external)
-      if (d.id == e.desktop_id) d.launch();
+      if (d.id == e.desktop_id) {
+        d.launch();
+        fld::status(fld::format(_("Starting %s…"), {d.name}));
+      }
     rebuild_list();
   }
 }
@@ -473,9 +510,10 @@ int main(int argc, char **argv) {
   fld::init_app("fl-settings", argc, argv);
   Fl::lock(); // pages with background work (sound, network) report via Fl::awake
 
-  // other settings programs ("More"): read after the window shows, as
-  // reading every desktop entry takes a moment
-  Fl::add_timeout(0.2, [](void *) {
+  // other settings programs ("More"): reading every desktop entry takes a
+  // moment, so it is done in the background and the list grows when it is
+  // done; the window shows at once
+  std::thread([] {
     // not the apps of pages we have (fl-<page>.desktop, or named here)
     std::set<std::string> ours{"fl-settings.desktop"};
     for (auto &p : fld::all_pages()) {
@@ -483,13 +521,19 @@ int main(int argc, char **argv) {
       if (p.id == "updates") ours.insert("fl-packages.desktop");
       if (p.id == "sound") ours.insert("fl-mixer.desktop");
     }
+    auto *found = new std::vector<fld::DesktopEntry>;
     for (auto &d : fld::all_applications()) {
       bool settings = std::find(d.categories.begin(), d.categories.end(), "Settings") != d.categories.end();
       if (!settings || ours.count(d.id)) continue;
-      g_external.push_back(d);
+      found->push_back(d);
     }
-    if (!g_external.empty()) rebuild_list();
-  });
+    Fl::awake([](void *p) {
+      auto *v = (std::vector<fld::DesktopEntry> *)p;
+      g_external = std::move(*v);
+      delete v;
+      if (!g_external.empty() && g_list) rebuild_list();
+    }, found);
+  }).detach();
 
   // fits small screens; the page area scrolls when it is shorter than a page
   int sx, sy, sw, sh;
@@ -540,10 +584,17 @@ int main(int argc, char **argv) {
   g_list->callback(list_cb);
   side->resizable(g_list);
   side->end();
-  g_content = new ContentArea(SIDE, 0, W - SIDE, H);
+  const int SB = 24; // the status bar
+  g_content = new ContentArea(SIDE, 0, W - SIDE, H - SB);
   g_content->box(FL_FLAT_BOX);
   g_content->color(p.bg2);
   g_content->end();
+  Fl_Box *bar = new Fl_Box(SIDE, H - SB, W - SIDE, SB);
+  bar->box(FL_FLAT_BOX);
+  bar->color(p.bg2);
+  bar->labelsize(fld::ui_size(12));
+  bar->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
+  fld::set_status_bar(bar);
   g_win->resizable(g_content);
   g_win->end();
   g_win->size_range(600, 320);

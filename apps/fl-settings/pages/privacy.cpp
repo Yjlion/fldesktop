@@ -97,6 +97,8 @@ public:
     cam_now->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
     f.note(_("The panel's indicator also names the programs recording from a microphone. Sound > Recording "
            "shows them with their volume."), 2);
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{desktop_ini_path(), {{"Privacy", "RememberRecent"}, {"Privacy", "RecentDays"}}}, {panel_ini_path(), {{"Panel", "PrivacyIndicator"}}}});
     g->end();
     end();
     update();

@@ -220,8 +220,6 @@
 {"login", "Restart and Shut Down buttons"},
 {"login", "Apply…"},
 {"login", "Revert"},
-{"login", "Saving… (polkit asks for an administrator password)"},
-{"login", "Not saved: the authentication was cancelled or failed."},
 {"login", "Appearance"},
 {"login", "Style:"},
 {"login", "Accent color:"},

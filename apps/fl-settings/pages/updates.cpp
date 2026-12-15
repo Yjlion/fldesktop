@@ -52,6 +52,8 @@ public:
       open->deactivate();
       f.note(_("fl-packages (PackageKit) is not installed."));
     }
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{fld_config_dir() + "/updates.ini", {{"Updates", "Check"}, {"Updates", "Notify"}}}});
     g->end();
     end();
   }

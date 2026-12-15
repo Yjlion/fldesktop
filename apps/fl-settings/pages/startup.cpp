@@ -121,7 +121,8 @@ public:
       bool on = list->checked(i + 1) != 0;
       if (on == entries[i].enabled) continue;
       std::string err;
-      if (!autostart::set_enabled(entries[i], on, user_dir(), err)) fl_alert("%s", err.c_str());
+      if (!autostart::set_enabled(entries[i], on, user_dir(), err)) status_error(err);
+      else status(_("Saved"));
       fill();
       return;
     }
@@ -130,7 +131,8 @@ public:
   void add_entry() {
     std::string name, exec, icon, comment, err;
     if (!ask_program(name, exec, icon, comment)) return;
-    if (autostart::add(user_dir(), name, exec, icon, comment, err).empty()) fl_alert("%s", err.c_str());
+    if (autostart::add(user_dir(), name, exec, icon, comment, err).empty()) status_error(err);
+    else status(_("Saved"));
     fill();
   }
 
@@ -138,7 +140,8 @@ public:
     int i = list->value() - 1;
     if (i < 0 || i >= (int)entries.size()) return;
     std::string err;
-    if (!autostart::remove(entries[i], user_dir(), err)) fl_alert("%s", err.c_str());
+    if (!autostart::remove(entries[i], user_dir(), err)) status_error(err);
+    else status(_("Saved"));
     fill();
   }
 };

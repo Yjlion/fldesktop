@@ -70,7 +70,8 @@ public:
       profile_btn[i]->type(FL_RADIO_BUTTON);
       profile_btn[i]->callback([](Fl_Widget *, void *d) {
         up::Client::get().set_profile((const char *)d, [](const std::string &e) {
-          if (!e.empty()) fl_alert(_("Could not change the power mode:\n%s"), escape_at(e).c_str());
+          if (!e.empty()) status_error(format(_("Could not change the power mode: %s"), {e}));
+          else status(_("Power mode changed"));
         });
       }, (void *)names[i]);
     }

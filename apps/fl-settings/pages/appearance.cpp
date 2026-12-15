@@ -235,6 +235,12 @@ public:
 
     f.space(4);
     f.note(_("The panel and desktop change right away; other applications use the new style the next time they start."), 2);
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{desktop_ini_path(), {{"Appearance", "Theme"}, {"Appearance", "PanelTheme"}, {"Appearance", "Accent"}, {"Appearance", "Scheme"}, {"Appearance", "Radius"},
+                         {"Appearance", "Font"}, {"Appearance", "FontSize"}, {"Appearance", "MonoFont"}, {"Appearance", "MonoFontSize"},
+                         {"Appearance", "IconsFollowAccent"}, {"Appearance", "ToolkitColors"}, {"General", "IconTheme"}}},
+                       {wm_ini_path(), {{"cursor", "theme"}, {"cursor", "size"}, {"appearance", "active_title"}, {"appearance", "active_text"},
+                         {"appearance", "inactive_title"}, {"appearance", "inactive_text"}}}});
     g->end();
     end();
   }

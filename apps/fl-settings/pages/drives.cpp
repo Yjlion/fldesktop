@@ -1,5 +1,5 @@
-// Removable Drives: what happens when a drive is plugged in ([Drives] in
-// desktop.ini, used by fl-panel)
+// Removable Media: what happens when a drive is plugged in ([Drives] in
+// desktop.ini, used by fl-panel). A tab of Devices.
 #include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
@@ -19,9 +19,9 @@ public:
   ConfigFile desk{desktop_ini_path()};
   Fl_Check_Button *automount, *autoopen;
 
-  DrivesPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
+  DrivesPage(int X, int Y, int W, int H, bool tab = false) : Fl_Group(X, Y, W, H) {
     int cy;
-    Fl_Group *g = page_group(X, Y, W, H, N_("Removable Drives"), cy);
+    Fl_Group *g = tab ? tab_group(X, Y, W, H, cy) : page_group(X, Y, W, H, N_("Removable Media"), cy);
     resizable(g);
     Form f(g, X + 24, cy, std::min(W - 48, 640));
     int wx, wy, ww;
@@ -46,6 +46,8 @@ public:
       disks->callback([](Fl_Widget *, void *) { spawn({"fl-disks"}); });
       f.note(_("Disks is an advanced tool: changing partitions can erase the data on a drive."), 1);
     }
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{desktop_ini_path(), {{"Drives", "Automount"}, {"Drives", "AutoOpen"}}}});
     g->end();
     end();
     update();
@@ -61,12 +63,14 @@ public:
 };
 
 Fl_Group *create(int x, int y, int w, int h) { return new DrivesPage(x, y, w, h); }
+// a tab of Devices (pages/devices.cpp)
+Fl_Group *create_tab(int x, int y, int w, int h) { return new DrivesPage(x, y, w, h, true); }
 
 } // namespace
 
 PageInfo page_drives() {
-  return {"drives", _("Removable Drives"), "drive-removable-media", "Hardware",
-          _("usb stick drive disk mount automount removable media sd card eject"), create};
+  return {"drives", _("Removable Media"), "drive-removable-media", "Hardware",
+          _("usb stick drive disk mount automount removable media sd card eject"), create, "devices", create_tab};
 }
 
 } // namespace fld

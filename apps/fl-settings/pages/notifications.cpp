@@ -97,6 +97,8 @@ public:
       p->save();
     }, this);
     fill();
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{notify_ini_path(), {{"Notifications", "DoNotDisturb"}, {"Notifications", "Timeout"}, {"Notifications", "HistorySize"}, {"Notifications", "Muted"}}}});
     g->end();
     end();
   }

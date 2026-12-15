@@ -9,6 +9,7 @@
 #include "fld/i18n.h"
 #include "fld/theme.h"
 #include "fld/util.h"
+#include "fld/widgets.h"
 #include "settings_page.h"
 
 namespace fld {
@@ -68,6 +69,47 @@ void Form::row(const char *label, int h, int &wx, int &wy, int &ww) {
 std::string wm_ini_path() { return fld_config_dir() + "/wm.ini"; }
 std::string desktop_ini_path() { return fld_config_dir() + "/desktop.ini"; }
 std::string panel_ini_path() { return fld_config_dir() + "/panel.ini"; }
+
+void ConfigFile::save() {
+  if (ini.save(path)) status(_("Saved"));
+  else status_error(format(_("Could not save %s"), {path}));
+}
+
+namespace {
+Fl_Box *g_status_bar;
+std::string g_status_text;
+
+void status_clear(void *) {
+  if (!g_status_bar) return;
+  g_status_bar->label(nullptr);
+  g_status_bar->redraw();
+}
+
+void status_show(const std::string &msg, Fl_Color c, double secs) {
+  if (!g_status_bar) return;
+  Fl::remove_timeout(status_clear);
+  g_status_text = escape_at(msg);
+  // one line: line breaks of messages from programs become spaces
+  for (char &ch : g_status_text) if (ch == '\n') ch = ' ';
+  g_status_bar->label(g_status_text.c_str());
+  g_status_bar->labelcolor(c);
+  g_status_bar->tooltip(g_status_text.c_str());
+  g_status_bar->redraw();
+  if (secs > 0) Fl::add_timeout(secs, status_clear);
+}
+} // namespace
+
+void set_status_bar(Fl_Box *b) { g_status_bar = b; }
+void status(const std::string &msg) { status_show(msg, palette().fg_dim, 3); }
+void status_busy(const std::string &msg) { status_show(msg, palette().fg, 0); }
+void status_error(const std::string &msg) {
+  if (!g_status_bar) {
+    fl_alert("%s", msg.c_str());
+    return;
+  }
+  status_show(msg, palette().danger, 12);
+  fl_beep();
+}
 
 void save_wm(ConfigFile &f) {
   f.save();

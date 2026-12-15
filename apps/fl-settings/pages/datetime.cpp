@@ -149,7 +149,9 @@ public:
   }
 
   void result(const char *what, int code, const std::string &out) {
-    if (code != 0) fl_alert(_("%s failed%s%s"), what, out.empty() ? "." : ":\n", out.c_str());
+    if (code == 0) status(format(_("%s: done"), {what}));
+    else if (out.empty()) status_error(format(_("%s failed."), {what}));
+    else status_error(format(_("%s failed: %s"), {what, trim(out)}));
     update();
   }
 
@@ -158,7 +160,7 @@ public:
     std::vector<std::string> cmd;
     if (timedated) cmd = timedatectl;
     else if (!can_run_as_root()) {
-      fl_alert(_("%s needs timedatectl (systemd) or pkexec (polkit)."), what);
+      status_error(format(_("%s needs timedatectl (systemd) or pkexec (polkit)."), {what}));
       update();
       return;
     } else {

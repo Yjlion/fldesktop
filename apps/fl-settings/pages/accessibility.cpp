@@ -103,6 +103,9 @@ public:
     bounce_ms->callback(cb, this);
     Fl_Box *ms = new Fl_Box(wx + bw + 92, wy, 40, 28, "ms");
     ms->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{desktop_ini_path(), {{"Appearance", "Contrast"}, {"Appearance", "TextScale"}}},
+                       {wm_ini_path(), {{"cursor", "size"}, {"accessibility", "sticky_keys"}, {"accessibility", "bounce_keys"}, {"appearance", "animations"}}}});
     g->end();
     end();
     update();

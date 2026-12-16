@@ -123,7 +123,7 @@ int AccentSwatches::handle(int e) {
         hover_ = i;
         if (i >= 0) {
           static std::string tip;
-          tip = i < (int)p.size() ? p[i].name : "Custom color…";
+          tip = i < (int)p.size() ? p[i].name : _("Custom color…");
           Fl_Tooltip::enter_area(this, 0, 0, w(), h(), tip.c_str());
         }
         redraw();
@@ -145,7 +145,7 @@ int AccentSwatches::handle(int e) {
         Fl_Color c = hex_color(custom_.empty() ? value_ : custom_);
         uchar r, g, b;
         Fl::get_color(c, r, g, b);
-        if (!fl_color_chooser("Accent color", r, g, b)) return 1;
+        if (!fl_color_chooser(_("Accent color"), r, g, b)) return 1;
         char hex[8];
         snprintf(hex, sizeof hex, "#%02x%02x%02x", r, g, b);
         value_ = hex;

@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "card.h"
 
 #include "codec.h"
@@ -32,7 +33,7 @@ static fld::Json json_strings(const std::vector<std::string> &v) {
 bool parse_card_json(const std::string &text, Card &card, std::string &err) {
   fld::Json root;
   if (!fld::Json::parse(text, root, &err) || !root.is_object()) {
-    if (err.empty()) err = "not a character card";
+    if (err.empty()) err = _("not a character card");
     return false;
   }
   // V2 and V3 keep the fields in "data"; V1 has them at the top
@@ -41,7 +42,7 @@ bool parse_card_json(const std::string &text, Card &card, std::string &err) {
   card.raw = d;
   card.name = str(d, "name");
   if (card.name.empty() && str(d, "first_mes").empty() && str(d, "description").empty()) {
-    err = "not a character card";
+    err = _("not a character card");
     return false;
   }
   card.description = str(d, "description");
@@ -95,7 +96,7 @@ bool read_card(const std::string &bytes, Card &card, std::string &err) {
       std::string json;
       if (base64_decode(*b, json) && parse_card_json(json, card, err)) return true;
     }
-    err = "this picture has no character card in it";
+    err = _("this picture has no character card in it");
     return false;
   }
   return parse_card_json(bytes, card, err);

@@ -8,6 +8,7 @@
 // org.fldesktop.GlobalShortcuts.Activate; we then send Activated and
 // Deactivated to the application's sessions. The Shortcuts page of Settings
 // lists and removes them.
+#include "fld/i18n.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Double_Window.H>
@@ -95,15 +96,15 @@ public:
 
   BindWindow(const std::string &hdl, const std::string &app, const std::vector<Wanted> &w,
              const std::vector<StoredShortcut> &old)
-      : Fl_Double_Window(480, 150 + 34 * (int)std::min<size_t>(w.size(), 8), "Keyboard Shortcuts"), wanted(w),
+      : Fl_Double_Window(480, 150 + 34 * (int)std::min<size_t>(w.size(), 8), _("Keyboard Shortcuts")), wanted(w),
         handle(hdl) {
     Fl_Box *t = new Fl_Box(16, 12, 448, 26);
     t->copy_label(fld::escape_at(app + " wants global keyboard shortcuts").c_str());
     t->labelfont(FL_HELVETICA_BOLD);
     t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     Fl_Box *n = new Fl_Box(16, 38, 448, 40,
-                           "They work in every window. Change or clear a key combination (for example "
-                           "Ctrl+Alt+K); an empty one is not bound.");
+                           _("They work in every window. Change or clear a key combination (for example "
+                           "Ctrl+Alt+K); an empty one is not bound."));
     n->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
     n->labelsize(12);
     n->labelcolor(fld::palette().fg_dim);
@@ -124,9 +125,9 @@ public:
       y += 34;
     }
     sc->end();
-    Fl_Button *c = new Fl_Button(240, h() - 44, 110, 30, "Cancel");
+    Fl_Button *c = new Fl_Button(240, h() - 44, 110, 30, _("Cancel"));
     c->callback([](Fl_Widget *b, void *) { ((BindWindow *)b->window())->finish(false); });
-    Fl_Return_Button *ok = new fld::ReturnButton(358, h() - 44, 106, 30, "Allow");
+    Fl_Return_Button *ok = new fld::ReturnButton(358, h() - 44, 106, 30, _("Allow"));
     ok->callback([](Fl_Widget *b, void *) { ((BindWindow *)b->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((BindWindow *)w)->finish(false); });

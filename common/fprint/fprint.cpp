@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fprint.h"
 
 #include <FL/Fl.H>
@@ -111,19 +112,19 @@ std::string finger_label(const std::string &f) {
 }
 
 std::string status_text(const std::string &r) {
-  if (r == "verify-match") return "Recognised";
-  if (r == "verify-no-match") return "Not recognised: try again or type the password";
-  if (r == "verify-retry-scan" || r == "enroll-retry-scan") return "Try again";
-  if (r == "verify-swipe-too-short" || r == "enroll-swipe-too-short") return "The swipe was too short: try again";
-  if (r == "verify-finger-not-centered" || r == "enroll-finger-not-centered") return "Put the finger in the middle of the reader";
-  if (r == "verify-remove-and-retry" || r == "enroll-remove-and-retry") return "Lift the finger and try again";
-  if (r == "verify-disconnected" || r == "enroll-disconnected") return "The fingerprint reader went away";
-  if (r == "enroll-stage-passed") return "Good. Again, a little differently";
-  if (r == "enroll-completed") return "Done";
-  if (r == "enroll-data-full") return "The reader has no room for more fingerprints";
-  if (r == "enroll-duplicate") return "This finger is enrolled already";
-  if (r == "enroll-failed") return "Enrolling failed";
-  return "The fingerprint reader had a problem";
+  if (r == "verify-match") return _("Recognised");
+  if (r == "verify-no-match") return _("Not recognised: try again or type the password");
+  if (r == "verify-retry-scan" || r == "enroll-retry-scan") return _("Try again");
+  if (r == "verify-swipe-too-short" || r == "enroll-swipe-too-short") return _("The swipe was too short: try again");
+  if (r == "verify-finger-not-centered" || r == "enroll-finger-not-centered") return _("Put the finger in the middle of the reader");
+  if (r == "verify-remove-and-retry" || r == "enroll-remove-and-retry") return _("Lift the finger and try again");
+  if (r == "verify-disconnected" || r == "enroll-disconnected") return _("The fingerprint reader went away");
+  if (r == "enroll-stage-passed") return _("Good. Again, a little differently");
+  if (r == "enroll-completed") return _("Done");
+  if (r == "enroll-data-full") return _("The reader has no room for more fingerprints");
+  if (r == "enroll-duplicate") return _("This finger is enrolled already");
+  if (r == "enroll-failed") return _("Enrolling failed");
+  return _("The fingerprint reader had a problem");
 }
 
 // ---- verify -------------------------------------------------------------------------
@@ -208,7 +209,7 @@ Verify::Verify(const std::string &user, std::function<void(Event, const std::str
     r = call(c, dev, kDevice, "VerifyStart", g_variant_new("(s)", "any"), nullptr, &err);
     if (r) {
       g_variant_unref(r);
-      event(READY, "Or touch the fingerprint reader");
+      event(READY, _("Or touch the fingerprint reader"));
       if (!s->stopping) g_main_loop_run(s->loop);
       GVariant *st = call(c, dev, kDevice, "VerifyStop", nullptr, nullptr);
       if (st) g_variant_unref(st);
@@ -269,7 +270,7 @@ Enroll::Enroll(const std::string &user, const std::string &finger,
     std::string err;
     GVariant *r = dev.empty() ? nullptr : call(c, dev, kDevice, "Claim", g_variant_new("(s)", s->user.c_str()), nullptr, &err);
     if (!r) {
-      progress(err.empty() ? "No fingerprint reader" : err, true, false);
+      progress(err.empty() ? _("No fingerprint reader") : err, true, false);
       if (c) g_object_unref(c);
       g_main_context_pop_thread_default(s->ctx);
       return;
@@ -298,7 +299,7 @@ Enroll::Enroll(const std::string &user, const std::string &finger,
     r = call(c, dev, kDevice, "EnrollStart", g_variant_new("(s)", s->finger.c_str()), nullptr, &err);
     if (r) {
       g_variant_unref(r);
-      progress("Put the finger on the reader", false, false);
+      progress(_("Put the finger on the reader"), false, false);
       if (!s->stopping) g_main_loop_run(s->loop);
       GVariant *st = call(c, dev, kDevice, "EnrollStop", nullptr, nullptr);
       if (st) g_variant_unref(st);
@@ -327,13 +328,13 @@ Enroll::~Enroll() {
 bool delete_all(const std::string &user, std::string &err) {
   GDBusConnection *c = system_bus();
   if (!c) {
-    err = "No system bus";
+    err = _("No system bus");
     return false;
   }
   std::string dev = default_device(c);
   bool ok = false;
   if (dev.empty()) {
-    err = "No fingerprint reader";
+    err = _("No fingerprint reader");
   } else if (GVariant *r = call(c, dev, kDevice, "Claim", g_variant_new("(s)", user.c_str()), nullptr, &err)) {
     g_variant_unref(r);
     // fprintd 1.92+: DeleteEnrolledFingers2 on the claimed device

@@ -3,6 +3,7 @@
 // minimap and status; lsp_commands.cpp the language server commands;
 // find.cpp find, replace and go to line.
 #pragma once
+#include "fld/i18n.h"
 #include "fld/window_move.h"
 #include "fld/json.h" // first: X11 headers define Bool
 // fl-edit: text editor for fldesktop
@@ -427,7 +428,7 @@ public:
     update_status();
   }
 
-  std::string display_name() const { return path.empty() ? "Untitled" : fld::basename(path); }
+  std::string display_name() const { return path.empty() ? std::string(_("Untitled")) : fld::basename(path); }
 
   bool load(const std::string &p) {
     std::string data;

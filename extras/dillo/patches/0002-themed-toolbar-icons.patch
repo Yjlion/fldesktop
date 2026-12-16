@@ -1,0 +1,131 @@
+Subject: fldesktop: the desktop's icon theme in the toolbar
+
+fl-dillo links the icon theme's toolbar icons into a folder and names it
+in the ui_icon_dir setting (DILLO_THEMERC). Dillo draws them at the size
+of its own icons, and keeps its own for any icon the folder lacks. FLTK's
+image formats (SVG, PNG) are linked for this, in the generated
+configure (configure.ac is left alone, so automake does not run again).
+
+SPDX-License-Identifier: GPL-3.0-or-later
+---
+--- a/configure
++++ b/configure
+@@ -7289,7 +7289,7 @@
+   FLTK_CXXFLAGS="`$FLTK_CONFIG --cxxflags`"
+ fi
+ if test -z "${FLTK_LIBS+set}"; then
+-  FLTK_LIBS="`$FLTK_CONFIG --ldflags`"
++  FLTK_LIBS="`$FLTK_CONFIG --use-images --ldflags`"
+ fi
+ 
+ { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether to link to X11" >&5
+--- a/src/prefs.c
++++ b/src/prefs.c
+@@ -122,6 +122,7 @@
+    prefs.start_page = a_Url_new(PREFS_START_PAGE, NULL);
+    prefs.new_tab_page = a_Url_new(PREFS_NEW_TAB_PAGE, NULL);
+    prefs.theme = dStrdup(PREFS_THEME);
++   prefs.ui_icon_dir = NULL;
+    prefs.ui_button_highlight_color = -1;
+    prefs.ui_fg_color = -1;
+    prefs.ui_main_bg_color = -1;
+@@ -168,4 +169,5 @@
+    a_Url_free(prefs.start_page);
+    a_Url_free(prefs.new_tab_page);
+    dFree(prefs.theme);
++   dFree(prefs.ui_icon_dir);
+ }
+--- a/src/prefs.h
++++ b/src/prefs.h
+@@ -66,6 +66,7 @@
+    bool_t show_tooltip;
+    bool_t show_ui_tooltip;
+    char *theme;
++   char *ui_icon_dir; /* fldesktop: the toolbar's icons (fl-dillo) */
+    int panel_size;
+    bool_t small_icons;
+    bool_t limit_text_width;
+--- a/src/prefsparser.cc
++++ b/src/prefsparser.cc
+@@ -228,6 +228,7 @@
+       { "small_icons", &prefs.small_icons, PREFS_BOOL, 0 },
+       { "start_page", &prefs.start_page, PREFS_URL, 0 },
+       { "theme", &prefs.theme, PREFS_STRING, 0 },
++      { "ui_icon_dir", &prefs.ui_icon_dir, PREFS_STRING, 0 },
+       { "ui_button_highlight_color", &prefs.ui_button_highlight_color,
+         PREFS_COLOR, 0 },
+       { "ui_fg_color", &prefs.ui_fg_color, PREFS_COLOR, 0 },
+--- a/src/ui.cc
++++ b/src/ui.cc
+@@ -32,6 +32,8 @@
+ 
+ // Include image data
+ #include "pixmaps.h"
++#include <FL/Fl_Shared_Image.H>
++#include "../dlib/dlib.h"
+ #include "uicmd.hh"
+ #include "history.h"
+ #include "nav.h"
+@@ -92,6 +94,54 @@
+ static struct iconset *icons = &standard_icons;
+ 
+ /*
++ * fldesktop: the desktop's icon theme in the toolbar. fl-dillo links the
++ * theme's icons into the folder ui_icon_dir names (back.svg, home.png...);
++ * an icon missing there keeps Dillo's own.
++ */
++static Fl_Image *themed_icon(const char *name, Fl_Image *own)
++{
++   static const char *const ext[] = {".svg", ".png"};
++   if (!own || !prefs.ui_icon_dir || !*prefs.ui_icon_dir)
++      return own;
++   fl_register_images();
++   for (int i = 0; i < 2; i++) {
++      char *path = dStrconcat(prefs.ui_icon_dir, "/", name, ext[i], NULL);
++      Fl_Shared_Image *img = Fl_Shared_Image::get(path);
++      dFree(path);
++      if (img && img->w() > 0 && img->h() > 0) {
++         /* drawn at the size of Dillo's icon, as pixels: the greyed
++          * copies below are made from it */
++         Fl_Image *px = img->copy(own->w(), own->h());
++         img->release();
++         return px;
++      }
++      if (img)
++         img->release();
++   }
++   return own;
++}
++
++static void theme_iconset(struct iconset *set)
++{
++   static struct iconset *done[2];
++   for (int i = 0; i < 2; i++)
++      if (done[i] == set)
++         return;
++   done[done[0] ? 1 : 0] = set;
++   set->ImgHome = themed_icon("home", set->ImgHome);
++   set->ImgReload = themed_icon("reload", set->ImgReload);
++   set->ImgSave = themed_icon("save", set->ImgSave);
++   set->ImgBook = themed_icon("bookmarks", set->ImgBook);
++   set->ImgTools = themed_icon("tools", set->ImgTools);
++   set->ImgClear = themed_icon("clear", set->ImgClear);
++   set->ImgSearch = themed_icon("search", set->ImgSearch);
++   set->ImgHelp = themed_icon("help", set->ImgHelp);
++   set->ImgLeft = themed_icon("back", set->ImgLeft);
++   set->ImgRight = themed_icon("forward", set->ImgRight);
++   set->ImgStop = themed_icon("stop", set->ImgStop);
++}
++
++/*
+  * Local sub classes
+  */
+ 
+@@ -607,6 +657,7 @@
+       icons = &small_icons;
+    else
+       icons = &standard_icons;
++   theme_iconset(icons);
+ 
+    pw = 70;
+    p_xpos = p_ypos = 0;

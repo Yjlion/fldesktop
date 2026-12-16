@@ -8,7 +8,7 @@ target_link_libraries(fl-media-player-util PUBLIC fld)
 pkg_check_modules(MEDIA_HELPERS_GLIB REQUIRED IMPORTED_TARGET glib-2.0)
 add_library(fl-media-helpers STATIC webhelpers.cpp)
 target_link_libraries(fl-media-helpers PUBLIC fl-media-player-util fld PkgConfig::MEDIA_HELPERS_GLIB)
-add_executable(fl-media-player main.cpp gst_player.cpp idle_inhibit.cpp ${MEDIA_PROTO})
+add_executable(fl-media-player main.cpp player_controls.cpp player_playlist.cpp player_menu.cpp gst_player.cpp idle_inhibit.cpp ${MEDIA_PROTO})
 target_include_directories(fl-media-player PRIVATE ${FLD_PROTO_OUT})
 target_link_libraries(fl-media-player PRIVATE fl-media-helpers fl-media-player-util fld-gst fld PkgConfig::WAYLAND_CLIENT)
 # MPRIS: the panel and the media keys control it

@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fpclient.h"
 
 #include <gio/gio.h>
@@ -31,13 +32,13 @@ namespace {
 
 std::string err_text(GError *e) {
   if (!e) return "";
-  if (g_error_matches(e, G_IO_ERROR, G_IO_ERROR_CANCELLED)) return "Canceled.";
+  if (g_error_matches(e, G_IO_ERROR, G_IO_ERROR_CANCELLED)) return _("Canceled.");
   std::string m = e->message;
-  if (g_error_matches(e, FLATPAK_ERROR, FLATPAK_ERROR_ALREADY_INSTALLED)) return "It is already installed.";
-  if (g_error_matches(e, FLATPAK_ERROR, FLATPAK_ERROR_NOT_INSTALLED)) return "It is not installed.";
-  if (g_error_matches(e, FLATPAK_ERROR, FLATPAK_ERROR_REMOTE_NOT_FOUND)) return "The source was not found: " + m;
+  if (g_error_matches(e, FLATPAK_ERROR, FLATPAK_ERROR_ALREADY_INSTALLED)) return _("It is already installed.");
+  if (g_error_matches(e, FLATPAK_ERROR, FLATPAK_ERROR_NOT_INSTALLED)) return _("It is not installed.");
+  if (g_error_matches(e, FLATPAK_ERROR, FLATPAK_ERROR_REMOTE_NOT_FOUND)) return fld::format(_("The source was not found: %s"), {m});
   if (g_error_matches(e, FLATPAK_ERROR, FLATPAK_ERROR_PERMISSION_DENIED))
-    return "You are not allowed to do this.\n\n" + m;
+    return fld::format(_("You are not allowed to do this.\n\n%s"), {m});
   return m;
 }
 
@@ -510,10 +511,10 @@ struct TxCtx {
 const char *op_verb(FlatpakTransactionOperationType t) {
   switch (t) {
   case FLATPAK_TRANSACTION_OPERATION_INSTALL:
-  case FLATPAK_TRANSACTION_OPERATION_INSTALL_BUNDLE: return "Installing";
-  case FLATPAK_TRANSACTION_OPERATION_UPDATE: return "Updating";
-  case FLATPAK_TRANSACTION_OPERATION_UNINSTALL: return "Removing";
-  default: return "Working on";
+  case FLATPAK_TRANSACTION_OPERATION_INSTALL_BUNDLE: return _("Installing %s");
+  case FLATPAK_TRANSACTION_OPERATION_UPDATE: return _("Updating %s");
+  case FLATPAK_TRANSACTION_OPERATION_UNINSTALL: return _("Removing %s");
+  default: return _("Working on %s");
   }
 }
 
@@ -549,8 +550,8 @@ void on_new_operation(FlatpakTransaction *, FlatpakTransactionOperation *op, Fla
                       gpointer d) {
   TxCtx *c = (TxCtx *)d;
   c->index++;
-  std::string what = std::string(op_verb(flatpak_transaction_operation_get_operation_type(op))) + " " +
-                     ref_id(g2s(flatpak_transaction_operation_get_ref(op)));
+  std::string what = fld::format(op_verb(flatpak_transaction_operation_get_operation_type(op)),
+                                 {ref_id(g2s(flatpak_transaction_operation_get_ref(op)))});
   if (c->total > 1) what += " (" + std::to_string(c->index) + "/" + std::to_string(c->total) + ")";
   flatpak_transaction_progress_set_update_frequency(p, 300);
   g_signal_connect_data(p, "changed", G_CALLBACK(on_progress_changed), new PCtx{c, what}, free_pctx,
@@ -618,7 +619,7 @@ Job run_tx(const std::string &installation, ProgressFn progress, Done done,
       err = err_text(e);
     }
     if (err.empty()) err = tc.error;
-    if (err.empty() && g_cancellable_is_cancelled(cancel)) err = "Canceled.";
+    if (err.empty() && g_cancellable_is_cancelled(cancel)) err = _("Canceled.");
     g_clear_error(&e);
     if (t) g_object_unref(t);
     if (inst) g_object_unref(inst);
@@ -662,19 +663,19 @@ void load_catalog(bool refresh, std::function<void(Catalog &)> done, ProgressFn 
         if (refresh || !have) {
           if (progress) {
             Progress p;
-            p.status = "Downloading the catalog of " + name;
+            p.status = fld::format(_("Downloading the catalog of %s"), {name});
             fld::ui_call([progress, p] { progress(p); });
           }
           gboolean changed = FALSE;
           if (!flatpak_installation_update_appstream_full_sync(inst, name.c_str(), nullptr, nullptr, nullptr,
                                                                &changed, nullptr, &e)) {
-            if (cat.error.empty()) cat.error = "Could not download the catalog of " + name + ": " + err_text(e);
+            if (cat.error.empty()) cat.error = fld::format(_("Could not download the catalog of %1: %2"), {name, err_text(e)});
             g_clear_error(&e);
           }
         }
         if (progress) {
           Progress p;
-          p.status = "Reading the catalog of " + name;
+          p.status = fld::format(_("Reading the catalog of %s"), {name});
           fld::ui_call([progress, p] { progress(p); });
         }
         parse_appstream(name, dir, apps);
@@ -747,7 +748,7 @@ void load_catalog(bool refresh, std::function<void(Catalog &)> done, ProgressFn 
         if (a.name.empty()) a.name = a.id;
         a.version = g2s(flatpak_ref_get_branch(FLATPAK_REF(r)));
         a.summary = g2s(flatpak_installed_ref_get_appdata_summary(r));
-        if (a.summary.empty()) a.summary = "Runtime " + a.ref;
+        if (a.summary.empty()) a.summary = fld::format(_("Runtime %s"), {a.ref});
         a.installed_size = flatpak_installed_ref_get_installed_size(r);
         runtimes.push_back(a);
       }
@@ -848,7 +849,7 @@ Job install_file(const std::string &path, bool user, ProgressFn progress, Done d
     run_bg([p, user, done] {
       std::string data, err;
       GError *e = nullptr;
-      if (!fld::read_file(p, data)) err = "Cannot read " + p;
+      if (!fld::read_file(p, data)) err = fld::format(_("Cannot read %s"), {p});
       else {
         GBytes *b = g_bytes_new(data.data(), data.size());
         std::string name = fld::basename(p);
@@ -894,7 +895,7 @@ void add_flathub(bool user, Done done) {
     cmd.push_back("https://dl.flathub.org/repo/flathub.flatpakrepo");
     std::string out;
     int rc = fld::which("flatpak").empty() ? -1 : fld::run_capture(cmd, out);
-    std::string err = rc == 0 ? "" : rc < 0 ? "The flatpak command is not installed." : "Adding Flathub failed.\n\n" + out;
+    std::string err = rc == 0 ? "" : rc < 0 ? std::string(_("The flatpak command is not installed.")) : fld::format(_("Adding Flathub failed.\n\n%s"), {out});
     fld::ui_call([done, err] { done(err); });
   });
 }
@@ -907,8 +908,8 @@ void run_flatpak(std::vector<std::string> cmd, Done done) {
   run_bg([cmd, done] {
     std::string out;
     int rc = fld::which(cmd[0]).empty() ? -1 : fld::run_capture(cmd, out);
-    std::string err = rc == 0 ? "" : rc < 0 ? "The " + cmd[0] + " command is not installed." : fld::trim(out);
-    if (rc > 0 && err.empty()) err = "flatpak failed (exit status " + std::to_string(rc) + ").";
+    std::string err = rc == 0 ? "" : rc < 0 ? fld::format(_("The %s command is not installed."), {cmd[0]}) : fld::trim(out);
+    if (rc > 0 && err.empty()) err = fld::format(_("flatpak failed (exit status %s)."), {std::to_string(rc)});
     fld::ui_call([done, err] { done(err); });
   });
 }
@@ -999,7 +1000,7 @@ void launch(const App &app, Done done) {
   if (app.installation == "user") cmd.push_back("--user");
   cmd.push_back(app.id);
   bool ok = fld::spawn(cmd);
-  if (done) done(ok ? "" : "Could not start " + app.id);
+  if (done) done(ok ? "" : fld::format(_("Could not start %s"), {app.id}));
 }
 
 std::string metadata(const App &app) {
@@ -1098,7 +1099,7 @@ void ref_info(const App &app, std::function<void(const RefInfo &)> done) {
       for (auto &r : refs)
         if (r.ref == ref) self = &r;
     if (!self) {
-      info.error = "It is not installed.";
+      info.error = _("It is not installed.");
       fld::ui_call([done, info] { done(info); });
       return;
     }
@@ -1208,13 +1209,13 @@ const std::vector<std::string> &browse_categories() {
 
 std::string category_label(const std::string &c) {
   static const std::pair<const char *, const char *> names[] = {
-      {"AudioVideo", "Audio & Video"}, {"Development", "Development"}, {"Education", "Education"},
-      {"Game", "Games"},               {"Graphics", "Graphics & Photography"}, {"Network", "Internet"},
-      {"Office", "Office"},            {"Science", "Science"},          {"System", "System"},
-      {"Utility", "Utilities"},
+      {"AudioVideo", N_("Audio & Video")}, {"Development", N_("Development")}, {"Education", N_("Education")},
+      {"Game", N_("Games")},               {"Graphics", N_("Graphics & Photography")}, {"Network", N_("Internet")},
+      {"Office", N_("Office")},            {"Science", N_("Science")},          {"System", N_("System")},
+      {"Utility", N_("Utilities")},
   };
   for (auto &n : names)
-    if (c == n.first) return n.second;
+    if (c == n.first) return _(n.second);
   return c;
 }
 

@@ -147,17 +147,21 @@ public:
       def->value(1);
       def->selection_color(fl_darker(palette().bg));
       Fl_Input *in = new Fl_Input(wx + 196, wy, std::max(80, ww - 196), 28);
-      in->value("Text field");
+      in->value(_("Text field"));
       in->tooltip(_("Sample text field"));
-      Fl_Check_Button *cb = new fld::CheckButton(wx, wy + 34, 90, 26, _("Check"));
+      // as wide as their (translated) labels
+      fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
+      const int cw = std::max(90, (int)fl_width(_("Check")) + 32), rw = std::max(80, (int)fl_width(_("Radio")) + 32);
+      Fl_Check_Button *cb = new fld::CheckButton(wx, wy + 34, cw, 26, _("Check"));
       cb->value(1);
-      Fl_Round_Button *rb = new fld::RadioButton(wx + 92, wy + 34, 80, 26, _("Radio"));
+      Fl_Round_Button *rb = new fld::RadioButton(wx + cw + 2, wy + 34, rw, 26, _("Radio"));
       rb->type(FL_RADIO_BUTTON);
       rb->value(1);
-      Fl_Slider *sl = new Fl_Slider(wx + 176, wy + 37, 110, 20);
+      const int sx = wx + cw + rw + 6;
+      Fl_Slider *sl = new Fl_Slider(sx, wy + 37, 110, 20);
       sl->type(FL_HOR_NICE_SLIDER);
       sl->value(0.6);
-      Fl_Progress *pr = new Fl_Progress(wx + 296, wy + 37, std::max(60, ww - 296), 20);
+      Fl_Progress *pr = new Fl_Progress(sx + 120, wy + 37, std::max(60, ww - (sx + 120 - wx)), 20);
       pr->value(60);
       pr->selection_color(palette().accent);
       pv->end();
@@ -235,6 +239,12 @@ public:
 
     f.space(4);
     f.note(_("The panel and desktop change right away; other applications use the new style the next time they start."), 2);
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{desktop_ini_path(), {{"Appearance", "Theme"}, {"Appearance", "PanelTheme"}, {"Appearance", "Accent"}, {"Appearance", "Scheme"}, {"Appearance", "Radius"},
+                         {"Appearance", "Font"}, {"Appearance", "FontSize"}, {"Appearance", "MonoFont"}, {"Appearance", "MonoFontSize"},
+                         {"Appearance", "IconsFollowAccent"}, {"Appearance", "ToolkitColors"}, {"General", "IconTheme"}}},
+                       {wm_ini_path(), {{"cursor", "theme"}, {"cursor", "size"}, {"appearance", "active_title"}, {"appearance", "active_text"},
+                         {"appearance", "inactive_title"}, {"appearance", "inactive_text"}}}});
     g->end();
     end();
   }

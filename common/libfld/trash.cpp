@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fld/trash.h"
 #include "fld/ini.h"
 #include "fld/util.h"
@@ -153,7 +154,7 @@ bool copy_recursive(const std::string &src, const std::string &dst, std::string 
   if (S_ISDIR(st.st_mode)) {
     // refuse to copy a directory into itself
     std::string as = abs_path(src) + "/", ad = abs_path(dst) + "/";
-    if (starts_with(ad, as)) { if (error) *error = "Cannot copy a folder into itself"; return false; }
+    if (starts_with(ad, as)) { if (error) *error = _("Cannot copy a folder into itself"); return false; }
     if (mkdir(dst.c_str(), (st.st_mode & 07777) | 0700) != 0) { set_err(error, dst); return false; }
     bool ok = true;
     for (auto &n : list_dir(src, true))

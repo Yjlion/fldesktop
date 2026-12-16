@@ -1,4 +1,5 @@
 // fl-network: NetworkManager preferences for fldesktop
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Double_Window.H>
 
@@ -19,7 +20,7 @@ int main(int argc, char **argv) {
   fld::init_app("fl-network", argc, argv);
   Fl::lock();
   nm::Client::get().start();
-  Fl_Double_Window *win = new Fl_Double_Window(860, 560, "Network");
+  Fl_Double_Window *win = new Fl_Double_Window(860, 560, _("Network"));
   nm::NetworkView *view = new nm::NetworkView(0, 0, 860, 560);
   win->resizable(view);
   win->end();

@@ -7,6 +7,7 @@
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Spinner.H>
 #include <algorithm>
+#include <cstdlib>
 
 #include "fld/ini.h"
 #include "fld/util.h"
@@ -16,6 +17,17 @@
 
 namespace fld {
 namespace {
+
+// wm.ini [appearance] corner_radius (fl-wm's round.c): -1 is not written
+struct CornerPreset {
+  const char *label;
+  int radius;
+};
+const CornerPreset kCorners[] = {
+    {N_("Rounded title bar"), -1}, {N_("Square"), 0}, {N_("Slightly rounded"), 6},
+    {N_("Rounded"), 10}, {N_("Very rounded"), 16},
+};
+const int kNCorners = (int)(sizeof kCorners / sizeof kCorners[0]);
 
 const char *const B = "behaviour";
 const char *const A = "appearance";
@@ -40,6 +52,7 @@ public:
   ConfigFile wm{wm_ini_path()};
   Fl_Check_Button *ffm, *switcher, *drag_snap, *assist, *shadows, *accent_border, *restore, *tiling, *per_output;
   Fl_Spinner *workspaces, *title_height;
+  Fl_Choice *corners;
   Fl_Choice *drag_mod, *corner[4];
 
   WindowsPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
@@ -95,6 +108,10 @@ public:
     title_height->step(1);
     title_height->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
     title_height->callback(cb, this);
+    f.row(_("Window corners:"), 28, wx, wy, ww);
+    corners = new Fl_Choice(wx, wy, 240, 28);
+    for (auto &c : kCorners) corners->add(_(c.label));
+    corners->callback(cb, this);
     accent_border = check(f, _("The active window's border has the accent color"));
     shadows = check(f, _("Shadows under windows"));
     f.note(_("Title bar colors follow the theme (Appearance)."));
@@ -104,7 +121,7 @@ public:
                  {{B, "focus_follows_mouse"}, {B, "switcher"}, {B, "workspaces"}, {B, "restore_session"}, {B, "workspaces_per_output"}, {B, "drag_snap"}, {B, "tiling"},
                   {B, "snap_assist"}, {B, "drag_modifier"}, {B, kCornerKeys[0]}, {B, kCornerKeys[1]},
                   {B, kCornerKeys[2]}, {B, kCornerKeys[3]}, {A, "title_height"}, {A, "accent_border"},
-                  {A, "shadows"}},
+                  {A, "shadows"}, {A, "corner_radius"}},
                  [this] { load(); });
     g->end();
     end();
@@ -143,6 +160,11 @@ public:
     title_height->value(std::clamp(wm.ini.get_int(A, "title_height", 30), 18, 60));
     accent_border->value(wm.ini.get_bool(A, "accent_border", true));
     shadows->value(wm.ini.get_bool(A, "shadows", true));
+    // the preset nearest to corner_radius (none set: the title bar's corners)
+    int r = wm.ini.get_int(A, "corner_radius", -1), best = 0;
+    for (int i = 1; i < kNCorners; i++)
+      if (std::abs(kCorners[i].radius - r) < std::abs(kCorners[best].radius - r)) best = i;
+    corners->value(best);
   }
 
   void save() {
@@ -166,6 +188,9 @@ public:
     if (th >= 18 && th <= 60) wm.ini.set_int(A, "title_height", th);
     wm.ini.set_bool(A, "accent_border", accent_border->value());
     wm.ini.set_bool(A, "shadows", shadows->value());
+    int c = corners->value();
+    if (c <= 0) wm.ini.remove(A, "corner_radius");
+    else if (c < kNCorners) wm.ini.set_int(A, "corner_radius", kCorners[c].radius);
     save_wm(wm);
   }
 };
@@ -177,7 +202,7 @@ Fl_Group *create(int x, int y, int w, int h) { return new WindowsPage(x, y, w, h
 PageInfo page_windows() {
   return {"windows", _("Windows & Workspaces"), "preferences-system-windows", "Personal",
           _("windows workspaces virtual desktops focus follows mouse snap snapping tiling assist drag move "
-            "modifier super alt hot corners title bar height shadows border alt tab switcher session restore reopen"),
+            "modifier super alt hot corners title bar height shadows border rounded round corners radius alt tab switcher session restore reopen"),
           create};
 }
 

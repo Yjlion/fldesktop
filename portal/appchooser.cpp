@@ -1,4 +1,5 @@
 // org.freedesktop.impl.portal.AppChooser: "Open with" dialog
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -37,7 +38,7 @@ public:
   std::string last;
 
   ChooserWindow(GDBusMethodInvocation *i, const std::string &h, const std::string &what, const std::string &last_choice)
-      : Fl_Double_Window(420, 440, "Open With"), inv(i), handle(h), last(last_choice) {
+      : Fl_Double_Window(420, 440, _("Open With")), inv(i), handle(h), last(last_choice) {
     title = new Fl_Box(16, 12, 388, 44);
     title->copy_label(fld::escape_at(what).c_str());
     title->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
@@ -52,9 +53,9 @@ public:
         w->finish(true);
       }
     }, this);
-    Fl_Button *cancel = new Fl_Button(188, 396, 104, 30, "Cancel");
+    Fl_Button *cancel = new Fl_Button(188, 396, 104, 30, _("Cancel"));
     cancel->callback([](Fl_Widget *w, void *) { ((ChooserWindow *)w->window())->finish(false); });
-    Fl_Return_Button *ok = new fld::ReturnButton(300, 396, 104, 30, "Open");
+    Fl_Return_Button *ok = new fld::ReturnButton(300, 396, 104, 30, _("Open"));
     ok->callback([](Fl_Widget *w, void *) { ((ChooserWindow *)w->window())->finish(true); });
     end();
     resizable(list);
@@ -141,10 +142,10 @@ void appchooser_call(const std::string &method, GVariant *params, GDBusMethodInv
   g_variant_unref(choices);
   g_variant_unref(options);
   std::string what;
-  if (!file.empty()) what = "Open \"" + file + "\" with:";
-  else if (!uri.empty()) what = "Open " + uri + " with:";
-  else if (!type.empty()) what = "Open " + fld::mime_description(type) + " with:";
-  else what = "Choose an application:";
+  if (!file.empty()) what = fld::format(_("Open \"%s\" with:"), {file});
+  else if (!uri.empty()) what = fld::format(_("Open %s with:"), {uri});
+  else if (!type.empty()) what = fld::format(_("Open %s with:"), {fld::mime_description(type)});
+  else what = _("Choose an application:");
   std::string h = handle;
   fld::ui_call([inv, h, what, last, c] {
     ChooserWindow *w = new ChooserWindow(inv, h, what, last);

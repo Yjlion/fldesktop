@@ -1,5 +1,6 @@
 // fl-media-player: video and music player for fldesktop, built on GStreamer
 // (fl-video before 0.1.4)
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Check_Button.H>
@@ -39,286 +40,27 @@
 #include "mpris_server.h"
 #endif
 
-// the controls: a row with the times and the seek bar, a row of buttons
-static const int BAR = 78;
-static const int SIDE = 300; // the playlist sidebar
+#include "player_app.h"
 
-struct Settings {
-  double volume = 100;
-  bool resume = true;
-  bool playlist = false; // the sidebar shows
-  bool shuffle = false;
-  int repeat = 0;        // media::Repeat
-  bool replaygain = true; // volume levelling from ReplayGain tags
-  std::vector<double> eq = std::vector<double>(10, 0.0); // the equalizer, dB
-  std::string theme = "auto"; // auto (the desktop's), light or dark
-} S;
+Settings S;
+VideoWindow *g_win;
+Player *g_player;
+fgst::FrameView *g_surface;
+Fl_Group *g_bar;
+fld::Slider *g_seek, *g_vol;
+Fl_Box *g_time;
+Fl_Button *g_total;
+bool g_show_left = false;
+fld::FlatButton *g_prev, *g_next, *g_mute, *g_full, *g_menu;
+bool g_fullscreen = false, g_bar_visible = true, g_force_sw = false;
+bool g_gl_deferred = false;
+bool g_seeking = false;
+Fl_Group *g_side;
+Fl_Hold_Browser *g_list;
+fld::FlatButton *g_shuffle_btn, *g_repeat_btn, *g_list_btn;
+std::map<fld::FlatButton *, std::pair<std::string, std::string>> g_icons;
+PlayButton *g_play_btn;
 
-static std::string settings_path() { return fld::fld_config_dir() + "/media-player.ini"; }
-
-static void load_settings() {
-  fld::Ini c;
-  // fl-video kept its settings in video.ini
-  if (!c.load(settings_path())) c.load(fld::fld_config_dir() + "/video.ini");
-  S.volume = std::max(0.0, std::min(130.0, c.get_double("Video", "Volume", 100)));
-  S.resume = c.get_bool("Video", "ResumePlayback", true);
-  S.playlist = c.get_bool("Player", "ShowPlaylist", false);
-  S.shuffle = c.get_bool("Player", "Shuffle", false);
-  S.repeat = std::max(0, std::min(2, c.get_int("Player", "Repeat", 0)));
-  S.replaygain = c.get_bool("Player", "ReplayGain", true);
-  auto eq = fld::split(c.get("Player", "Equalizer", ""), ',');
-  for (size_t i = 0; i < eq.size() && i < 10; i++) S.eq[i] = atof(eq[i].c_str());
-  S.theme = fld::lower(fld::trim(c.get("Player", "Theme", "auto")));
-  if (S.theme != "light" && S.theme != "dark") S.theme = "auto";
-}
-
-static void save_settings() {
-  fld::Ini c;
-  c.load(settings_path());
-  c.set_int("Video", "Volume", (int)std::lround(S.volume));
-  c.set_bool("Video", "ResumePlayback", S.resume);
-  c.set_bool("Player", "ShowPlaylist", S.playlist);
-  c.set_bool("Player", "Shuffle", S.shuffle);
-  c.set_int("Player", "Repeat", S.repeat);
-  c.set_bool("Player", "ReplayGain", S.replaygain);
-  std::string eq;
-  for (size_t i = 0; i < S.eq.size(); i++) {
-    char b[16];
-    snprintf(b, sizeof b, "%s%.1f", i ? "," : "", S.eq[i]);
-    eq += b;
-  }
-  c.set("Player", "Equalizer", eq);
-  c.set("Player", "Theme", S.theme);
-  c.save(settings_path());
-}
-
-// ---------------------------------------------------------------------------
-
-class VideoWindow;
-static VideoWindow *g_win;
-static Player *g_player;
-static fgst::FrameView *g_surface;
-static Fl_Group *g_bar;
-static fld::Slider *g_seek, *g_vol;
-static Fl_Box *g_time;     // elapsed
-static Fl_Button *g_total; // the length, or the time left
-static bool g_show_left = false;  // g_total shows the time left (click it)
-static fld::FlatButton *g_prev, *g_next, *g_mute, *g_full, *g_menu;
-static bool g_fullscreen = false, g_bar_visible = true, g_force_sw = false;
-// OpenGL (Mesa: tens of MB) waits for the first video; music and an empty
-// window need only the software surface
-static bool g_gl_deferred = false;
-static bool g_seeking = false;
-// the playlist sidebar
-static Fl_Group *g_side;
-static Fl_Hold_Browser *g_list;
-static fld::FlatButton *g_shuffle_btn, *g_repeat_btn, *g_list_btn;
-static void fill_playlist();
-static void update_mpris();
-
-static void layout();
-static void restyle();
-static void set_theme(const std::string &t);
-static void update_play_button();
-static void show_menu(int x, int y);
-static void toggle_fullscreen();
-
-// the icon of each button, so a theme change can draw them again in the new colours
-static std::map<fld::FlatButton *, std::pair<std::string, std::string>> g_icons;
-
-static Fl_Color icon_ink(fld::FlatButton *b) { return b->labelcolor(); }
-
-static void set_icon(fld::FlatButton *b, const char *icon, const char *fallback) {
-  g_icons[b] = {icon, fallback};
-  // single-colour icons in the button's text colour, so they read on the bar
-  // in the light and the dark theme alike
-  if (Fl_Image *img = fld::ui_icon(icon, 20, icon_ink(b))) {
-    b->icon_image(img);
-    b->label(nullptr);
-  } else {
-    b->icon_image(nullptr);
-    b->label(fallback);
-  }
-}
-
-// The play button: a round accent button, the largest of the bar
-class PlayButton : public fld::FlatButton {
-public:
-  using fld::FlatButton::FlatButton;
-  int handle(int e) override {
-    if (e == FL_ENTER || e == FL_LEAVE) {
-      hover_ = e == FL_ENTER;
-      redraw();
-    }
-    return fld::FlatButton::handle(e);
-  }
-protected:
-  void draw() override {
-    const fld::Palette &p = fld::palette();
-    fl_color(color());
-    fl_rectf(x(), y(), w(), h());
-    int d = std::min(w(), h()) - 2;
-    int cx = x() + (w() - d) / 2, cy = y() + (h() - d) / 2;
-    Fl_Color c = p.accent;
-    if (!active_r()) c = fl_color_average(c, color(), 0.45f);
-    else if (value() || Fl::pushed() == this) c = fl_color_average(c, FL_BLACK, 0.8f);
-    else if (hover_) c = fl_color_average(c, FL_WHITE, 0.85f);
-    fl_color(c);
-    fl_pie(cx, cy, d, d, 0, 360);
-    if (Fl_Image *img = image_) img->draw(x() + (w() - img->w()) / 2, y() + (h() - img->h()) / 2);
-    else if (label()) {
-      fl_color(p.accent_fg);
-      fl_font(labelfont(), labelsize());
-      fl_draw(label(), x(), y(), w(), h(), FL_ALIGN_CENTER, nullptr, 0);
-    }
-  }
-public:
-  Fl_Image *image_ = nullptr;
-private:
-  bool hover_ = false;
-};
-static PlayButton *g_play_btn;
-
-// ---- open ---------------------------------------------------------------------------
-
-static void open_files(const std::vector<std::string> &files, bool append) {
-  bool first = true;
-  for (auto &f : files) {
-    if (video::is_subtitle(f) && g_player->has_media()) {
-      g_player->add_subtitle(f);
-      continue;
-    }
-    g_player->load(f, append || !first);
-    first = false;
-  }
-}
-
-static const char *kMediaFilter =
-    "Media Files (*.{mp4,m4v,mkv,webm,avi,mov,wmv,flv,ogv,mpg,mpeg,ts,m2ts,3gp,mp3,ogg,oga,opus,flac,wav,m4a,aac,"
-    "wma,mka,m3u,m3u8,pls})\tVideo (*.{mp4,m4v,mkv,webm,avi,mov,wmv,flv,ogv,mpg,mpeg,ts,m2ts,3gp})\t"
-    "Audio (*.{mp3,ogg,oga,opus,flac,wav,m4a,aac,wma,mka})\tAll Files (*)";
-
-static std::string g_last_dir;
-
-static void open_dialog(bool append) {
-  std::string dir = g_last_dir.empty() ? fld::user_dir("VIDEOS") : g_last_dir;
-  if (g_last_dir.empty() && S.playlist && fld::is_dir(fld::user_dir("MUSIC"))) dir = fld::user_dir("MUSIC");
-  if (dir.empty() || !fld::is_dir(dir)) dir = fld::home_dir();
-  Fl_File_Chooser fc(dir.c_str(), kMediaFilter, Fl_File_Chooser::MULTI, append ? "Add to Playlist" : "Open Media");
-  fc.show();
-  while (fc.shown()) Fl::wait();
-  std::vector<std::string> files;
-  for (int i = 1; i <= fc.count(); i++)
-    if (fc.value(i)) files.push_back(fc.value(i));
-  if (!files.empty()) g_last_dir = fld::dirname(files[0]);
-  open_files(files, append);
-}
-
-static void open_url() {
-  const char *u = fl_input("Open a network stream or web address:", "");
-  if (u && *u) open_files({fld::trim(u)}, false);
-}
-
-static void add_subtitles() {
-  std::string dir = g_last_dir.empty() ? fld::home_dir() : g_last_dir;
-  const char *f = fl_file_chooser("Load Subtitles", "Subtitles (*.{srt,ass,ssa,vtt,sub})\tAll Files (*)",
-                                  dir.c_str(), 0);
-  if (f) g_player->add_subtitle(f);
-}
-
-// ---- controls ---------------------------------------------------------------------------
-
-static void update_time() {
-  double pos = g_player->has_media() ? g_player->position() : -1, dur = g_player->has_media() ? g_player->duration() : -1;
-  g_time->copy_label(video::format_time(pos).c_str());
-  std::string total = g_show_left && dur > 0 && pos >= 0 ? "−" + video::format_time(std::max(0.0, dur - pos))
-                                                         : video::format_time(dur);
-  g_total->copy_label(total.c_str());
-  if (!g_seeking) {
-    g_seek->range(0, dur > 0 ? dur : 1);
-    g_seek->value(pos > 0 ? pos : 0);
-    g_seek->redraw();
-  }
-  if (dur > 0 && g_player->seekable()) g_seek->activate();
-  else g_seek->deactivate();
-}
-
-static void update_volume() {
-  bool muted = g_player->muted();
-  double v = g_player->volume();
-  set_icon(g_mute, muted || v <= 0 ? "audio-volume-muted" : v < 40 ? "audio-volume-low" : v < 80 ? "audio-volume-medium" : "audio-volume-high",
-           muted ? "Muted" : "Vol");
-  if (Fl::pushed() != g_vol) g_vol->value(v);
-  g_mute->tooltip(muted ? "Unmute (M)" : "Mute (M)");
-}
-
-static void update_play_button() {
-  bool paused = g_player->paused() || g_player->at_end();
-  const char *pi = paused ? "media-playback-start" : "media-playback-pause";
-  g_play_btn->image_ = fld::ui_icon(pi, 22, fld::palette().accent_fg);
-  g_play_btn->copy_label(g_play_btn->image_ ? nullptr : paused ? "▶" : "⏸");
-  g_play_btn->tooltip(paused ? "Play (Space)" : "Pause (Space)");
-  g_play_btn->redraw();
-  bool playing = !paused && g_player->has_media();
-  idle::inhibit(g_win ? (Fl_Window *)g_win : nullptr, playing && g_player->has_video());
-#ifdef FLD_HAVE_MPRIS
-  // music: no automatic suspend while it plays (the screen may blank)
-  mprisd::inhibit_idle(playing && !g_player->has_video());
-#endif
-  // audio only: a placeholder with the title instead of a black picture;
-  // nothing opened yet: how to open something
-  std::string ph = g_player->has_media() && !g_player->has_video() ? g_player->title() : "";
-  const char *icon = "audio-x-generic";
-  if (!g_player->has_media()) {
-    ph = "Open a file or drop one here\n(click, or Ctrl+O)";
-    icon = "video-x-generic";
-  }
-  if (ph != g_surface->osd().placeholder || icon != g_surface->osd().placeholder_icon) {
-    g_surface->osd().placeholder = ph;
-    g_surface->osd().placeholder_icon = icon;
-    g_surface->redraw();
-  }
-}
-
-static void update_title() {
-  std::string t = g_player->title();
-  long n = g_player->count(), i = g_player->current();
-  if (n > 1 && i >= 0) t += " (" + std::to_string(i + 1) + "/" + std::to_string(n) + ")";
-  t = t.empty() ? "Media Player" : t + " – Media Player";
-  extern void set_window_title(const std::string &);
-  set_window_title(t);
-  if (n > 1) { g_prev->activate(); g_next->activate(); }
-  else { g_prev->deactivate(); g_next->deactivate(); }
-  fill_playlist();
-  update_mpris();
-}
-
-static void toggle_pause() {
-  if (!g_player->has_media()) {
-    open_dialog(false);
-    return;
-  }
-  g_player->toggle_pause();
-}
-
-static void change_volume(double d) {
-  S.volume = std::max(0.0, std::min(130.0, g_player->volume() + d));
-  g_player->set_volume(S.volume);
-  g_player->set_mute(false);
-  update_volume();
-  g_surface->show_message("Volume: " + std::to_string((int)std::lround(S.volume)) + "%");
-}
-
-static void seek(double secs) {
-  g_player->seek_relative(secs);
-}
-
-static void set_speed(double s) {
-  g_player->set_rate(s);
-  char b[48];
-  snprintf(b, sizeof b, "Speed: %g×", s);
-  g_surface->show_message(b);
-}
 
 // ---- window ---------------------------------------------------------------------------
 
@@ -369,7 +111,7 @@ public:
 
 void set_window_title(const std::string &t) { g_win->copy_label(t.c_str()); }
 
-static void layout() {
+void layout() {
   int W = g_win->w(), H = g_win->h();
   bool bar = !g_fullscreen || g_bar_visible;
   int vh = bar ? H - BAR : H;
@@ -426,7 +168,7 @@ static void layout() {
   g_win->redraw();
 }
 
-static void toggle_fullscreen() {
+void toggle_fullscreen() {
   g_fullscreen = !g_fullscreen;
   if (g_fullscreen) {
     g_win->fullscreen();
@@ -440,7 +182,7 @@ static void toggle_fullscreen() {
   layout();
 }
 
-static void quit() {
+void quit() {
   g_player->save_position();
   S.volume = g_player->volume();
   save_settings();
@@ -451,156 +193,13 @@ static void quit() {
   g_win->hide();
 }
 
-// ---- playlist sidebar ---------------------------------------------------------------------
-
-static std::vector<std::string> g_list_labels;
-
-static std::string item_name(const Player::Item &it) {
-  if (!it.title.empty()) return it.title;
-  if (video::is_url(it.location)) return it.location;
-  return fld::basename(it.location);
-}
-
-static void fill_playlist() {
-  if (!g_list) return;
-  const auto &pl = g_player->playlist();
-  int top = g_list->topline();
-  g_list->clear();
-  for (size_t i = 0; i < pl.size(); i++) {
-    std::string name = (int)i == g_player->current() && !g_player->track_title().empty()
-                           ? (g_player->artist().empty() ? g_player->track_title()
-                                                         : g_player->artist() + " – " + g_player->track_title())
-                           : item_name(pl[i]);
-    std::string len = pl[i].length > 0 ? video::format_time(pl[i].length) : "";
-    std::string line = std::string((int)i == g_player->current() ? "@b" : "") + std::to_string(i + 1) + ". " + name +
-                       "\t@r" + len;
-    g_list->add(line.c_str());
-  }
-  if (pl.empty()) g_list->add("@iDrop files here or press + to add");
-  g_list->topline(std::max(1, std::min(top, g_list->size())));
-  if (g_player->current() >= 0) g_list->select(g_player->current() + 1);
-}
-
-static void update_order_buttons() {
-  g_shuffle_btn->value(g_player->shuffle());
-  g_shuffle_btn->tooltip(g_player->shuffle() ? "Shuffle: on" : "Shuffle: off");
-  static const char *rep[] = {"Repeat: off", "Repeat: all", "Repeat: one"};
-  media::Repeat r = g_player->repeat();
-  g_repeat_btn->value(r != media::Repeat::Off);
-  g_repeat_btn->tooltip(rep[(int)r]);
-  set_icon(g_repeat_btn, "media-playlist-repeat",
-           r == media::Repeat::One ? "1" : "Rep");
-  g_shuffle_btn->redraw();
-  g_repeat_btn->redraw();
-}
-
-static void set_shuffle(bool on) {
-  g_player->set_shuffle(on);
-  S.shuffle = on;
-  save_settings();
-  update_order_buttons();
-  update_mpris();
-}
-
-static void set_repeat(media::Repeat r) {
-  g_player->set_repeat(r);
-  S.repeat = (int)r;
-  save_settings();
-  update_order_buttons();
-  update_mpris();
-}
-
-static void toggle_playlist() {
-  S.playlist = !S.playlist;
-  save_settings();
-  g_list_btn->value(S.playlist);
-  layout();
-}
-
-static void save_playlist() {
-  std::string dir = fld::user_dir("MUSIC");
-  if (dir.empty() || !fld::is_dir(dir)) dir = fld::home_dir();
-  Fl_File_Chooser fc((dir + "/Playlist.m3u").c_str(), "M3U playlist (*.{m3u,m3u8})\tPLS playlist (*.pls)",
-                     Fl_File_Chooser::CREATE, "Save Playlist");
-  fc.show();
-  while (fc.shown()) Fl::wait();
-  if (!fc.value()) return;
-  std::string path = fc.value();
-  if (!media::is_playlist(path)) path += ".m3u";
-  std::string err;
-  if (g_player->save_playlist(path, err)) g_surface->show_message("Saved " + fld::basename(path));
-  else fl_alert("%s", err.c_str());
-}
-
-static void playlist_menu(int mx, int my) {
-  int sel = g_list->value() - 1;
-  bool have = sel >= 0 && sel < g_player->count();
-  Fl_Menu_Item m[] = {
-      {"Play", 0, nullptr, (void *)1, have ? 0 : FL_MENU_INACTIVE},
-      {"Remove", FL_Delete, nullptr, (void *)2, have ? 0 : FL_MENU_INACTIVE},
-      {"Move Up", 0, nullptr, (void *)3, have && sel > 0 ? 0 : FL_MENU_INACTIVE},
-      {"Move Down", 0, nullptr, (void *)4, (have && sel + 1 < g_player->count() ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER},
-      {"Add Files…", 0, nullptr, (void *)5},
-      {"Open Playlist…", 0, nullptr, (void *)6},
-      {"Save Playlist…", 0, nullptr, (void *)7, g_player->count() ? 0 : FL_MENU_INACTIVE},
-      {"Clear", 0, nullptr, (void *)8, g_player->count() ? 0 : FL_MENU_INACTIVE},
-      {nullptr}};
-  const Fl_Menu_Item *r = m->popup(mx, my);
-  if (!r) return;
-  switch ((long)r->user_data()) {
-    case 1: g_player->play_index(sel); break;
-    case 2: g_player->remove(sel); break;
-    case 3: g_player->move(sel, sel - 1); g_list->select(sel); break;
-    case 4: g_player->move(sel, sel + 1); g_list->select(sel + 2); break;
-    case 5: open_dialog(true); break;
-    case 6: open_dialog(false); break;
-    case 7: save_playlist(); break;
-    case 8: g_player->clear(); break;
-  }
-}
-
-class PlaylistBrowser : public Fl_Hold_Browser {
-public:
-  using Fl_Hold_Browser::Fl_Hold_Browser;
-  int handle(int e) override {
-    if (e == FL_PUSH && Fl::event_button() == FL_RIGHT_MOUSE) {
-      int line = find_index(Fl::event_y());
-      if (line > 0) select(line);
-      playlist_menu(Fl::event_x(), Fl::event_y());
-      return 1;
-    }
-    if (e == FL_KEYBOARD && Fl::event_key() == FL_Delete && value() > 0) {
-      g_player->remove(value() - 1);
-      return 1;
-    }
-    if (e == FL_KEYBOARD && (Fl::event_key() == FL_Enter || Fl::event_key() == FL_KP_Enter) && value() > 0) {
-      g_player->play_index(value() - 1);
-      return 1;
-    }
-    // drop files onto the list: add them
-    if (e == FL_DND_ENTER || e == FL_DND_DRAG || e == FL_DND_RELEASE) return 1;
-    if (e == FL_PASTE) {
-      char cwd[4096];
-      auto files = video::parse_uri_list(std::string(Fl::event_text(), Fl::event_length()),
-                                         getcwd(cwd, sizeof cwd) ? cwd : "/");
-      open_files(files, true);
-      return 1;
-    }
-    return Fl_Hold_Browser::handle(e);
-  }
-  int find_index(int y) {
-    void *it = find_item(y);
-    return it ? lineno(it) : 0;
-  }
-};
-
 // ---- MPRIS ------------------------------------------------------------------------------
 
-static void update_mpris() {
+void update_mpris() {
 #ifdef FLD_HAVE_MPRIS
   mprisd::Status s;
   if (g_player->has_media()) {
-    s.playback = g_player->at_end() ? "Stopped" : g_player->paused() ? "Paused" : "Playing";
+    s.playback = g_player->at_end() ? "Stopped" : g_player->paused() ? "Paused" : "Playing"; // i18n-ignore
     s.track_id = "/org/fldesktop/MediaPlayer/track/" + std::to_string(g_player->current());
     s.title = g_player->track_title().empty() ? g_player->title() : g_player->track_title();
     s.artist = g_player->artist();
@@ -617,7 +216,7 @@ static void update_mpris() {
   s.can_next = g_player->has_next();
   s.can_prev = g_player->has_prev();
   s.shuffle = g_player->shuffle();
-  s.loop = g_player->repeat() == media::Repeat::One ? "Track" : g_player->repeat() == media::Repeat::All ? "Playlist" : "None";
+  s.loop = g_player->repeat() == media::Repeat::One ? "Track" : g_player->repeat() == media::Repeat::All ? "Playlist" : "None"; // i18n-ignore
   mprisd::update(s);
 #endif
 }
@@ -662,315 +261,6 @@ static void start_mpris() {
 #endif
 }
 
-// ---- menu -------------------------------------------------------------------------------
-
-static std::vector<std::string> g_labels;
-static std::vector<Player::Track> g_tracks;
-
-static std::string esc(const std::string &t) {
-  std::string e;
-  for (char c : t) {
-    if (c == '/' || c == '\\' || c == '&' || c == '_' || c == '@') e += '\\';
-    e += c;
-  }
-  return e;
-}
-
-static std::string track_label(const Player::Track &t) {
-  std::string l = "Track " + std::to_string(t.index + 1);
-  if (!t.title.empty()) l += ": " + t.title;
-  if (!t.lang.empty()) l += " [" + t.lang + "]";
-  if (!t.codec.empty() && t.title.empty()) l += " (" + t.codec + ")";
-  return l;
-}
-
-static void take_screenshot() {
-  std::string dir = fld::user_dir("PICTURES");
-  if (dir.empty() || !fld::is_dir(dir)) dir = fld::home_dir();
-  std::string saved, err;
-  if (g_player->screenshot(dir, saved, err)) g_surface->show_message("Screenshot: " + fld::basename(saved), 3);
-  else g_surface->show_message("No screenshot: " + err, 3);
-}
-
-static void toggle_loop() {
-  // off, all, one
-  set_repeat(media::next_repeat(g_player->repeat()));
-  static const char *names[] = {"Repeat: off", "Repeat: the playlist", "Repeat: this item"};
-  g_surface->show_message(names[(int)g_player->repeat()]);
-}
-
-static void toggle_mute() {
-  g_player->set_mute(!g_player->muted());
-  update_volume();
-}
-
-enum { M_OPEN = 1, M_ADD, M_URL, M_SUBS, M_SHOT, M_FULL, M_RESUME, M_LOOP, M_ABOUT, M_QUIT, M_SUB_OFF, M_WEB,
-       M_SIDEBAR, M_SHUFFLE, M_SAVE_LIST, M_REPEAT_OFF, M_REPEAT_ALL, M_REPEAT_ONE, M_REPLAYGAIN, M_EQUALIZER,
-       M_THEME_AUTO, M_THEME_LIGHT, M_THEME_DARK,
-       M_TRACK = 1000, M_SPEED = 2000, M_PLAYLIST = 3000, M_CHAPTER = 4000 };
-
-// the equalizer: ten sliders and a few presets; changes are heard at once
-static void equalizer_dialog() {
-  static const char *bands[] = {"31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"};
-  static const struct { const char *name; double g[10]; } presets[] = {
-      {"Flat", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-      {"Bass", {6, 5, 4, 2, 0, 0, 0, 0, 0, 0}},
-      {"Treble", {0, 0, 0, 0, 0, 1, 2, 4, 5, 6}},
-      {"Voice", {-3, -2, 0, 2, 4, 4, 3, 1, 0, -2}},
-      {"Loudness", {5, 4, 2, 0, -1, 0, 1, 3, 4, 5}},
-  };
-  Fl_Double_Window d(460, 300, "Equalizer");
-  d.set_modal();
-  static Fl_Slider *sl[10];
-  for (int i = 0; i < 10; i++) {
-    sl[i] = new Fl_Slider(20 + i * 42, 20, 24, 200, bands[i]);
-    sl[i]->type(FL_VERT_NICE_SLIDER);
-    sl[i]->bounds(12, -24); // up is louder
-    sl[i]->step(0.5);
-    sl[i]->value(S.eq[(size_t)i]);
-    sl[i]->align(FL_ALIGN_BOTTOM);
-    sl[i]->labelsize(11);
-    sl[i]->callback([](Fl_Widget *, void *) {
-      for (int k = 0; k < 10; k++) S.eq[(size_t)k] = sl[k]->value();
-      g_player->set_equalizer(S.eq);
-    });
-  }
-  Fl_Choice *pre = new Fl_Choice(80, 252, 140, 28, "Preset:");
-  for (auto &p : presets) pre->add(p.name);
-  pre->callback([](Fl_Widget *w, void *) {
-    int i = ((Fl_Choice *)w)->value();
-    if (i < 0) return;
-    for (int k = 0; k < 10; k++) {
-      S.eq[(size_t)k] = presets[i].g[k];
-      sl[k]->value(S.eq[(size_t)k]);
-    }
-    g_player->set_equalizer(S.eq);
-  });
-  Fl_Button *close = new Fl_Button(350, 252, 90, 28, "Close");
-  close->callback([](Fl_Widget *w, void *) { w->window()->hide(); });
-  d.end();
-  d.show();
-  while (d.shown()) Fl::wait();
-  save_settings();
-}
-
-// ---- web videos: our own yt-dlp and QuickJS-ng --------------------------------------------
-
-static void web_videos_dialog() {
-  Fl_Double_Window w(520, 250, "Web Videos");
-  w.set_modal();
-  Fl_Box *about = new Fl_Box(16, 12, 488, 70,
-                             "Videos of web sites (YouTube and many others) are played through yt-dlp. The "
-                             "versions in distributions are usually too old, so the player keeps its own yt-dlp "
-                             "and the QuickJS-ng JavaScript engine up to date, from their GitHub releases.");
-  about->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
-  Fl_Check_Button *manage = new fld::CheckButton(16, 90, 488, 26, "Keep yt-dlp and QuickJS-ng up to date (downloaded)");
-  webhelpers::State st = webhelpers::load_state();
-  manage->value(st.manage);
-  Fl_Box *info = new Fl_Box(16, 122, 488, 60);
-  info->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
-  info->labelcolor(fld::palette().fg_dim);
-  auto show_info = [info](const std::string &extra) {
-    webhelpers::State s = webhelpers::load_state();
-    std::string path = webhelpers::ytdlp_path();
-    std::string t = path.empty() ? "No yt-dlp yet." : "Using " + path;
-    if (s.manage && !s.ytdlp_version.empty())
-      t += "\nyt-dlp " + s.ytdlp_version + (s.qjs_version.empty() ? "" : ", QuickJS-ng " + s.qjs_version);
-    if (!extra.empty()) t += "\n" + extra;
-    info->copy_label(fld::escape_at(t).c_str());
-    info->redraw();
-  };
-  show_info(webhelpers::updating() ? "Checking for new versions…" : "");
-  Fl_Button *now = new Fl_Button(16, 204, 140, 30, "Update Now");
-  Fl_Return_Button *close = new fld::ReturnButton(404, 204, 100, 30, "Close");
-  w.end();
-  struct Ctx {
-    std::function<void(const std::string &)> show;
-    Fl_Button *now;
-    std::shared_ptr<bool> alive;
-  };
-  auto alive = std::make_shared<bool>(true);
-  Ctx ctx{show_info, now, alive};
-  manage->callback([](Fl_Widget *b, void *d) {
-    webhelpers::State s = webhelpers::load_state();
-    s.manage = ((Fl_Check_Button *)b)->value() != 0;
-    webhelpers::save_state(s);
-    ((Ctx *)d)->show("");
-  }, &ctx);
-  now->callback([](Fl_Widget *b, void *d) {
-    Ctx *c = (Ctx *)d;
-    b->deactivate();
-    c->show("Checking for new versions…");
-    auto a = c->alive;
-    webhelpers::update([c, a](bool ok, bool changed, const std::string &msg) {
-      if (!*a) return;
-      c->now->activate();
-      c->show(ok ? (changed ? "Updated: " : "Up to date: ") + msg : "Failed: " + msg);
-    });
-  }, &ctx);
-  if (webhelpers::updating()) now->deactivate();
-  close->callback([](Fl_Widget *w, void *) { w->window()->hide(); });
-  w.show();
-  while (w.shown()) Fl::wait();
-  *alive = false;
-}
-
-static void show_menu(int mx, int my) {
-  g_labels.clear();
-  g_tracks = g_player->tracks();
-  const auto &playlist = g_player->playlist();
-  g_labels.reserve(g_tracks.size() + playlist.size() + 20);
-  double speed = g_player->rate();
-  media::Repeat rep = g_player->repeat();
-  std::vector<Fl_Menu_Item> m = {
-      {"Open…", FL_CTRL + 'o', nullptr, (void *)M_OPEN},
-      {"Add to Playlist…", 0, nullptr, (void *)M_ADD},
-      {"Open Address…", FL_CTRL + 'u', nullptr, (void *)M_URL, FL_MENU_DIVIDER},
-  };
-  auto submenu = [&](const char *title, const char *type, bool off_item) {
-    m.push_back({title, 0, nullptr, nullptr, FL_SUBMENU});
-    size_t start = m.size();
-    if (off_item) {
-      bool any = false;
-      for (auto &t : g_tracks) any |= t.type == type && t.selected;
-      m.push_back({"Off", 0, nullptr, (void *)M_SUB_OFF, FL_MENU_RADIO | (any ? 0 : FL_MENU_VALUE)});
-    }
-    for (size_t i = 0; i < g_tracks.size(); i++) {
-      if (g_tracks[i].type != type) continue;
-      g_labels.push_back(esc(track_label(g_tracks[i])));
-      m.push_back({g_labels.back().c_str(), 0, nullptr, (void *)(long)(M_TRACK + i),
-                   FL_MENU_RADIO | (g_tracks[i].selected ? FL_MENU_VALUE : 0)});
-    }
-    if (m.size() == start) m.push_back({"(none)", 0, nullptr, nullptr, FL_MENU_INACTIVE});
-    if (!strcmp(type, "sub")) {
-      m.back().flags |= FL_MENU_DIVIDER;
-      m.push_back({"Load Subtitles…", 0, nullptr, (void *)M_SUBS});
-    }
-    m.push_back({nullptr});
-  };
-  submenu("Video", "video", false);
-  submenu("Audio", "audio", false);
-  // the audio submenu ends with the sound settings
-  m.pop_back();
-  m.back().flags |= FL_MENU_DIVIDER;
-  m.push_back({"Volume Levelling (ReplayGain)", 0, nullptr, (void *)M_REPLAYGAIN,
-               FL_MENU_TOGGLE | (S.replaygain ? FL_MENU_VALUE : 0)});
-  m.push_back({"Equalizer…", 0, nullptr, (void *)M_EQUALIZER, g_player->has_equalizer() ? 0 : FL_MENU_INACTIVE});
-  m.push_back({nullptr});
-  const auto &chapters = g_player->chapters();
-  if (!chapters.empty()) {
-    m.push_back({"Chapters", 0, nullptr, nullptr, FL_SUBMENU});
-    double pos = g_player->position();
-    for (size_t i = 0; i < chapters.size() && i < 100; i++) {
-      bool here = pos >= chapters[i].start && (i + 1 == chapters.size() || pos < chapters[i + 1].start);
-      std::string l = video::format_time(chapters[i].start) + "  " +
-                      (chapters[i].title.empty() ? "Chapter " + std::to_string(i + 1) : chapters[i].title);
-      g_labels.push_back(esc(l));
-      m.push_back({g_labels.back().c_str(), 0, nullptr, (void *)(long)(M_CHAPTER + i),
-                   FL_MENU_RADIO | (here ? FL_MENU_VALUE : 0)});
-    }
-    m.push_back({nullptr});
-  }
-  submenu("Subtitles", "sub", true);
-  m.push_back({"Speed", 0, nullptr, nullptr, FL_SUBMENU});
-  for (size_t i = 0; i < video::speeds().size(); i++) {
-    char b[16];
-    snprintf(b, sizeof b, "%g×", video::speeds()[i]);
-    g_labels.push_back(b);
-    m.push_back({g_labels.back().c_str(), 0, nullptr, (void *)(long)(M_SPEED + i),
-                 FL_MENU_RADIO | (std::fabs(speed - video::speeds()[i]) < 1e-6 ? FL_MENU_VALUE : 0)});
-  }
-  m.push_back({nullptr});
-  m.push_back({"Playlist", 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER});
-  for (size_t i = 0; i < playlist.size() && i < 50; i++) {
-    std::string n = !playlist[i].title.empty() ? playlist[i].title
-                    : video::is_url(playlist[i].location) ? playlist[i].location
-                                                          : fld::basename(playlist[i].location);
-    g_labels.push_back(esc(n));
-    m.push_back({g_labels.back().c_str(), 0, nullptr, (void *)(long)(M_PLAYLIST + i),
-                 FL_MENU_RADIO | ((int)i == g_player->current() ? FL_MENU_VALUE : 0)});
-  }
-  if (playlist.empty()) m.push_back({"(empty)", 0, nullptr, nullptr, FL_MENU_INACTIVE});
-  else m.back().flags |= FL_MENU_DIVIDER;
-  m.push_back({"Show Playlist", 'l', nullptr, (void *)M_SIDEBAR, FL_MENU_TOGGLE | (S.playlist ? FL_MENU_VALUE : 0)});
-  m.push_back({"Save Playlist…", 0, nullptr, (void *)M_SAVE_LIST, playlist.empty() ? FL_MENU_INACTIVE : 0});
-  m.push_back({nullptr});
-  m.push_back({"Shuffle", 0, nullptr, (void *)M_SHUFFLE, FL_MENU_TOGGLE | (g_player->shuffle() ? FL_MENU_VALUE : 0)});
-  m.push_back({"Repeat", 0, nullptr, nullptr, FL_SUBMENU});
-  m.push_back({"Off", 0, nullptr, (void *)M_REPEAT_OFF, FL_MENU_RADIO | (rep == media::Repeat::Off ? FL_MENU_VALUE : 0)});
-  m.push_back({"The Playlist", 0, nullptr, (void *)M_REPEAT_ALL, FL_MENU_RADIO | (rep == media::Repeat::All ? FL_MENU_VALUE : 0)});
-  m.push_back({"This Item", FL_CTRL + 'r', nullptr, (void *)M_REPEAT_ONE, FL_MENU_RADIO | (rep == media::Repeat::One ? FL_MENU_VALUE : 0)});
-  m.push_back({nullptr});
-  m.push_back({"Resume Where I Left Off", 0, nullptr, (void *)M_RESUME,
-               FL_MENU_TOGGLE | (S.resume ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER});
-  m.push_back({"Theme", 0, nullptr, nullptr, FL_SUBMENU});
-  m.push_back({"Follow System", 0, nullptr, (void *)M_THEME_AUTO, FL_MENU_RADIO | (S.theme == "auto" ? FL_MENU_VALUE : 0)});
-  m.push_back({"Light", 0, nullptr, (void *)M_THEME_LIGHT, FL_MENU_RADIO | (S.theme == "light" ? FL_MENU_VALUE : 0)});
-  m.push_back({"Dark", 0, nullptr, (void *)M_THEME_DARK, FL_MENU_RADIO | (S.theme == "dark" ? FL_MENU_VALUE : 0)});
-  m.push_back({nullptr});
-  m.push_back({"Take Screenshot", 's', nullptr, (void *)M_SHOT});
-  m.push_back({g_fullscreen ? "Leave Full Screen" : "Full Screen", 'f', nullptr, (void *)M_FULL, FL_MENU_DIVIDER});
-  m.push_back({"Web Videos…", 0, nullptr, (void *)M_WEB, FL_MENU_DIVIDER});
-  m.push_back({"About", 0, nullptr, (void *)M_ABOUT});
-  m.push_back({"Quit", FL_CTRL + 'q', nullptr, (void *)M_QUIT});
-  m.push_back({nullptr});
-  const Fl_Menu_Item *r = m[0].popup(mx, my);
-  if (!r) return;
-  long id = (long)r->user_data();
-  if (id >= M_CHAPTER) {
-    size_t i = (size_t)(id - M_CHAPTER);
-    if (i < g_player->chapters().size()) g_player->seek(g_player->chapters()[i].start, true);
-  } else if (id >= M_PLAYLIST) {
-    g_player->play_index((int)(id - M_PLAYLIST));
-  } else if (id >= M_SPEED) {
-    set_speed(video::speeds()[(size_t)(id - M_SPEED)]);
-  } else if (id >= M_TRACK) {
-    const Player::Track &t = g_tracks[(size_t)(id - M_TRACK)];
-    g_player->select_track(t.type, t.index);
-  } else {
-    switch (id) {
-      case M_OPEN: open_dialog(false); break;
-      case M_ADD: open_dialog(true); break;
-      case M_URL: open_url(); break;
-      case M_SUBS: add_subtitles(); break;
-      case M_SUB_OFF: g_player->subtitles_off(); break;
-      case M_REPLAYGAIN:
-        S.replaygain = !S.replaygain;
-        g_player->set_replaygain(S.replaygain);
-        save_settings();
-        g_surface->show_message(S.replaygain ? "Volume levelling: on (from the next track)"
-                                             : "Volume levelling: off (from the next track)");
-        break;
-      case M_EQUALIZER: equalizer_dialog(); break;
-      case M_SHOT: take_screenshot(); break;
-      case M_FULL: toggle_fullscreen(); break;
-      case M_LOOP: toggle_loop(); break;
-      case M_SIDEBAR: toggle_playlist(); break;
-      case M_SHUFFLE: set_shuffle(!g_player->shuffle()); break;
-      case M_SAVE_LIST: save_playlist(); break;
-      case M_REPEAT_OFF: set_repeat(media::Repeat::Off); break;
-      case M_REPEAT_ALL: set_repeat(media::Repeat::All); break;
-      case M_REPEAT_ONE: set_repeat(media::Repeat::One); break;
-      case M_RESUME:
-        S.resume = !S.resume;
-        g_player->set_resume(S.resume);
-        save_settings();
-        break;
-      case M_WEB: web_videos_dialog(); break;
-      case M_THEME_AUTO: set_theme("auto"); break;
-      case M_THEME_LIGHT: set_theme("light"); break;
-      case M_THEME_DARK: set_theme("dark"); break;
-      case M_ABOUT:
-        fld::about_dialog("Media Player", "fl-media-player",
-                          ("A video and music player built with FLTK and GStreamer.\nRendering: " +
-                           std::string(g_surface->kind()))
-                              .c_str());
-        break;
-      case M_QUIT: quit(); break;
-    }
-  }
-}
-
 // ---- keys and mouse ---------------------------------------------------------------------
 
 static int global_keys(int e) {
@@ -1008,7 +298,7 @@ static int global_keys(int e) {
     case 'p': case FL_Page_Up: g_player->prev(); return 1;
     case 'v':
       g_player->set_subtitles_visible(!g_player->subtitles_visible());
-      g_surface->show_message(g_player->subtitles_visible() ? "Subtitles: on" : "Subtitles: off");
+      g_surface->show_message(g_player->subtitles_visible() ? _("Subtitles: on") : _("Subtitles: off"));
       return 1;
     case 'j': g_player->cycle_track("sub"); return 1;
     case '#': g_player->cycle_track("audio"); return 1;
@@ -1092,7 +382,7 @@ static void video_needs_gl() {
 
 // Colours from the palette (the desktop's theme or the player's own choice):
 // at the start and whenever the theme changes
-static void restyle() {
+void restyle() {
   const fld::Palette &p = fld::palette();
   Fl_Color bg = p.bg, fg = p.fg;
   g_bar->color(bg);
@@ -1140,7 +430,7 @@ static void apply_theme() {
   restyle();
 }
 
-static void set_theme(const std::string &t) {
+void set_theme(const std::string &t) {
   S.theme = t;
   save_settings();
   apply_theme();
@@ -1201,7 +491,7 @@ int main(int argc, char **argv) {
   g_gl_deferred = !g_force_sw && files.empty();
   const fld::Palette &pal = fld::palette();
   const int W = 960, H = 600;
-  g_win = new VideoWindow(W, H, "Media Player");
+  g_win = new VideoWindow(W, H, _("Media Player"));
   g_win->color(FL_BLACK);
   make_surface(W, H);
   g_win->begin();
@@ -1209,7 +499,7 @@ int main(int argc, char **argv) {
   g_side = new Fl_Group(W - SIDE, 0, SIDE, H - BAR);
   g_side->box(FL_FLAT_BOX);
   g_side->color(pal.bg2);
-  g_list = new PlaylistBrowser(W - SIDE, 0, SIDE, H - BAR - 40);
+  g_list = make_playlist_browser(W - SIDE, 0, SIDE, H - BAR - 40);
   g_list->box(FL_FLAT_BOX);
   g_list->color(pal.bg2);
   g_list->textsize(fld::ui_size(13));
@@ -1228,34 +518,34 @@ int main(int argc, char **argv) {
     b->clear_visible_focus();
     return b;
   };
-  side_btn("list-add", "+", "Add files", [](Fl_Widget *, void *) { open_dialog(true); });
-  side_btn("list-remove", "−", "Remove (Delete)", [](Fl_Widget *, void *) {
+  side_btn("list-add", "+", _("Add files"), [](Fl_Widget *, void *) { open_dialog(true); });
+  side_btn("list-remove", "−", _("Remove (Delete)"), [](Fl_Widget *, void *) {
     if (g_list->value() > 0) g_player->remove(g_list->value() - 1);
   });
-  side_btn("go-up", "↑", "Move up", [](Fl_Widget *, void *) {
+  side_btn("go-up", "↑", _("Move up"), [](Fl_Widget *, void *) {
     int i = g_list->value() - 1;
     if (i > 0) {
       g_player->move(i, i - 1);
       g_list->select(i);
     }
   });
-  side_btn("go-down", "↓", "Move down", [](Fl_Widget *, void *) {
+  side_btn("go-down", "↓", _("Move down"), [](Fl_Widget *, void *) {
     int i = g_list->value() - 1;
     if (i >= 0 && i + 1 < g_player->count()) {
       g_player->move(i, i + 1);
       g_list->select(i + 2);
     }
   });
-  g_shuffle_btn = side_btn("media-playlist-shuffle", "Mix", "Shuffle", [](Fl_Widget *, void *) {
+  g_shuffle_btn = side_btn("media-playlist-shuffle", _("Mix"), _("Shuffle"), [](Fl_Widget *, void *) {
     set_shuffle(!g_player->shuffle());
   });
   g_shuffle_btn->type(FL_TOGGLE_BUTTON);
-  g_repeat_btn = side_btn("media-playlist-repeat", "Rep", "Repeat", [](Fl_Widget *, void *) {
+  g_repeat_btn = side_btn("media-playlist-repeat", _("Rep"), _("Repeat"), [](Fl_Widget *, void *) {
     set_repeat(media::next_repeat(g_player->repeat()));
   });
   g_repeat_btn->type(FL_TOGGLE_BUTTON);
-  side_btn("document-save", "Save", "Save the playlist", [](Fl_Widget *, void *) { save_playlist(); });
-  side_btn("open-menu", "☰", "More", [](Fl_Widget *w, void *) { playlist_menu(w->x(), w->y()); });
+  side_btn("document-save", _("Save"), _("Save the playlist"), [](Fl_Widget *, void *) { save_playlist(); });
+  side_btn("open-menu", "☰", _("More"), [](Fl_Widget *w, void *) { playlist_menu(w->x(), w->y()); });
   g_side->end();
   g_side->resizable(nullptr);
   g_bar = new Fl_Group(0, H - BAR, W, BAR);
@@ -1272,7 +562,7 @@ int main(int argc, char **argv) {
   g_time->labelsize(12);
   g_time->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_seek = new fld::Slider(0, 0, 100, 18);
-  g_seek->tooltip("Seek (Left/Right: 5 s, Shift: 1 min)");
+  g_seek->tooltip(_("Seek (Left/Right: 5 s, Shift: 1 min)"));
   g_seek->when(FL_WHEN_CHANGED | FL_WHEN_RELEASE);
   g_seek->clear_visible_focus();
   g_seek->wheel_step(5);
@@ -1293,14 +583,14 @@ int main(int argc, char **argv) {
     update_time();
   });
   g_total->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
-  g_total->tooltip("Click: the length or the time left");
-  g_mute = button("Mute (M)", [](Fl_Widget *, void *) { toggle_mute(); });
+  g_total->tooltip(_("Click: the length or the time left"));
+  g_mute = button(_("Mute (M)"), [](Fl_Widget *, void *) { toggle_mute(); });
   g_vol = new fld::Slider(0, 0, 100, 18);
   g_vol->range(0, 130);
   g_vol->step(1);
   g_vol->wheel_step(5);
   g_vol->value(S.volume);
-  g_vol->tooltip("Volume (Up/Down, mouse wheel)");
+  g_vol->tooltip(_("Volume (Up/Down, mouse wheel)"));
   g_vol->hover_text = [](double v) { return std::to_string((int)std::lround(v)) + "%"; };
   g_vol->clear_visible_focus();
   g_vol->callback([](Fl_Widget *w, void *) {
@@ -1309,18 +599,18 @@ int main(int argc, char **argv) {
     g_player->set_mute(false);
     update_volume();
   });
-  g_prev = button("Previous (P)", [](Fl_Widget *, void *) { g_player->prev(); });
+  g_prev = button(_("Previous (P)"), [](Fl_Widget *, void *) { g_player->prev(); });
   g_play_btn = new PlayButton(0, 0, 50, 44);
-  g_play_btn->tooltip("Play (Space)");
+  g_play_btn->tooltip(_("Play (Space)"));
   g_play_btn->labelsize(18);
   g_play_btn->callback([](Fl_Widget *, void *) { toggle_pause(); });
   g_play_btn->clear_visible_focus();
-  g_next = button("Next (N)", [](Fl_Widget *, void *) { g_player->next(); });
-  g_list_btn = button("Playlist (L)", [](Fl_Widget *, void *) { toggle_playlist(); });
+  g_next = button(_("Next (N)"), [](Fl_Widget *, void *) { g_player->next(); });
+  g_list_btn = button(_("Playlist (L)"), [](Fl_Widget *, void *) { toggle_playlist(); });
   g_list_btn->type(FL_TOGGLE_BUTTON);
   g_list_btn->value(S.playlist);
-  g_full = button("Full screen (F, double-click)", [](Fl_Widget *, void *) { toggle_fullscreen(); });
-  g_menu = button("Menu (right-click)", [](Fl_Widget *w, void *) { show_menu(w->x(), w->y()); });
+  g_full = button(_("Full screen (F, double-click)"), [](Fl_Widget *, void *) { toggle_fullscreen(); });
+  g_menu = button(_("Menu (right-click)"), [](Fl_Widget *w, void *) { show_menu(w->x(), w->y()); });
   g_bar->end();
   restyle();
   g_win->end();
@@ -1358,10 +648,10 @@ int main(int argc, char **argv) {
     update_play_button();
   };
   g_player->on_buffering = [](int pct) {
-    if (pct < 100) g_surface->show_message("Buffering " + std::to_string(pct) + "%", 1);
+    if (pct < 100) g_surface->show_message(fld::format(_("Buffering %s%%"), {std::to_string(pct)}), 1);
   };
   g_player->on_error = [](const std::string &msg) {
-    std::string m = "Cannot play this: " + msg;
+    std::string m = fld::format(_("Cannot play this: %s"), {msg});
     g_surface->show_message(m, 6);
     g_win->copy_label(m.c_str());
     update_play_button();

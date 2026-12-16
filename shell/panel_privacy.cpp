@@ -62,8 +62,8 @@ void update() {
   bool on = !cam.empty() || !g_mic.empty();
   if (changed) {
     g_p->tip.clear();
-    if (!cam.empty()) g_p->tip += "The camera is used by " + applets::name_list(cam);
-    if (!g_mic.empty()) g_p->tip += std::string(g_p->tip.empty() ? "" : "\n") + "The microphone is used by " + applets::name_list(g_mic);
+    if (!cam.empty()) g_p->tip += fld::format(_("The camera is used by %s"), {applets::name_list(cam)});
+    if (!g_mic.empty()) g_p->tip += std::string(g_p->tip.empty() ? "" : "\n") + fld::format(_("The microphone is used by %s"), {applets::name_list(g_mic)});
     g_p->tooltip(g_p->tip.c_str());
     g_p->size((int)((!cam.empty()) + (!g_mic.empty())) * 20 + 20, g_p->h());
     g_p->redraw();
@@ -119,8 +119,8 @@ fld::FlatButton *privacy_create(bool on) {
   g_p->hover_color(panel_hover());
   g_p->hide();
   panel_context_menu(g_p, [](fld::Menu &m) {
-    for (auto &c : g_p->cam) m.item(fld::Menu::text("Camera: " + c), nullptr, FL_MENU_INACTIVE);
-    for (auto &c : g_p->mic) m.item(fld::Menu::text("Microphone: " + c), nullptr, FL_MENU_INACTIVE);
+    for (auto &c : g_p->cam) m.item(fld::Menu::text(fld::format(_("Camera: %s"), {c})), nullptr, FL_MENU_INACTIVE);
+    for (auto &c : g_p->mic) m.item(fld::Menu::text(fld::format(_("Microphone: %s"), {c})), nullptr, FL_MENU_INACTIVE);
     m.divider();
     m.item(_("Privacy Settings…"), [] { fld::spawn({"fl-settings", "privacy"}); });
     m.item(_("Sound Settings…"), [] { fld::spawn({"fl-settings", "sound"}); });

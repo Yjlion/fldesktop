@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "udclient.h"
 
 #include <gio/gio.h>
@@ -34,10 +35,10 @@ const Drive *State::drive_for_device(const std::string &dev) const {
 
 std::string health_text(const Drive &d) {
   if (!d.smart_supported) return "";
-  if (d.smart_failing) return "FAILING: the drive reports it is about to fail. Back up its data now.";
-  if (!d.nvme_warnings.empty()) return "Warning: " + fld::join(d.nvme_warnings, ", ") + ". Back up its data.";
-  if (!d.nvme && !d.smart_enabled) return "SMART is turned off";
-  std::string s = d.bad_sectors > 0 ? std::to_string(d.bad_sectors) + " bad sectors" : "Healthy";
+  if (d.smart_failing) return _("FAILING: the drive reports it is about to fail. Back up its data now.");
+  if (!d.nvme_warnings.empty()) return fld::format(_("Warning: %s. Back up its data."), {fld::join(d.nvme_warnings, ", ")});
+  if (!d.nvme && !d.smart_enabled) return _("SMART is turned off");
+  std::string s = d.bad_sectors > 0 ? fld::format(_("%s bad sectors"), {std::to_string(d.bad_sectors)}) : std::string(_("Healthy"));
   char buf[64];
   if (d.temperature_c > 0) {
     snprintf(buf, sizeof buf, " · %.0f °C", d.temperature_c);
@@ -357,7 +358,7 @@ GVariant *call_sync(const std::string &path, const char *iface_name, const char 
                     const GVariantType *reply, std::string &err, int timeout_ms = 120000) {
   if (!g_bus) {
     if (args) g_variant_unref(g_variant_ref_sink(args));
-    err = "Disks are not available (udisks2 is not running).";
+    err = _("Disks are not available (udisks2 is not running).");
     return nullptr;
   }
   GError *e = nullptr;
@@ -477,7 +478,7 @@ void Client::lock(const std::string &volume, Done done) {
 
 void Client::eject(const std::string &volume, Done done) {
   const Volume *v = state_.volume(volume);
-  if (!v) { finish(done, "The volume is gone."); return; }
+  if (!v) { finish(done, _("The volume is gone.")); return; }
   std::string drive = v->drive;
   // everything on the same drive: unmount, then lock
   std::vector<Volume> on_drive;
@@ -519,26 +520,26 @@ void Client::eject(const std::string &volume, Done done) {
 
 std::string error_text(const std::string &name, const std::string &message) {
   if (name == "org.freedesktop.UDisks2.Error.DeviceBusy")
-    return "The volume is in use. Close the files and programs using it, then try again.";
+    return _("The volume is in use. Close the files and programs using it, then try again.");
   if (name == "org.freedesktop.UDisks2.Error.NotAuthorized" ||
       name == "org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain" ||
       name == "org.freedesktop.UDisks2.Error.NotAuthorizedDismissed")
-    return "You are not allowed to do this.";
-  if (name == "org.freedesktop.UDisks2.Error.Cancelled") return "Cancelled.";
-  if (name == "org.freedesktop.UDisks2.Error.AlreadyMounted") return "The volume is already mounted.";
-  if (name == "org.freedesktop.UDisks2.Error.NotMounted") return "The volume is not mounted.";
-  if (name == "org.freedesktop.UDisks2.Error.Timedout") return "The device did not answer in time.";
+    return _("You are not allowed to do this.");
+  if (name == "org.freedesktop.UDisks2.Error.Cancelled") return _("Cancelled.");
+  if (name == "org.freedesktop.UDisks2.Error.AlreadyMounted") return _("The volume is already mounted.");
+  if (name == "org.freedesktop.UDisks2.Error.NotMounted") return _("The volume is not mounted.");
+  if (name == "org.freedesktop.UDisks2.Error.Timedout") return _("The device did not answer in time.");
   if (fld::starts_with(name, "org.freedesktop.UDisks2.Error.") && message.find("passphrase") != std::string::npos)
-    return "Wrong passphrase.";
+    return _("Wrong passphrase.");
   if (name == "org.freedesktop.DBus.Error.ServiceUnknown" || name == "org.freedesktop.DBus.Error.NameHasNoOwner")
-    return "Disks are not available (udisks2 is not running).";
+    return _("Disks are not available (udisks2 is not running).");
   return message.empty() ? name : message;
 }
 
 std::string volume_label(const std::string &hint_name, const std::string &id_label, unsigned long long size) {
   if (!fld::trim(hint_name).empty()) return fld::trim(hint_name);
   if (!fld::trim(id_label).empty()) return fld::trim(id_label);
-  if (size == 0) return "Volume";
+  if (size == 0) return _("Volume");
   // like disk vendors count: 1000-based, no decimals above 10
   static const char *units[] = {"bytes", "kB", "MB", "GB", "TB", "PB"};
   double s = (double)size;

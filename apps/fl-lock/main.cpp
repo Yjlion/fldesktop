@@ -6,6 +6,7 @@
 //                      does after a successful authentication (PAM "fl-lock")
 //   fl-lock --daemon   locks on logind's Lock signal and before suspend
 //                      ([Lock] OnSuspend in desktop.ini), started at login
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -165,7 +166,7 @@ public:
   int handle(int e) override {
     // keep the caps lock note current
     if (e == FL_KEYDOWN || e == FL_KEYUP) {
-      std::string n = Fl::event_state(FL_CAPS_LOCK) ? "Caps Lock is on" : "";
+      std::string n = Fl::event_state(FL_CAPS_LOCK) ? _("Caps Lock is on") : "";
       if (n != note) {
         note = n;
         redraw();
@@ -191,7 +192,7 @@ void finish_auth(const AuthResult &r) {
     _exit(0);
   }
   g_failures++;
-  std::string m = r.message.empty() ? "Wrong password, try again." : r.message;
+  std::string m = r.message.empty() ? std::string(_("Wrong password, try again.")) : r.message;
   set_message(m, true);
   g_pass->value("");
   g_pass->activate();
@@ -257,8 +258,8 @@ int run_locker() {
   g_pass = new fld::login::Field<Fl_Secret_Input>(0, 0, 10, 10);
   g_pass->when(FL_WHEN_ENTER_KEY_ALWAYS);
   g_pass->callback([](Fl_Widget *, void *) { try_unlock(); });
-  g_pass->tooltip("Your password");
-  g_unlock = new Fl_Button(0, 0, 10, 10, "Unlock");
+  g_pass->tooltip(_("Your password"));
+  g_unlock = new Fl_Button(0, 0, 10, 10, _("Unlock"));
   fld::login::style_accent_button(g_unlock);
   g_unlock->callback([](Fl_Widget *, void *) { try_unlock(); });
   g_msg = new Fl_Box(0, 0, 10, 10);
@@ -275,8 +276,8 @@ int run_locker() {
     g_osk->layout(fld::osk_layout(layout) ? layout : "us");
     g_osk->on_hide = [](fld::OskWidget *o, void *) { o->hide(); g_pass->take_focus(); };
     g_osk->hide();
-    Fl_Button *kb = g_kb = new fld::login::ScreenButton(W - 130, H - 50, 116, 34, "Keyboard");
-    kb->tooltip("Show or hide the on-screen keyboard");
+    Fl_Button *kb = g_kb = new fld::login::ScreenButton(W - 130, H - 50, 116, 34, _("Keyboard"));
+    kb->tooltip(_("Show or hide the on-screen keyboard"));
     kb->clear_visible_focus();
     kb->callback([](Fl_Widget *, void *) {
       if (g_osk->visible()) g_osk->hide();

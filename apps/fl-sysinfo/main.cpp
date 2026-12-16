@@ -1,5 +1,6 @@
 // fl-sysinfo: system information (computer, processor, memory, graphics,
 // storage, network, devices, batteries and sensors)
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Double_Window.H>
@@ -166,8 +167,8 @@ void show_page(int i, bool keep_scroll = false) {
   g_page = i;
   g_pages->value(i + 1);
   g_info->set_page(sysinfo::page(g_ids[(size_t)i]), same);
-  g_win->copy_label((g_info->page.title + " – System Information").c_str());
-  g_status->copy_label(g_ids[(size_t)i] == "power" ? "Updated every 2 seconds" : "");
+  g_win->copy_label(fld::format(_("%s – System Information"), {g_info->page.title}).c_str());
+  g_status->copy_label(g_ids[(size_t)i] == "power" ? _("Updated every 2 seconds") : "");
   if (g_details_btn) {
     if (g_ids[(size_t)i] == "dmi" && !sysinfo::have_dmidecode_text() && !g_details_running) g_details_btn->show();
     else g_details_btn->hide();
@@ -195,16 +196,16 @@ void read_all_details() {
   if (g_details_running) return;
   std::string dmi = dmidecode_path();
   if (dmi.empty()) {
-    fl_alert("Reading the firmware tables needs dmidecode.\nInstall the dmidecode package.");
+    fl_alert("%s", _("Reading the firmware tables needs dmidecode.\nInstall the dmidecode package."));
     return;
   }
   if (fld::which("pkexec").empty()) {
-    fl_alert("Reading the firmware tables needs administrator rights through pkexec.\nInstall polkit.");
+    fl_alert("%s", _("Reading the firmware tables needs administrator rights through pkexec.\nInstall polkit."));
     return;
   }
   g_details_running = true;
   g_details_btn->hide();
-  g_status->copy_label("Waiting for the administrator password…");
+  g_status->copy_label(_("Waiting for the administrator password…"));
   Fl::lock(); // Fl::awake() from the thread
   Fl::unlock();
   std::thread([dmi] {
@@ -217,12 +218,12 @@ void read_all_details() {
       if (r->first == 0 && !sysinfo::parse_dmidecode(r->second).empty()) {
         sysinfo::set_dmidecode_text(r->second);
         show_page(page_index("dmi"));
-        g_status->copy_label("Read the firmware tables");
+        g_status->copy_label(_("Read the firmware tables"));
       } else {
         // 126/127: the password dialog was dismissed or not authorized
         show_page(g_page, true);
-        g_status->copy_label(r->first == 126 || r->first == 127 ? "Not authorized"
-                                                                : "dmidecode could not read the firmware tables");
+        g_status->copy_label(r->first == 126 || r->first == 127 ? _("Not authorized")
+                                                                : _("dmidecode could not read the firmware tables"));
       }
     }, res);
   }).detach();
@@ -242,35 +243,35 @@ void tick(void *) {
 
 void save_report() {
   Fl_Native_File_Chooser fc;
-  fc.title("Save Report");
+  fc.title(_("Save Report"));
   fc.type(Fl_Native_File_Chooser::BROWSE_SAVE_FILE);
   fc.options(Fl_Native_File_Chooser::SAVEAS_CONFIRM);
   char host[256] = "";
   gethostname(host, sizeof host - 1);
   fc.preset_file((std::string("system-information-") + (host[0] ? host : "computer") + ".txt").c_str());
   fc.directory(fld::home_dir().c_str());
-  fc.filter("Text files\t*.txt");
+  fc.filter(_("Text files\t*.txt"));
   if (fc.show() != 0 || !fc.filename()) return;
   std::string path = fc.filename();
   if (fld::extension(path).empty()) path += ".txt";
   if (!fld::write_file(path, (sysinfo::wait_graphics_probe(), sysinfo::report(sysinfo::all_pages()))))
-    fl_alert("Could not save %s", fld::escape_at(path).c_str());
-  else g_status->copy_label(fld::escape_at("Saved " + fld::tilde(path)).c_str());
+    fl_alert(_("Could not save %s"), fld::escape_at(path).c_str());
+  else g_status->copy_label(fld::escape_at(fld::format(_("Saved %s"), {fld::tilde(path)})).c_str());
 }
 
 void copy_all() {
   InfoView::copy_text((sysinfo::wait_graphics_probe(), sysinfo::report(sysinfo::all_pages())));
-  g_status->copy_label("Copied the whole report");
+  g_status->copy_label(_("Copied the whole report"));
 }
 
 void info_menu(fld::Menu &m) {
   std::string t = g_info->selected_text();
-  m.item("&Copy", [t] { InfoView::copy_text(t); }, t.empty() ? FL_MENU_INACTIVE : 0, FL_CTRL + 'c');
-  m.item("Copy &Page", [] { InfoView::copy_text(sysinfo::report({g_info->page})); });
-  m.item("Copy &All", [] { copy_all(); }, FL_MENU_DIVIDER);
-  m.item("&Save Report…", [] { save_report(); }, 0, FL_CTRL + 's');
-  m.item("&Refresh", [] { show_page(g_page, true); }, 0, FL_F + 5);
-  m.toggle("Show Serial &Numbers", sysinfo::show_serials(), [] {
+  m.item(_("&Copy"), [t] { InfoView::copy_text(t); }, t.empty() ? FL_MENU_INACTIVE : 0, FL_CTRL + 'c');
+  m.item(_("Copy &Page"), [] { InfoView::copy_text(sysinfo::report({g_info->page})); });
+  m.item(_("Copy &All"), [] { copy_all(); }, FL_MENU_DIVIDER);
+  m.item(_("&Save Report…"), [] { save_report(); }, 0, FL_CTRL + 's');
+  m.item(_("&Refresh"), [] { show_page(g_page, true); }, 0, FL_F + 5);
+  m.toggle(_("Show Serial &Numbers"), sysinfo::show_serials(), [] {
     sysinfo::set_show_serials(!sysinfo::show_serials());
     show_page(g_page, true);
   });
@@ -315,15 +316,15 @@ int main(int argc, char **argv) {
 
   const fld::Palette &p = fld::palette();
   const int W = 860, H = 600, TB = 42, ST = 24, SW = 190;
-  g_win = new Fl_Double_Window(W, H, "System Information");
+  g_win = new Fl_Double_Window(W, H, _("System Information"));
   fld::Toolbar *bar = new fld::Toolbar(0, 0, W, TB);
   bar->color(p.bg);
-  bar->add_button("view-refresh", "Read again (F5)", [](Fl_Widget *, void *) { show_page(g_page, true); }, nullptr, "Refresh");
-  bar->add_button("edit-copy", "Copy the whole report", [](Fl_Widget *, void *) { copy_all(); }, nullptr, "Copy All");
-  bar->add_button("document-save", "Save the whole report as a text file (Ctrl+S)",
-                  [](Fl_Widget *, void *) { save_report(); }, nullptr, "Save Report…");
-  g_details_btn = bar->add_button("dialog-password", "Read the memory slots, caches and sockets (administrator)",
-                                  [](Fl_Widget *, void *) { read_all_details(); }, nullptr, "Read All Details…");
+  bar->add_button("view-refresh", _("Read again (F5)"), [](Fl_Widget *, void *) { show_page(g_page, true); }, nullptr, _("Refresh"));
+  bar->add_button("edit-copy", _("Copy the whole report"), [](Fl_Widget *, void *) { copy_all(); }, nullptr, _("Copy All"));
+  bar->add_button("document-save", _("Save the whole report as a text file (Ctrl+S)"),
+                  [](Fl_Widget *, void *) { save_report(); }, nullptr, _("Save Report…"));
+  g_details_btn = bar->add_button("dialog-password", _("Read the memory slots, caches and sockets (administrator)"),
+                                  [](Fl_Widget *, void *) { read_all_details(); }, nullptr, _("Read All Details…"));
   Fl_Box *fill = new Fl_Box(bar->next_x(), 0, 10, TB);
   bar->add(fill);
   bar->resizable(fill);
@@ -341,21 +342,21 @@ int main(int argc, char **argv) {
     std::vector<std::string> icons;
   };
   static const PageLook looks[] = {
-      {"overview", "Overview", {"computer"}},
-      {"processor", "Processor", {"cpu", "computer"}},
-      {"memory", "Memory", {"media-flash", "drive-removable-media"}},
-      {"graphics", "Graphics", {"video-display"}},
-      {"storage", "Storage", {"drive-harddisk"}},
-      {"network", "Network", {"network-wired"}},
-      {"devices", "Devices", {"preferences-desktop-peripherals", "input-keyboard", "computer"}},
-      {"dmi", "Hardware", {"application-x-firmware", "system-run", "computer"}},
-      {"power", "Power & Sensors", {"battery"}},
+      {"overview", N_("Overview"), {"computer"}},
+      {"processor", N_("Processor"), {"cpu", "computer"}},
+      {"memory", N_("Memory"), {"media-flash", "drive-removable-media"}},
+      {"graphics", N_("Graphics"), {"video-display"}},
+      {"storage", N_("Storage"), {"drive-harddisk"}},
+      {"network", N_("Network"), {"network-wired"}},
+      {"devices", N_("Devices"), {"preferences-desktop-peripherals", "input-keyboard", "computer"}},
+      {"dmi", N_("Hardware"), {"application-x-firmware", "system-run", "computer"}},
+      {"power", N_("Power & Sensors"), {"battery"}},
   };
   for (size_t i = 0; i < g_ids.size(); i++) {
     std::string title = g_ids[i];
     std::vector<std::string> icons;
     for (auto &l : looks)
-      if (g_ids[i] == l.id) { title = l.title; icons = l.icons; }
+      if (g_ids[i] == l.id) { title = _(l.title); icons = l.icons; }
     g_pages->add((std::string("  ") + fld::escape_at(title)).c_str());
     icons.push_back("computer");
     g_pages->icon(g_pages->size(), fld::icon_first(icons, 22));

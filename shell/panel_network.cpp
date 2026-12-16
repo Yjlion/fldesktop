@@ -35,9 +35,9 @@ namespace {
 void report(const std::string &err) {
   if (err.empty()) return;
   fld::Notification n;
-  n.app_name = "Network";
+  n.app_name = _("Network");
   n.desktop_entry = "fl-network";
-  n.summary = "Network";
+  n.summary = _("Network");
   n.body = err;
   n.icon = "network-error";
   n.transient = true;
@@ -115,12 +115,12 @@ std::string ipv4_of(const nm::Device &d) {
 }
 
 std::string wired_status(const nm::Device &d) {
-  if (d.connecting) return "Connecting…";
+  if (d.connecting) return _("Connecting…");
   if (d.connected) {
     std::string ip = ipv4_of(d);
-    return ip.empty() ? "Connected" : "Connected · " + ip;
+    return ip.empty() ? std::string(_("Connected")) : fld::format(_("Connected · %s"), {ip});
   }
-  if (!d.available) return "Cable unplugged";
+  if (!d.available) return _("Cable unplugged");
   return "";
 }
 
@@ -219,7 +219,7 @@ void collect_rows(const nm::State &st, bool &have_wifi) {
     Row r;
     r.kind = Row::WIRED;
     r.dev = d.path;
-    r.name = "Wired" + (d.iface.empty() ? "" : " (" + d.iface + ")");
+    r.name = d.iface.empty() ? std::string(_("Wired")) : fld::format(_("Wired (%s)"), {d.iface});
     r.sub = wired_status(d);
     r.active = d.connected || d.connecting;
     r.connecting = d.connecting;
@@ -234,7 +234,7 @@ void collect_rows(const nm::State &st, bool &have_wifi) {
     r.uuid = cn.uuid;
     r.name = cn.id;
     r.active = cn.active;
-    r.sub = r.active ? "Connected · VPN" : cn.type == "wireguard" ? "WireGuard" : "VPN";
+    r.sub = r.active ? _("Connected · VPN") : cn.type == "wireguard" ? "WireGuard" : "VPN";
     g_rows.push_back(r);
   }
   std::vector<Row> wifi;
@@ -252,13 +252,13 @@ void collect_rows(const nm::State &st, bool &have_wifi) {
       r.connecting = ap.active && d.connecting;
       r.active = ap.active && (d.connected || d.connecting);
       r.saved = saved_wifi(ap.ssid) != nullptr;
-      if (r.connecting) r.sub = "Connecting…";
+      if (r.connecting) r.sub = _("Connecting…");
       else if (r.active) {
         std::string ip = ipv4_of(d);
-        r.sub = ip.empty() ? "Connected" : "Connected · " + ip;
-      } else if (r.saved) r.sub = "Saved";
-      else if (!ap.secure) r.sub = "Open";
-      r.tip = ap.secure ? (ap.security.empty() ? "Secured" : ap.security) : "Open network";
+        r.sub = ip.empty() ? std::string(_("Connected")) : fld::format(_("Connected · %s"), {ip});
+      } else if (r.saved) r.sub = _("Saved");
+      else if (!ap.secure) r.sub = _("Open");
+      r.tip = ap.secure ? (ap.security.empty() ? _("Secured") : ap.security) : _("Open network");
       if (ap.frequency) r.tip += ap.frequency >= 5000 ? " · 5 GHz" : " · 2.4 GHz";
       r.tip += " · signal " + std::to_string(ap.strength) + "%";
       wifi.push_back(r);
@@ -306,7 +306,7 @@ void build(PanelPopup *pop) {
     Fl_Check_Button *wifi = new fld::CheckButton(10, 8, 150, 28, _("Wi-Fi"));
     wifi->labelfont(FL_HELVETICA_BOLD);
     wifi->value(st.wireless);
-    wifi->tooltip(st.wireless ? "Turn Wi-Fi off" : "Turn Wi-Fi on");
+    wifi->tooltip(st.wireless ? _("Turn Wi-Fi off") : _("Turn Wi-Fi on"));
     if (!st.wireless_hw) {
       wifi->deactivate();
       wifi->tooltip(_("Wi-Fi is turned off by a hardware switch"));
@@ -315,7 +315,7 @@ void build(PanelPopup *pop) {
       nm::Client::get().set_wireless(((Fl_Check_Button *)b)->value(), report);
     });
   } else {
-    Fl_Box *title = new Fl_Box(14, 8, 200, 28, have_wifi ? "Wi-Fi" : "Network");
+    Fl_Box *title = new Fl_Box(14, 8, 200, 28, have_wifi ? "Wi-Fi" : _("Network"));
     title->labelfont(FL_HELVETICA_BOLD);
     title->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
   }
@@ -347,9 +347,9 @@ void build(PanelPopup *pop) {
       s->labelsize(12);
       s->labelcolor(p.fg_dim);
       s->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
-      Fl_Button *b = new Fl_Button(W - 108, y + 8, 98, 28, r.connecting ? "Cancel" : "Disconnect");
+      Fl_Button *b = new Fl_Button(W - 108, y + 8, 98, 28, r.connecting ? _("Cancel") : _("Disconnect"));
       b->labelsize(12);
-      b->copy_tooltip(((r.connecting ? "Stop connecting to " : "Disconnect from ") + r.name).c_str());
+      b->copy_tooltip(fld::format(r.connecting ? _("Stop connecting to %s") : _("Disconnect from %s"), {r.name}).c_str());
       b->callback([](Fl_Widget *, void *d) { row_action((Row *)d); }, &r);
       y += RH;
     }
@@ -386,9 +386,9 @@ void build(PanelPopup *pop) {
       ly += RH;
     }
     if (first) {
-      const char *msg = have_wifi && !st.wireless ? "Wi-Fi is off"
-                        : have_wifi                 ? "Looking for networks…"
-                                                    : any_active ? "" : "No networks found";
+      const char *msg = have_wifi && !st.wireless ? _("Wi-Fi is off")
+                        : have_wifi                 ? _("Looking for networks…")
+                                                    : any_active ? "" : _("No networks found");
       Fl_Box *none = new Fl_Box(14, y, W - 28, RH, msg);
       none->labelcolor(p.fg_dim);
       none->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
@@ -514,12 +514,12 @@ void network_context_menu(fld::Menu &m) {
   for (auto &d : st.devices)
     if (d.connected && (d.type == "wifi" || d.type == "ethernet")) {
       std::string path = d.path;
-      m.item("Disconnect " + fld::Menu::text(d.active_id.empty() ? d.iface : d.active_id),
+      m.item(fld::format(_("Disconnect %s"), {fld::Menu::text(d.active_id.empty() ? d.iface : d.active_id)}),
              [path] { nm::Client::get().disconnect_device(path, report); });
     }
-  m.toggle("Networking", st.networking, [on = !st.networking] { nm::Client::get().set_networking(on, report); });
+  m.toggle(_("Networking"), st.networking, [on = !st.networking] { nm::Client::get().set_networking(on, report); });
   if (have_wifi)
-    m.toggle("Wi-Fi", st.wireless, [on = !st.wireless] { nm::Client::get().set_wireless(on, report); },
+    m.toggle(_("Wi-Fi"), st.wireless, [on = !st.wireless] { nm::Client::get().set_wireless(on, report); },
              st.wireless_hw && st.networking ? 0 : FL_MENU_INACTIVE);
   m.divider();
   m.item(_("Network Settings…"), [] { fld::spawn({"fl-network"}); });

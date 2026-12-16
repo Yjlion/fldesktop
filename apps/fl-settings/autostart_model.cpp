@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "autostart_model.h"
 
 #include <algorithm>
@@ -57,7 +58,7 @@ static bool write_ini(const fld::Ini &ini, const std::string &user_dir, const st
   fld::mkdir_p(user_dir);
   std::string path = fld::path_join(user_dir, id);
   if (!ini.save(path)) {
-    err = "Cannot write " + path + ": " + strerror(errno);
+    err = fld::format(_("Cannot write %1: %2"), {path, strerror(errno)});
     return false;
   }
   return true;
@@ -68,7 +69,7 @@ bool set_enabled(const Entry &e, bool on, const std::string &user_dir, std::stri
   if (!e.user_path.empty()) ini.load(e.user_path);
   else if (!e.system_path.empty()) ini.load(e.system_path);
   else {
-    err = "No such entry: " + e.id;
+    err = fld::format(_("No such entry: %s"), {e.id});
     return false;
   }
   // a copy that only hid the system entry: back to the system file
@@ -79,7 +80,7 @@ bool set_enabled(const Entry &e, bool on, const std::string &user_dir, std::stri
     sys.remove(G, "Hidden");
     if (ini.to_string() == sys.to_string() || ini.keys(G).empty()) {
       if (unlink(e.user_path.c_str()) != 0 && errno != ENOENT) {
-        err = "Cannot remove " + e.user_path + ": " + strerror(errno);
+        err = fld::format(_("Cannot remove %1: %2"), {e.user_path, strerror(errno)});
         return false;
       }
       return true;
@@ -104,11 +105,11 @@ std::string add(const std::string &user_dir, const std::string &name, const std:
                 const std::string &icon, const std::string &comment, std::string &err) {
   std::string n = fld::trim(name), x = fld::trim(exec);
   if (n.empty() || x.empty()) {
-    err = "A name and a command are needed.";
+    err = _("A name and a command are needed.");
     return "";
   }
   if (n.find('\n') != std::string::npos || x.find('\n') != std::string::npos) {
-    err = "The name and the command must be on one line.";
+    err = _("The name and the command must be on one line.");
     return "";
   }
   std::string base = id_for(n), id = base + ".desktop";
@@ -126,7 +127,7 @@ bool remove(const Entry &e, const std::string &user_dir, std::string &err) {
   if (!e.system_path.empty()) return set_enabled(e, false, user_dir, err);
   if (e.user_path.empty()) return true;
   if (unlink(e.user_path.c_str()) != 0 && errno != ENOENT) {
-    err = "Cannot remove " + e.user_path + ": " + strerror(errno);
+    err = fld::format(_("Cannot remove %1: %2"), {e.user_path, strerror(errno)});
     return false;
   }
   return true;

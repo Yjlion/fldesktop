@@ -1,4 +1,5 @@
 // fl-bluetooth: Bluetooth settings for fldesktop (BlueZ)
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Double_Window.H>
 
@@ -19,7 +20,7 @@ int main(int argc, char **argv) {
   }
   fld::init_app("fl-bluetooth", argc, argv);
   Fl::lock();
-  Fl_Double_Window *win = new Fl_Double_Window(640, 560, "Bluetooth");
+  Fl_Double_Window *win = new Fl_Double_Window(640, 560, _("Bluetooth"));
   bt::BluetoothView *view = new bt::BluetoothView(16, 12, 608, 536);
   win->resizable(view);
   win->end();

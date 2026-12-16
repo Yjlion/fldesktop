@@ -111,8 +111,8 @@ public:
   Dialog(const FileDialogOptions &o, std::function<void(const FileDialogResult &)> cb)
       : Fl_Double_Window(860, 540), opt(o), done(std::move(cb)) {
     std::string t = opt.title;
-    if (t.empty()) t = opt.mode == FileDialogOptions::OPEN ? (opt.directory ? "Select Folder" : "Open File")
-                       : opt.mode == FileDialogOptions::SAVE ? "Save File" : "Select Folder";
+    if (t.empty()) t = opt.mode == FileDialogOptions::OPEN ? (opt.directory ? _("Select Folder") : _("Open File"))
+                       : opt.mode == FileDialogOptions::SAVE ? _("Save File") : _("Select Folder");
     copy_label(t.c_str());
     const int W = w(), H = h(), side = 180;
     // top bar
@@ -202,7 +202,7 @@ public:
     cancel = new Fl_Button(W - 236, H - 40, 110, 30, _("Cancel"));
     cancel->callback([](Fl_Widget *, void *d) { ((Dialog *)d)->finish(false); }, this);
     std::string al = opt.accept_label;
-    if (al.empty()) al = opt.mode == FileDialogOptions::SAVE ? "Save" : (opt.directory || opt.mode == FileDialogOptions::SAVE_FILES) ? "Select" : "Open";
+    if (al.empty()) al = opt.mode == FileDialogOptions::SAVE ? _("Save") : (opt.directory || opt.mode == FileDialogOptions::SAVE_FILES) ? _("Select") : _("Open");
     // strip GTK mnemonics ("_Open")
     al.erase(std::remove(al.begin(), al.end(), '_'), al.end());
     accept = new fld::ReturnButton(W - 120, H - 40, 110, 30);
@@ -217,7 +217,7 @@ public:
       if (ok && items[(size_t)i].dir) m.item(_("Open Folder"), [this, full] { go(full); });
       m.button(accept).divider();
       m.item(_("Copy Path"), [full] { Fl::copy(full.c_str(), (int)full.size(), 1); }, ok ? 0 : FL_MENU_INACTIVE);
-      m.button(up, "Parent Folder").button(newdir).divider().button(hidden, "Show Hidden Files");
+      m.button(up, _("Parent Folder")).button(newdir).divider().button(hidden, _("Show Hidden Files"));
     });
     end();
     resizable(list);
@@ -263,7 +263,7 @@ public:
 
   void fill_places() {
     places.clear();
-    places.push_back({"Home", home_dir()});
+    places.push_back({_("Home"), home_dir()});
     const char *keys[][2] = {{"DESKTOP", "Desktop"}, {"DOCUMENTS", "Documents"}, {"DOWNLOAD", "Downloads"},
                              {"MUSIC", "Music"},     {"PICTURES", "Pictures"},   {"VIDEOS", "Videos"}};
     for (auto &k : keys) {
@@ -271,7 +271,7 @@ public:
       if (!d.empty() && d != home_dir() && is_dir(d)) places.push_back({basename(d), d});
     }
     for (auto &b : file_bookmarks()) places.push_back(b);
-    places.push_back({"File System", "/"});
+    places.push_back({_("File System"), "/"});
     const char *icons[] = {"user-home", "user-desktop", "folder-documents", "folder-download",
                            "folder-music", "folder-pictures", "folder-videos"};
     place_list->clear();

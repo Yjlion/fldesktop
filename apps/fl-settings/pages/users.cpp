@@ -66,7 +66,7 @@ public:
   Fl_Button *fp_b = nullptr, *pc_b = nullptr;
   Picture *pic;
   Fl_Input *full;
-  Fl_Box *uname, *status;
+  Fl_Box *uname;
   Fl_Choice *type;
   Fl_Check_Button *auto_b;
   Fl_Check_Browser *grp;
@@ -155,10 +155,6 @@ public:
     apply->callback([](Fl_Widget *, void *d) { ((UsersPage *)d)->save(); }, this);
     revert = new Fl_Button(wx + 130, wy, 120, 30, _("Revert"));
     revert->callback([](Fl_Widget *, void *d) { ((UsersPage *)d)->show_selected(); }, this);
-    f.row("", 40, wx, wy, ww);
-    status = new Fl_Box(wx - 200, wy, ww + 200, 40);
-    status->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP | FL_ALIGN_TOP);
-    status->labelsize(13);
     g->end();
     end();
     reload();
@@ -248,22 +244,17 @@ public:
     revert->activate();
   }
 
-  void set_status(const std::string &s) {
-    status->copy_label(escape_at(s).c_str());
-    status->redraw();
-  }
-
   // Runs the jobs one after another through pkexec (polkit keeps the
   // authorization for a few minutes, so it asks once), then reloads.
   void run(std::vector<Job> jobs, const std::string &doing, const std::string &done_text) {
     if (jobs.empty()) return;
     if (!can_run_as_root()) {
-      fl_alert("%s", _("pkexec (polkit) is needed to change user accounts."));
+      status_error(_("pkexec (polkit) is needed to change user accounts."));
       return;
     }
     busy = true;
     show_selected();
-    set_status(geteuid() == 0 ? doing : doing + " (polkit asks for an administrator password)");
+    status_busy(geteuid() == 0 ? doing : format(_("%s (polkit asks for an administrator password)"), {doing}));
     for (auto &j : jobs) {
       j.args.insert(j.args.begin(), {settings_helper_path(), "users"});
       j.args = as_root(j.args);
@@ -289,9 +280,9 @@ public:
   void finished(int rc, const std::string &out, const std::string &done_text) {
     busy = false;
     reload();
-    if (rc == 0) set_status(done_text);
-    else if (rc == 126 || rc == 127) set_status("Not changed: the authentication was cancelled or failed.");
-    else set_status("Not changed: " + trim(out));
+    if (rc == 0) status(done_text);
+    else if (rc == 126 || rc == 127) status_error(_("Not changed: the authentication was cancelled or failed."));
+    else status_error(format(_("Not changed: %s"), {trim(out)}));
   }
 
   void save() {
@@ -336,8 +327,8 @@ public:
     NewUser n;
     if (!ask_new_user(accounts, n)) return;
     selected = n.name;
-    run({{{"add", n.name, n.full, n.admin ? "1" : "0"}, n.password + "\n"}}, "Adding " + n.name + "…",
-        "Added " + n.name + ".");
+    run({{{"add", n.name, n.full, n.admin ? "1" : "0"}, n.password + "\n"}}, format(_("Adding %s…"), {n.name}),
+        format(_("Added %s."), {n.name}));
   }
 
   void remove_user() {
@@ -352,16 +343,16 @@ public:
     if (!ask_remove(*a, remove_home)) return;
     std::string name = a->name;
     selected.clear();
-    run({{{"delete", name, remove_home ? "remove-home" : "keep"}, ""}}, "Removing " + name + "…",
-        "Removed " + name + ".");
+    run({{{"delete", name, remove_home ? "remove-home" : "keep"}, ""}}, format(_("Removing %s…"), {name}),
+        format(_("Removed %s."), {name}));
   }
 
   void change_password() {
     const Account *a = current();
     if (!a) return;
     std::string pw;
-    if (!ask_password("Password of " + a->name, pw)) return;
-    run({{{"password", a->name}, pw + "\n"}}, "Changing the password…", "The password of " + a->name + " was changed.");
+    if (!ask_password(format(_("Password of %s"), {a->name}), pw)) return;
+    run({{{"password", a->name}, pw + "\n"}}, _("Changing the password…"), format(_("The password of %s was changed."), {a->name}));
   }
 
   void choose_picture() {
@@ -377,13 +368,13 @@ public:
     std::unique_ptr<Fl_Image> img(load_image(path));
     std::string data;
     if (!img || !avatar_png(img.get(), 256, data)) {
-      fl_alert(_("Cannot read %s"), path.c_str());
+      status_error(format(_("Cannot read %s"), {path}));
       return;
     }
     std::string tmp = getenv_or("XDG_RUNTIME_DIR", "/tmp") + "/fl-settings-picture";
     unlink(tmp.c_str());
     if (!write_file(tmp, data)) {
-      fl_alert(_("Cannot write %s"), tmp.c_str());
+      status_error(format(_("Cannot write %s"), {tmp}));
       return;
     }
     // your own picture also goes to ~/.face (no root needed for that)

@@ -70,7 +70,7 @@ public:
   }
 
   void choose() {
-    Fl_File_Chooser fc(dirname(wallpaper).c_str(), "Images (*.{png,jpg,jpeg,svg,gif,bmp,webp,jxl})",
+    Fl_File_Chooser fc(dirname(wallpaper).c_str(), _("Images (*.{png,jpg,jpeg,svg,gif,bmp,webp,jxl})"),
                        Fl_File_Chooser::SINGLE, _("Choose Wallpaper"));
     fc.preview(1);
     fc.show();

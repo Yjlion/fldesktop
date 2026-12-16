@@ -136,7 +136,7 @@ public:
 
   void add_app() {
     auto apps = all_applications();
-    Fl_Double_Window w(380, 440, "Add to Quick Launch");
+    Fl_Double_Window w(380, 440, _("Add to Quick Launch"));
     Fl_Hold_Browser *b = new Fl_Hold_Browser(10, 10, 360, 380);
     for (auto &a : apps) {
       b->add(escape_at(a.name).c_str());

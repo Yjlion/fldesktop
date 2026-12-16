@@ -1,4 +1,5 @@
 // fl-mixer: PipeWire volume mixer for fldesktop
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Double_Window.H>
@@ -20,8 +21,8 @@ static AudioBackend *g_backend;
 static void update_status() {
   const Audio::Model &m = g_backend->model();
   static std::string s;
-  s = m.connected ? (m.serverName.empty() ? "Connected to PipeWire" : m.serverName)
-                  : "Not connected to PipeWire — retrying…";
+  s = m.connected ? (m.serverName.empty() ? std::string(_("Connected to PipeWire")) : m.serverName)
+                  : std::string(_("Not connected to PipeWire — retrying…"));
   g_status->label(s.c_str());
 }
 
@@ -43,14 +44,14 @@ int main(int argc, char **argv) {
     return 1;
   }
   const int W = 820, H = 560, ST = 24;
-  Fl_Double_Window *win = new Fl_Double_Window(W, H, "Volume Mixer");
+  Fl_Double_Window *win = new Fl_Double_Window(W, H, _("Volume Mixer"));
   Fl_Tabs *tabs = new fld::Tabs(0, 0, W, H - ST);
-  const char *labels[] = {"Playback", "Recording", "Output Devices", "Input Devices", "Configuration"};
+  const char *labels[] = {N_("Playback"), N_("Recording"), N_("Output Devices"), N_("Input Devices"), N_("Configuration")};
   fld::MixerView::Mode modes[] = {fld::MixerView::PLAYBACK, fld::MixerView::RECORDING, fld::MixerView::OUTPUTS,
                                   fld::MixerView::INPUTS, fld::MixerView::CARDS};
   for (int i = 0; i < 5; i++) {
     g_views[i] = new fld::MixerView(0, 30, W, H - ST - 30, g_backend, modes[i]);
-    g_views[i]->label(labels[i]);
+    g_views[i]->label(_(labels[i]));
   }
   tabs->end();
   tabs->selection_color(fld::palette().bg2);

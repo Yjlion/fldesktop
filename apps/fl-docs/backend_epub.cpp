@@ -6,6 +6,7 @@
 // simple tables, with bold, italic and the like inside paragraphs. Style
 // sheets are not applied, apart from text-align and bold or italic in style
 // attributes. Every spine document starts on a new page.
+#include "fld/i18n.h"
 #include <libxml/HTMLparser.h>
 #include <libxml/parser.h>
 #include <libxml/tree.h>
@@ -378,7 +379,7 @@ std::unique_ptr<Backend> open_epub(const std::string &path, std::string &err) {
 
   auto container = files.find("META-INF/container.xml");
   if (container == files.end()) {
-    err = "The e-book has no META-INF/container.xml.";
+    err = _("The e-book has no META-INF/container.xml.");
     return nullptr;
   }
   std::string opf_name;
@@ -388,7 +389,7 @@ std::unique_ptr<Backend> open_epub(const std::string &path, std::string &err) {
   }
   auto opf = files.find(opf_name);
   if (opf == files.end()) {
-    err = "The e-book's package file is missing.";
+    err = _("The e-book's package file is missing.");
     return nullptr;
   }
 
@@ -411,7 +412,7 @@ std::unique_ptr<Backend> open_epub(const std::string &path, std::string &err) {
       scan(xmlDocGetRootElement(e));
       xmlFreeDoc(e);
       if (drm) {
-        err = "The e-book is protected (DRM) and cannot be shown.";
+        err = _("The e-book is protected (DRM) and cannot be shown.");
         return nullptr;
       }
     }
@@ -422,7 +423,7 @@ std::unique_ptr<Backend> open_epub(const std::string &path, std::string &err) {
   std::vector<std::string> spine;
   xmlDoc *o = parse_xml(opf->second);
   if (!o) {
-    err = "The e-book's package file cannot be read.";
+    err = _("The e-book's package file cannot be read.");
     return nullptr;
   }
   xmlNode *root = xmlDocGetRootElement(o);
@@ -438,7 +439,7 @@ std::unique_ptr<Backend> open_epub(const std::string &path, std::string &err) {
       }
   xmlFreeDoc(o);
   if (spine.empty()) {
-    err = "The e-book has no pages.";
+    err = _("The e-book has no pages.");
     return nullptr;
   }
 
@@ -463,7 +464,7 @@ std::unique_ptr<Backend> open_epub(const std::string &path, std::string &err) {
     blocks.insert(blocks.end(), doc_blocks.begin(), doc_blocks.end());
   }
   if (blocks.empty()) {
-    err = "The e-book has no text.";
+    err = _("The e-book has no text.");
     return nullptr;
   }
   // the first pages now, the rest as the viewer asks (layout_step)

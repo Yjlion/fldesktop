@@ -1,4 +1,5 @@
 // fl-files: the folder tree in the sidebar
+#include "fld/i18n.h"
 #include "files_app.h"
 
 // ---------------------------------------------------------------------------
@@ -48,8 +49,8 @@ static void tree_populate(Fl_Tree_Item *it) {
 static void tree_build() {
   g_tree->clear_children(g_tree->root()); // clear() would delete the root item too
   g_tree_paths.clear();
-  tree_add(g_tree->root(), "Home", fld::home_dir());
-  tree_add(g_tree->root(), "File System", "/");
+  tree_add(g_tree->root(), _("Home"), fld::home_dir());
+  tree_add(g_tree->root(), _("File System"), "/");
 }
 
 // opens the tree down to `path` and selects it
@@ -142,9 +143,9 @@ void update_nav_buttons() {
 
 // The name of a tab's folder (or search) for the title and the tab
 std::string location_name(const std::string &cwd, bool searching, const std::string &desc) {
-  if (searching) return "Search: " + desc;
-  if (cwd == TRASH_URI) return "Trash";
-  if (cwd == NETWORK_URI) return "Network";
+  if (searching) return fld::format(_("Search: %s"), {desc});
+  if (cwd == TRASH_URI) return _("Trash");
+  if (cwd == NETWORK_URI) return _("Network");
   std::string mount = remote_mount_name(cwd);
   if (!mount.empty()) return mount;
   if (cwd == "/" || cwd.empty()) return "/";
@@ -155,8 +156,8 @@ std::string location_name(const std::string &cwd, bool searching, const std::str
 void show_location() {
   // network folders show their location (sftp://host/dir), not the gvfs-fuse path
   std::string uri = remote_uri(g_cwd);
-  g_path->value(g_cwd == TRASH_URI ? "Trash" : g_cwd == NETWORK_URI ? "Network" : !uri.empty() ? uri.c_str() : g_cwd.c_str());
-  g_win->copy_label((location_name(g_cwd, g_searching, g_search_desc) + (geteuid() == 0 ? " – Files (Administrator)" : " – Files")).c_str());
+  g_path->value(g_cwd == TRASH_URI ? _("Trash") : g_cwd == NETWORK_URI ? _("Network") : !uri.empty() ? uri.c_str() : g_cwd.c_str());
+  g_win->copy_label((location_name(g_cwd, g_searching, g_search_desc) + " – " + std::string(geteuid() == 0 ? _("Files (Administrator)") : _("Files"))).c_str());
   if (g_searching) {
     g_places->value(0);
     if (g_tree) g_tree->deselect_all(nullptr, 0);
@@ -247,11 +248,11 @@ void navigate(const std::string &path_in, bool record) {
   if (path == NETWORK_URI) network_relist();
   else if (path != TRASH_URI) {
     if (!fld::is_dir(path)) {
-      fl_alert("\"%s\" is not a folder.", path.c_str());
+      fl_alert(_("\"%s\" is not a folder."), path.c_str());
       return;
     }
     if (access(path.c_str(), R_OK | X_OK) != 0) {
-      fl_alert("You don't have permission to open \"%s\".", path.c_str());
+      fl_alert(_("You don't have permission to open \"%s\"."), path.c_str());
       return;
     }
   }
@@ -313,30 +314,30 @@ void update_status() {
   if (!g_status) return;
   if (g_view->dragging_files) {
     size_t n = (size_t)g_view->drag_count;
-    std::string what = std::to_string(n) + (n == 1 ? " item" : " items");
+    std::string what = fld::format(P_("%s item", "%s items", n), {std::to_string(n)});
     int st = Fl::event_state();
     std::string s;
     int t = g_view->drop_item;
     if (t >= 0 && t < (int)g_view->items.size() && !g_view->sel.empty()) {
       fld::DropAction a = fld::drop_action(g_view->selected_paths(), g_view->entry(t).path, st);
-      const char *verb = a == fld::DROP_COPY ? "Copy " : a == fld::DROP_MOVE ? "Move " : nullptr;
-      s = verb ? std::string(verb) + what + " to “" + g_view->entry(t).name + "”" +
-                     (a == fld::DROP_COPY ? "" : " (Ctrl copies)")
-               : "Cannot drop here";
+      const std::string &to = g_view->entry(t).name;
+      s = a == fld::DROP_COPY   ? fld::format(_("Copy %1 to “%2”"), {what, to})
+          : a == fld::DROP_MOVE ? fld::format(_("Move %1 to “%2” (Ctrl copies)"), {what, to})
+                                : std::string(_("Cannot drop here"));
     } else
-      s = "Dragging " + what + " — drop onto a folder to move or copy it there (Ctrl copies, Shift moves)";
+      s = fld::format(_("Dragging %s — drop onto a folder to move or copy it there (Ctrl copies, Shift moves)"), {what});
     g_status->copy_label(fld::escape_at(s).c_str());
     return;
   }
-  std::string s = std::to_string(g_view->items.size()) + " item" + (g_view->items.size() == 1 ? "" : "s");
+  std::string s = fld::format(P_("%s item", "%s items", g_view->items.size()), {std::to_string(g_view->items.size())});
   if (in_search()) {
     size_t n = g_view->items.size();
     if (g_search->running())
-      s = "Searching " + fld::tilde(g_search->current_dir()) + "…    " + std::to_string(n) + " found";
+      s = fld::format(_("Searching %1…    %2 found"), {fld::tilde(g_search->current_dir()), std::to_string(n)});
     else
-      s = std::to_string(n) + (n == 1 ? " match" : " matches") + " in " + fld::tilde(g_cwd) +
-          (g_search->truncated() ? " (stopped at the result limit)" : "") + "    " +
-          std::to_string(g_search->scanned()) + " items searched";
+      s = fld::format(P_("%1 match in %2", "%1 matches in %2", n), {std::to_string(n), fld::tilde(g_cwd)}) +
+          (g_search->truncated() ? _(" (stopped at the result limit)") : "") + "    " +
+          fld::format(_("%s items searched"), {std::to_string(g_search->scanned())});
   }
   if (!g_view->sel.empty()) {
     unsigned long long bytes = 0;
@@ -344,7 +345,7 @@ void update_status() {
       Entry &e = g_view->entry(i);
       if (!e.is_dir) bytes += e.size;
     }
-    s += "    " + std::to_string(g_view->sel.size()) + " selected";
+    s += "    " + fld::format(_("%s selected"), {std::to_string(g_view->sel.size())});
     if (bytes) s += " (" + fld::human_size(bytes) + ")";
     if (g_view->sel.size() == 1) {
       Entry &e = g_view->entry(*g_view->sel.begin());
@@ -352,11 +353,11 @@ void update_status() {
     }
   }
   if (!g_clip.paths.empty())
-    s += "    " + std::to_string(g_clip.paths.size()) + (g_clip.cut ? " cut" : " copied");
+    s += "    " + fld::format(g_clip.cut ? _("%s cut") : _("%s copied"), {std::to_string(g_clip.paths.size())});
   if (!in_trash()) {
     struct statvfs vf;
     if (statvfs(g_cwd.c_str(), &vf) == 0 && vf.f_blocks) // FTP and some shares have no sizes
-      s += "    Free: " + fld::human_size((unsigned long long)vf.f_bavail * vf.f_frsize);
+      s += "    " + fld::format(_("Free: %s"), {fld::human_size((unsigned long long)vf.f_bavail * vf.f_frsize)});
   }
   g_status->copy_label(fld::escape_at(s).c_str());
 }

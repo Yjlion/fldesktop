@@ -22,12 +22,12 @@ Settings S;
 
 const char *mode_name(Mode m) {
   switch (m) {
-    case Mode::Rect: return "Rectangle";
-    case Mode::Freeform: return "Freeform";
-    case Mode::Window: return "Window";
-    case Mode::Full: return "Full Screen";
-    case Mode::Pick: return "Colour Picker";
-    case Mode::Ruler: return "Ruler";
+    case Mode::Rect: return _("Rectangle");
+    case Mode::Freeform: return _("Freeform");
+    case Mode::Window: return _("Window");
+    case Mode::Full: return _("Full Screen");
+    case Mode::Pick: return _("Colour Picker");
+    case Mode::Ruler: return _("Ruler");
   }
   return "";
 }
@@ -62,17 +62,17 @@ void new_snip(Mode mode, int delay) {
 }
 
 void show_settings() {
-  Fl_Double_Window dlg(420, 230, "Snip Settings");
-  Fl_Check_Button copy(16, 14, 390, 26, "Copy each snip to the clipboard");
+  Fl_Double_Window dlg(420, 230, _("Snip Settings"));
+  Fl_Check_Button copy(16, 14, 390, 26, _("Copy each snip to the clipboard"));
   copy.value(S.copy);
   Fl_Check_Button save(16, 42, 390, 26, "Save each snip to Pictures/Screenshots");
   save.value(S.autosave);
-  Fl_Check_Button cursor(16, 70, 390, 26, "Include the mouse pointer");
+  Fl_Check_Button cursor(16, 70, 390, 26, _("Include the mouse pointer"));
   cursor.value(S.cursor);
-  Fl_Check_Button note(16, 98, 390, 26, "Show a notification after a quick snip (Print key)");
+  Fl_Check_Button note(16, 98, 390, 26, _("Show a notification after a quick snip (Print key)"));
   note.value(S.notify);
-  Fl_Button cancel(208, 186, 96, 30, "Cancel");
-  Fl_Return_Button ok(310, 186, 96, 30, "Save");
+  Fl_Button cancel(208, 186, 96, 30, _("Cancel"));
+  Fl_Return_Button ok(310, 186, 96, 30, _("Save"));
   int result = -1;
   cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 0; }, &result);
   ok.callback([](Fl_Widget *, void *r) { *(int *)r = 1; }, &result);
@@ -95,12 +95,12 @@ static void make_main_window() {
 #else
   const int RX = 0;
 #endif
-  g_main = new Fl_Double_Window(520 + RX, 64, "Snip");
+  g_main = new Fl_Double_Window(520 + RX, 64, _("Snip"));
   g_main->color(p.bg);
-  fld::FlatButton *nw = new fld::FlatButton(8, 12, 96, 40, "New");
+  fld::FlatButton *nw = new fld::FlatButton(8, 12, 96, 40, _("New"));
   nw->icon_name("applets-screenshooter", 22);
   nw->align(FL_ALIGN_INSIDE | FL_ALIGN_CENTER | FL_ALIGN_IMAGE_NEXT_TO_TEXT);
-  nw->tooltip("Take a snip (Ctrl+N)");
+  nw->tooltip(_("Take a snip (Ctrl+N)"));
   nw->shortcut(FL_CTRL + 'n');
   nw->callback([](Fl_Widget *, void *) {
     S.mode = (Mode)g_mode_choice->value();
@@ -110,10 +110,10 @@ static void make_main_window() {
     if (g_editors.empty() && g_main) g_main->show();
   });
 #ifdef FLD_HAVE_RECORD
-  fld::FlatButton *rb = new fld::FlatButton(108, 12, 96, 40, "Record");
+  fld::FlatButton *rb = new fld::FlatButton(108, 12, 96, 40, _("Record"));
   rb->icon_name("media-record", 22);
   rb->align(FL_ALIGN_INSIDE | FL_ALIGN_CENTER | FL_ALIGN_IMAGE_NEXT_TO_TEXT);
-  rb->tooltip("Record a screen or a window (Ctrl+R)");
+  rb->tooltip(_("Record a screen or a window (Ctrl+R)"));
   rb->shortcut(FL_CTRL + 'r');
   rb->callback([](Fl_Widget *, void *) {
     // a separate process: the recording outlives this window
@@ -121,14 +121,14 @@ static void make_main_window() {
     if (g_editors.empty() && g_main) g_main->hide();
   });
 #endif
-  g_mode_choice = new Fl_Choice(170 + RX, 18, 130, 28, "Mode:");
+  g_mode_choice = new Fl_Choice(170 + RX, 18, 130, 28, _("Mode:"));
   for (Mode m : {Mode::Rect, Mode::Freeform, Mode::Window, Mode::Full}) g_mode_choice->add(mode_name(m));
   g_mode_choice->value((int)S.mode);
-  g_delay_choice = new Fl_Choice(356 + RX, 18, 100, 28, "Delay:");
-  g_delay_choice->add("None");
-  g_delay_choice->add("3 seconds");
-  g_delay_choice->add("5 seconds");
-  g_delay_choice->add("10 seconds");
+  g_delay_choice = new Fl_Choice(356 + RX, 18, 100, 28, _("Delay:"));
+  g_delay_choice->add(_("None"));
+  g_delay_choice->add(_("3 seconds"));
+  g_delay_choice->add(_("5 seconds"));
+  g_delay_choice->add(_("10 seconds"));
   int di = 0;
   for (int i = 0; i < 4; i++)
     if (kDelays[i] == S.delay) di = i;
@@ -136,32 +136,32 @@ static void make_main_window() {
   fld::FlatButton *more = new fld::FlatButton(470 + RX, 12, 40, 40);
   more->icon_name("open-menu", 20);
   if (!fld::icon("open-menu", 20)) more->label("…");
-  more->tooltip("More");
+  more->tooltip(_("More"));
   more->callback([](Fl_Widget *w, void *) {
     fld::Menu m;
-    m.item("Settings…", [] { show_settings(); });
+    m.item(_("Settings…"), [] { show_settings(); });
 #ifdef FLD_HAVE_RECORD
-    m.item("Record with Sound…", [] {
+    m.item(_("Record with Sound…"), [] {
       fld::spawn({"fl-snip", "--record", "--audio"});
       if (g_editors.empty() && g_main) g_main->hide();
     });
 #endif
-    m.item("Pick a Colour on the Screen", [] { fld::spawn({"fl-snip", "--pick-color"}); });
-    m.item("Measure on the Screen", [] { fld::spawn({"fl-snip", "--ruler"}); }).divider();
-    m.item("Open Screenshots Folder", [] {
+    m.item(_("Pick a Colour on the Screen"), [] { fld::spawn({"fl-snip", "--pick-color"}); });
+    m.item(_("Measure on the Screen"), [] { fld::spawn({"fl-snip", "--ruler"}); }).divider();
+    m.item(_("Open Screenshots Folder"), [] {
       fld::mkdir_p(screenshots_dir());
       fld::spawn({"fl-files", screenshots_dir()});
     });
-    m.item("Open Image…", [] {
+    m.item(_("Open Image…"), [] {
       Fl_Native_File_Chooser fc;
-      fc.title("Open Image");
+      fc.title(_("Open Image"));
       fc.filter("Images\t*.{png,jpg,jpeg,bmp,gif}");
       fc.directory(screenshots_dir().c_str());
       if (fc.show() != 0 || !fc.filename()) return;
       std::unique_ptr<Fl_Image> im(fld::load_image(fc.filename()));
       Fl_RGB_Image *rgb = dynamic_cast<Fl_RGB_Image *>(im.get());
       if (!rgb || rgb->d() < 3) {
-        fl_alert("Could not open the image.");
+        fl_alert("%s", _("Could not open the image."));
         return;
       }
       Image img;
@@ -182,8 +182,8 @@ static void make_main_window() {
       g_main->hide();
       open_editor(std::move(img), fc.filename());
     }).divider();
-    m.item("About", [] {
-      fld::about_dialog("Snip", "applets-screenshooter", "Screenshots of a part of the screen, a window or all of it.");
+    m.item(_("About"), [] {
+      fld::about_dialog(_("Snip"), "applets-screenshooter", _("Screenshots of a part of the screen, a window or all of it."));
     });
     m.popup(w->x(), w->y() + w->h());
   });
@@ -200,7 +200,7 @@ static int quick(Mode mode, int delay, bool edit) {
   if (!err.empty()) {
     fprintf(stderr, "fl-snip: %s\n", err.c_str());
     fld::Notification n;
-    n.summary = "Screenshot";
+    n.summary = _("Screenshot");
     n.body = err;
     n.icon = "dialog-error";
     n.transient = true;
@@ -219,13 +219,13 @@ static int quick(Mode mode, int delay, bool edit) {
   if (!S.notify || path.empty()) return 0;
   // the notification's buttons work while fl-snip waits a little for them
   fld::Notification n;
-  n.app_name = "Snip";
+  n.app_name = _("Snip");
   n.desktop_entry = "fl-snip";
-  n.summary = "Screenshot taken";
+  n.summary = _("Screenshot taken");
   n.body = fld::basename(path) + (S.copy ? " — copied to the clipboard" : "");
   n.icon = path;
   n.transient = true;
-  n.actions = {{"default", "Open"}, {"edit", "Edit"}, {"folder", "Show in Files"}};
+  n.actions = {{"default", _("Open")}, {"edit", _("Edit")}, {"folder", _("Show in Files")}};
   static bool answered = false;
   static std::string action;
   fld::notify(n, [](const std::string &a) {

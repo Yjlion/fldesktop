@@ -1,6 +1,7 @@
 // fl-disks: disks and partitions. Shows the disks with lsblk (no root), and
 // changes them through pkexec fl-disks-helper (parted, mkfs.*, resize
 // tools). Every change that loses data asks first.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -145,7 +146,7 @@ struct Dialog {
     int by = y + 12;
     win->size(W, by + 46);
     int ow = ok_width(action, 30);
-    Fl_Button *cancel = new Fl_Button(W - 20 - ow - 10 - 110, by, 110, 30, "Cancel");
+    Fl_Button *cancel = new Fl_Button(W - 20 - ow - 10 - 110, by, 110, 30, _("Cancel"));
     cancel->callback([](Fl_Widget *, void *d) { ((Dialog *)d)->done = true; }, this);
     ok = dangerous ? danger_button(W - 20 - ow, by, ow, 30, action) : new fld::ReturnButton(W - 20 - ow, by, ow, 30, action);
     ok->callback([](Fl_Widget *, void *d) {
@@ -174,26 +175,26 @@ bool startup_warning() {
   fld::Ini ini;
   ini.load(ini_path());
   if (ini.get_bool("General", "HideWarning", false)) return true;
-  Dialog d(540, 320, "Disks: Be Careful");
+  Dialog d(540, 320, _("Disks: Be Careful"));
   Fl_Box *icon = new Fl_Box(20, 18, 48, 48);
   if (Fl_Image *im = fld::icon("dialog-warning", 48)) icon->image(im);
   d.y = 18;
-  Fl_Box *h = add_label(80, d.y, 440, 26, "Disks is an advanced tool", FL_ALIGN_LEFT);
+  Fl_Box *h = add_label(80, d.y, 440, 26, _("Disks is an advanced tool"), FL_ALIGN_LEFT);
   h->labelfont(FL_HELVETICA_BOLD);
   h->labelsize(16);
   Fl_Box *t = add_label(80, d.y + 30, 440, 160,
-                        "Creating, deleting, resizing or formatting partitions can erase all the data on a drive, and a "
-                        "mistake with the drive the system runs from can leave the computer unable to start.\n\n"
-                        "Back up your files before you change anything. Every change asks once more before it is "
-                        "made, and needs an administrator password.",
+                        _("Creating, deleting, resizing or formatting partitions can erase all the data on a drive, and a "
+                          "mistake with the drive the system runs from can leave the computer unable to start.\n\n"
+                          "Back up your files before you change anything. Every change asks once more before it is "
+                          "made, and needs an administrator password."),
                         FL_ALIGN_LEFT);
   t->align(t->align() | FL_ALIGN_TOP);
-  Fl_Check_Button *hide = new fld::CheckButton(80, 222, 440, 26, "Don't show this again");
+  Fl_Check_Button *hide = new fld::CheckButton(80, 222, 440, 26, _("Don't show this again"));
   int by = d.win->h() - 46;
   int ow = ok_width("I Understand", 30);
-  Fl_Button *quit = new Fl_Button(d.W - 20 - ow - 10 - 110, by, 110, 30, "Quit");
+  Fl_Button *quit = new Fl_Button(d.W - 20 - ow - 10 - 110, by, 110, 30, _("Quit"));
   quit->callback([](Fl_Widget *, void *p) { ((Dialog *)p)->done = true; }, &d);
-  d.ok = new fld::ReturnButton(d.W - 20 - ow, by, ow, 30, "I Understand");
+  d.ok = new fld::ReturnButton(d.W - 20 - ow, by, ow, 30, _("I Understand"));
   d.ok->callback([](Fl_Widget *, void *p) { ((Dialog *)p)->accepted = ((Dialog *)p)->done = true; }, &d);
   d.win->end();
   bool ok = d.run();
@@ -253,7 +254,7 @@ void show_disk();
 void update_buttons();
 void refresh(bool force);
 
-const char *kCols[] = {"Partition", "Name", "File system", "Label", "Size", "Used", "Flags", "Mounted at"};
+const char *kCols[] = {N_("Partition"), N_("Name"), N_("File system"), N_("Label"), N_("Size"), N_("Used"), N_("Flags"), N_("Mounted at")};
 const int kNumCols = 8;
 
 std::string fs_title(const std::string &fs) {
@@ -262,7 +263,7 @@ std::string fs_title(const std::string &fs) {
     std::string t = f->title;
     return t.substr(0, t.find(" ("));
   }
-  if (fs == "crypto_LUKS") return "Encrypted (LUKS)";
+  if (fs == "crypto_LUKS") return _("Encrypted (LUKS)");
   if (fs == "LVM2_member") return "LVM";
   if (fs == "linux_raid_member") return "RAID";
   return fs;
@@ -303,7 +304,7 @@ public:
     if (!d || R < 0 || R >= (int)A.items.size()) return "";
     const Item &it = A.items[R];
     if (it.free) {
-      if (C == 0) return std::string(it.inner ? "    " : "") + "Free space";
+      if (C == 0) return std::string(it.inner ? "    " : "") + _("Free space");
       if (C == 4) return size_text(it.size);
       return "";
     }
@@ -331,7 +332,7 @@ protected:
         fl_line(X, Y + H - 1, X + W, Y + H - 1);
         fl_color(p.fg);
         fl_font(FL_HELVETICA_BOLD, 13);
-        fl_draw(kCols[C], X + 6, Y, W - 12, H, FL_ALIGN_LEFT | FL_ALIGN_CLIP);
+        fl_draw(_(kCols[C]), X + 6, Y, W - 12, H, FL_ALIGN_LEFT | FL_ALIGN_CLIP);
         fl_pop_clip();
         return;
       case CONTEXT_CELL: {
@@ -379,7 +380,7 @@ void run_helper(const std::vector<std::string> &args, const std::string &doing, 
                 std::function<void(const std::string &)> done = nullptr) {
   if (A.busy) return;
   if (!fld::can_run_as_root()) {
-    fl_alert("pkexec (polkit) is needed to change disks.");
+    fl_alert("%s", _("pkexec (polkit) is needed to change disks."));
     return;
   }
   A.busy = true;
@@ -415,10 +416,10 @@ void run_helper(const std::vector<std::string> &args, const std::string &doing, 
       A.progress->hide();
       A.progress->label(nullptr);
       std::string err;
-      if (rc == 126 || rc == 127) err = "The authentication was cancelled or failed.";
-      else if (rc != 0) err = out.empty() ? "fl-disks-helper failed." : out;
+      if (rc == 126 || rc == 127) err = _("The authentication was cancelled or failed.");
+      else if (rc != 0) err = out.empty() ? _("fl-disks-helper failed.") : out;
       if (err.empty()) set_status(done_text);
-      else set_status("Not done: " + err);
+      else set_status(fld::format(_("Not done: %s"), {err}));
       refresh(true);
       if (!err.empty() && rc != 126 && rc != 127) fl_alert("%s", err.c_str());
       if (done) done(err);
@@ -453,7 +454,7 @@ std::vector<std::string> fill_fs(Fl_Choice *c, bool with_none, const std::string
     if (have && (sel < 0 || f.id == select)) sel = (int)ids.size() - 1;
   }
   if (with_none) {
-    c->add("Leave unformatted");
+    c->add(_("Leave unformatted"));
     ids.push_back("none");
   }
   c->value(sel < 0 ? (int)ids.size() - 1 : sel);
@@ -463,22 +464,22 @@ std::vector<std::string> fill_fs(Fl_Choice *c, bool with_none, const std::string
 void new_table() {
   const Disk *d = A.disk();
   if (!d) return;
-  Dialog g(540, 300, "New Partition Table");
-  g.text("Create a new partition table on " + disk_words(*d) + "?", 2, true);
-  g.text("All the partitions on this disk and the data on them will be lost.", 1);
+  Dialog g(540, 300, _("New Partition Table"));
+  g.text(fld::format(_("Create a new partition table on %s?"), {disk_words(*d)}), 2, true);
+  g.text(_("All the partitions on this disk and the data on them will be lost."), 1);
   int wx, ww;
-  g.row("Type:", 28, wx, ww);
+  g.row(_("Type:"), 28, wx, ww);
   Fl_Choice *type = new Fl_Choice(wx, g.y, 260, 28);
-  type->add("GPT (recommended)");
-  type->add("MBR (DOS, for old computers)");
+  type->add(_("GPT (recommended)"));
+  type->add(_("MBR (DOS, for old computers)"));
   type->value(0);
   g.next(28);
-  g.acknowledge("I understand that all data on this disk will be erased");
-  g.buttons("Erase Disk", true);
+  g.acknowledge(_("I understand that all data on this disk will be erased"));
+  g.buttons(_("Erase Disk"), true);
   if (!g.run()) return;
   std::string dev = d->device;
-  run_helper({"mklabel", dev, type->value() == 0 ? "gpt" : "msdos"}, "Creating the partition table…",
-             "Created a new partition table on " + dev + ".");
+  run_helper({"mklabel", dev, type->value() == 0 ? "gpt" : "msdos"}, _("Creating the partition table…"),
+             fld::format(_("Created a new partition table on %s."), {dev}));
 }
 
 void new_partition() {
@@ -486,37 +487,37 @@ void new_partition() {
   const Region *r = A.free_region();
   if (!d || !r) return;
   Region region = *r;
-  Dialog g(540, 380, "New Partition");
-  g.text("In " + size_text(region.size) + " of free space on " + disk_words(*d) + ".", 2);
+  Dialog g(540, 380, _("New Partition"));
+  g.text(fld::format(_("In %s of free space on %s."), {size_text(region.size), disk_words(*d)}), 2);
   int wx, ww;
-  g.row("Size:", 28, wx, ww);
+  g.row(_("Size:"), 28, wx, ww);
   Fl_Input *size = new Fl_Input(wx, g.y, 120, 28);
   size->value(mib(region.size).c_str());
   size->when(FL_WHEN_CHANGED);
   size->callback(changed_cb, &g);
-  add_label(wx + 130, g.y, ww - 130, 28, "MiB (up to " + mib(region.size) + "; or e.g. \"20 GiB\")", FL_ALIGN_LEFT)
+  add_label(wx + 130, g.y, ww - 130, 28, fld::format(_("MiB (up to %s; or e.g. \"20 GiB\")"), {mib(region.size)}), FL_ALIGN_LEFT)
       ->labelsize(12);
   g.next(28);
-  g.row("Place:", 28, wx, ww);
+  g.row(_("Place:"), 28, wx, ww);
   Fl_Choice *place = new Fl_Choice(wx, g.y, 240, 28);
-  place->add("At the start of the free space");
-  place->add("At the end of the free space");
+  place->add(_("At the start of the free space"));
+  place->add(_("At the end of the free space"));
   place->value(0);
   g.next(28);
-  g.row("File system:", 28, wx, ww);
+  g.row(_("File system:"), 28, wx, ww);
   Fl_Choice *fs = new Fl_Choice(wx, g.y, ww, 28);
   std::vector<std::string> ids = fill_fs(fs, true, "ext4");
   g.next(28);
   Fl_Input *name = nullptr;
   if (d->table == "gpt") {
-    g.row("Partition name:", 28, wx, ww);
+    g.row(_("Partition name:"), 28, wx, ww);
     name = new Fl_Input(wx, g.y, ww, 28);
-    name->tooltip("Optional. The GPT name of the partition (not the file system label)");
+    name->tooltip(_("Optional. The GPT name of the partition (not the file system label)"));
     g.next(28);
   }
-  g.row("Label:", 28, wx, ww);
+  g.row(_("Label:"), 28, wx, ww);
   Fl_Input *label = new Fl_Input(wx, g.y, ww, 28);
-  label->tooltip("Optional. The name the file system shows in Files");
+  label->tooltip(_("Optional. The name the file system shows in Files"));
   g.next(28);
   Fl_Box *msg = add_label(20, g.y, g.W - 40, 22, "", FL_ALIGN_LEFT);
   msg->labelsize(12);
@@ -525,8 +526,8 @@ void new_partition() {
   g.valid = [&]() {
     uint64_t s = align_down(parse_size(size->value()));
     std::string err;
-    if (s < kMiB) err = "Enter a size of at least 1 MiB.";
-    else if (s > region.size) err = "That is more than the free space (" + mib(region.size) + " MiB).";
+    if (s < kMiB) err = _("Enter a size of at least 1 MiB.");
+    else if (s > region.size) err = fld::format(_("That is more than the free space (%s MiB)."), {mib(region.size)});
     else if (name && !valid_partition_name(name->value(), err)) {
     }
     msg_text = err;
@@ -538,7 +539,7 @@ void new_partition() {
     name->when(FL_WHEN_CHANGED);
     name->callback(changed_cb, &g);
   }
-  g.buttons("Create", false);
+  g.buttons(_("Create"), false);
   if (!g.run()) return;
   uint64_t s = align_down(parse_size(size->value()));
   uint64_t start = place->value() == 0 ? region.start : region.end() - s;
@@ -546,46 +547,46 @@ void new_partition() {
   std::string nm = name && *name->value() ? name->value() : "-";
   std::string lb = *label->value() ? label->value() : "-";
   run_helper({"mkpart", d->device, std::to_string(start), std::to_string(start + s), f, nm, lb},
-             "Creating the partition…", "Created a " + size_text(s) + " partition.");
+             _("Creating the partition…"), fld::format(_("Created a %s partition."), {size_text(s)}));
 }
 
 void delete_partition() {
   const Disk *d = A.disk();
   const Partition *p = A.part();
   if (!d || !p) return;
-  Dialog g(540, 250, "Delete Partition");
-  g.text("Delete " + part_words(*p) + " on " + d->title() + "?", 2, true);
-  g.text("The partition and all the files on it will be lost.", 1);
-  g.acknowledge("I understand that the data on this partition will be lost");
-  g.buttons("Delete", true);
+  Dialog g(540, 250, _("Delete Partition"));
+  g.text(fld::format(_("Delete %s on %s?"), {part_words(*p), d->title()}), 2, true);
+  g.text(_("The partition and all the files on it will be lost."), 1);
+  g.acknowledge(_("I understand that the data on this partition will be lost"));
+  g.buttons(_("Delete"), true);
   if (!g.run()) return;
-  run_helper({"delete", d->device, std::to_string(p->number)}, "Deleting " + p->device + "…",
-             "Deleted " + p->device + ".");
+  run_helper({"delete", d->device, std::to_string(p->number)}, fld::format(_("Deleting %s…"), {p->device}),
+             fld::format(_("Deleted %s."), {p->device}));
 }
 
 void format_partition() {
   const Disk *d = A.disk();
   const Partition *p = A.part();
   if (!d || !p) return;
-  Dialog g(540, 320, "Format Partition");
-  g.text("Format " + part_words(*p) + "?", 2, true);
+  Dialog g(540, 320, _("Format Partition"));
+  g.text(fld::format(_("Format %s?"), {part_words(*p)}), 2, true);
   g.text("A new, empty file system replaces the one there: all its files will be lost.", 1);
   int wx, ww;
-  g.row("File system:", 28, wx, ww);
+  g.row(_("File system:"), 28, wx, ww);
   Fl_Choice *fs = new Fl_Choice(wx, g.y, ww, 28);
   std::string cur = fs_id_from_lsblk(p->fs_type);
   std::vector<std::string> ids = fill_fs(fs, false, cur.empty() ? "ext4" : cur);
   g.next(28);
-  g.row("Label:", 28, wx, ww);
+  g.row(_("Label:"), 28, wx, ww);
   Fl_Input *label = new Fl_Input(wx, g.y, ww, 28);
   label->value(p->label.c_str());
   g.next(28);
-  g.acknowledge("I understand that the data on this partition will be lost");
-  g.buttons("Format", true);
+  g.acknowledge(_("I understand that the data on this partition will be lost"));
+  g.buttons(_("Format"), true);
   if (!g.run()) return;
   std::string f = ids[std::max(0, fs->value())];
   run_helper({"format", d->device, std::to_string(p->number), f, *label->value() ? label->value() : "-"},
-             "Formatting " + p->device + "…", "Formatted " + p->device + ".");
+             fld::format(_("Formatting %s…"), {p->device}), fld::format(_("Formatted %s."), {p->device}));
 }
 
 void resize_partition() {
@@ -597,17 +598,17 @@ void resize_partition() {
   std::string fs = fs_id_from_lsblk(part.fs_type);
   const FsInfo *fi = fs_info(fs);
   bool movable = part.fs_type.empty() && !part.logical;
-  Dialog g(560, movable ? 420 : 380, "Resize Partition");
-  g.text("Resize " + part_words(part) + ".", 2, true);
+  Dialog g(560, movable ? 420 : 380, _("Resize Partition"));
+  g.text(fld::format(_("Resize %s."), {part_words(part)}), 2, true);
   std::string can;
-  if (part.fs_type.empty()) can = "It has no file system: it can grow, shrink and move.";
-  else if (!fi) can = "Its file system (" + part.fs_type + ") cannot be resized here.";
-  else if (fi->grow && fi->shrink) can = std::string(fi->title) + " can grow and shrink.";
-  else if (fi->grow) can = std::string(fi->title) + " can only grow.";
-  else can = std::string(fi->title) + " cannot be resized.";
+  if (part.fs_type.empty()) can = _("It has no file system: it can grow, shrink and move.");
+  else if (!fi) can = fld::format(_("Its file system (%s) cannot be resized here."), {part.fs_type});
+  else if (fi->grow && fi->shrink) can = fld::format(_("%s can grow and shrink."), {fi->title});
+  else if (fi->grow) can = fld::format(_("%s can only grow."), {fi->title});
+  else can = fld::format(_("%s cannot be resized."), {fi->title});
   g.text(can + " A partition with files can only move by backing it up, deleting it and creating it again.", 3);
   int wx, ww;
-  g.row("New size:", 28, wx, ww);
+  g.row(_("New size:"), 28, wx, ww);
   Fl_Input *size = new Fl_Input(wx, g.y, 120, 28);
   size->value(mib(part.size).c_str());
   size->when(FL_WHEN_CHANGED);
@@ -617,7 +618,7 @@ void resize_partition() {
   g.next(28);
   Fl_Input *start = nullptr;
   if (movable) {
-    g.row("Start at:", 28, wx, ww);
+    g.row(_("Start at:"), 28, wx, ww);
     start = new Fl_Input(wx, g.y, 120, 28);
     start->value(mib(part.start).c_str());
     start->when(FL_WHEN_CHANGED);
@@ -637,7 +638,7 @@ void resize_partition() {
     uint64_t st = start ? align_down(parse_size(start->value())) : part.start;
     std::string err;
     std::vector<Step> steps;
-    if (s < kMiB) err = "Enter a size of at least 1 MiB.";
+    if (s < kMiB) err = _("Enter a size of at least 1 MiB.");
     else if (st != part.start) {
       // moving: the new place has to be in this partition's space or free space next to it
       uint64_t lo = part.start, hi = part.end();
@@ -645,8 +646,8 @@ void resize_partition() {
         if (r.end() >= lo && r.start <= lo) lo = r.start;
         if (r.start <= hi && r.end() >= hi) hi = r.end();
       }
-      if (st < lo || st + s > hi) err = "There is no free space there.";
-    } else if (s > maxs) err = "That is more than there is room for (" + mib(maxs) + " MiB).";
+      if (st < lo || st + s > hi) err = _("There is no free space there.");
+    } else if (s > maxs) err = fld::format(_("That is more than there is room for (%s MiB)."), {mib(maxs)});
     else if (s == part.size) err = "";
     else if (!resize_plan(disk.device, part.number, part.device, part.fs_type, part.start, part.size, s, steps, err)) {
     }
@@ -656,7 +657,7 @@ void resize_partition() {
     bool same = s == part.size && st == part.start;
     return err.empty() && !same;
   };
-  g.buttons("Resize", true);
+  g.buttons(_("Resize"), true);
   if (!g.run()) return;
   uint64_t s = align_down(parse_size(size->value()));
   uint64_t st = start ? align_down(parse_size(start->value())) : part.start;
@@ -664,16 +665,16 @@ void resize_partition() {
   if (st != part.start) {
     // move first (same size), then resize if asked
     bool also = s != part.size;
-    run_helper({"move", dev, num, std::to_string(st)}, "Moving " + part.device + "…", "Moved " + part.device + ".",
+    run_helper({"move", dev, num, std::to_string(st)}, fld::format(_("Moving %s…"), {part.device}), fld::format(_("Moved %s."), {part.device}),
                [dev, num, s, also, part](const std::string &err) {
                  if (err.empty() && also)
-                   run_helper({"resize", dev, num, std::to_string(s)}, "Resizing " + part.device + "…",
-                              "Moved and resized " + part.device + ".");
+                   run_helper({"resize", dev, num, std::to_string(s)}, fld::format(_("Resizing %s…"), {part.device}),
+                              fld::format(_("Moved and resized %s."), {part.device}));
                });
     return;
   }
-  run_helper({"resize", dev, num, std::to_string(s)}, "Resizing " + part.device + "…",
-             "Resized " + part.device + " to " + size_text(s) + ".");
+  run_helper({"resize", dev, num, std::to_string(s)}, fld::format(_("Resizing %s…"), {part.device}),
+             fld::format(_("Resized %s to %s."), {part.device, size_text(s)}));
 }
 
 void edit_partition() {
@@ -682,27 +683,27 @@ void edit_partition() {
   if (!d || !p) return;
   Partition part = *p;
   bool gpt = d->table == "gpt";
-  Dialog g(500, gpt ? 400 : 350, "Edit Partition");
-  g.text("Partition " + part_words(part), 2, true);
+  Dialog g(500, gpt ? 400 : 350, _("Edit Partition"));
+  g.text(fld::format(_("Partition %s"), {part_words(part)}), 2, true);
   int wx, ww;
   Fl_Input *name = nullptr;
   if (gpt) {
-    g.row("Name:", 28, wx, ww);
+    g.row(_("Name:"), 28, wx, ww);
     name = new Fl_Input(wx, g.y, ww, 28);
     name->value(part.name.c_str());
     name->when(FL_WHEN_CHANGED);
     name->callback(changed_cb, &g);
     g.next(28);
   }
-  g.row("Flags:", 170, wx, ww);
+  g.row(_("Flags:"), 170, wx, ww);
   Fl_Check_Browser *flags = new Fl_Check_Browser(wx, g.y, ww, 170);
   std::vector<std::string> all = partition_flags(d->table), cur = current_flags(part, d->table);
   for (auto &f : all) flags->add(f.c_str(), std::find(cur.begin(), cur.end(), f) != cur.end());
   flags->when(FL_WHEN_CHANGED);
   flags->callback(changed_cb, &g);
   g.next(170);
-  g.text("esp marks the EFI system partition, bios_grub the GRUB partition of BIOS computers, boot the "
-         "partition an old BIOS starts from.",
+  g.text(_("esp marks the EFI system partition, bios_grub the GRUB partition of BIOS computers, boot the "
+           "partition an old BIOS starts from."),
          3)
       ->labelsize(12);
   std::string err_text;
@@ -710,7 +711,7 @@ void edit_partition() {
     std::string err;
     return !name || valid_partition_name(name->value(), err);
   };
-  g.buttons("Apply", false);
+  g.buttons(_("Apply"), false);
   if (!g.run()) return;
   std::string dev = d->device, num = std::to_string(part.number);
   // one helper call per change: chained, polkit asks once
@@ -726,7 +727,7 @@ void edit_partition() {
   auto next = std::make_shared<std::function<void(size_t)>>();
   *next = [jobs, next, part](size_t i) {
     if (i >= jobs->size()) return;
-    run_helper((*jobs)[i], "Changing " + part.device + "…", "Changed " + part.device + ".",
+    run_helper((*jobs)[i], fld::format(_("Changing %s…"), {part.device}), fld::format(_("Changed %s."), {part.device}),
                [next, i](const std::string &err) {
                  if (err.empty()) (*next)(i + 1);
                });
@@ -740,18 +741,18 @@ void mount_toggle() {
   std::string dev = p->device;
   bool mounted = p->mounted();
   if (fld::which("udisksctl").empty()) {
-    fl_alert("udisksctl (udisks2) is needed to mount partitions.");
+    fl_alert("%s", _("udisksctl (udisks2) is needed to mount partitions."));
     return;
   }
   A.busy = true;
   update_buttons();
-  set_status((mounted ? "Unmounting " : "Mounting ") + dev + "…");
+  set_status(fld::format(mounted ? _("Unmounting %s…") : _("Mounting %s…"), {dev}));
   std::thread([dev, mounted]() {
     std::string out;
     int rc = fld::run_capture_input({"udisksctl", mounted ? "unmount" : "mount", "-b", dev}, "", out, true);
     post([rc, out, dev, mounted] {
       A.busy = false;
-      set_status(rc == 0 ? fld::trim(out) : "Not done: " + fld::trim(out));
+      set_status(rc == 0 ? fld::trim(out) : fld::format(_("Not done: %s"), {fld::trim(out)}));
       refresh(true);
     });
   }).detach();
@@ -762,7 +763,7 @@ void backup_image() {
   if (!d) return;
   fld::FileDialogOptions o;
   o.mode = fld::FileDialogOptions::SAVE;
-  o.title = "Back Up " + d->title() + " to an Image";
+  o.title = fld::format(_("Back Up %s to an Image"), {d->title()});
   char date[32];
   time_t now = time(nullptr);
   strftime(date, sizeof date, "%Y-%m-%d", localtime(&now));
@@ -770,34 +771,34 @@ void backup_image() {
   for (auto &c : base)
     if (c == ' ' || c == '/') c = '-';
   o.name = base + "-" + date + ".img";
-  o.filters.push_back({"Disk images", {"*.img"}, {}});
+  o.filters.push_back({_("Disk images"), {"*.img"}, {}});
   fld::FileDialogResult r = fld::run_file_dialog(o);
   if (!r.ok || r.paths.empty()) return;
   std::string path = r.paths[0];
   if (d->any_mounted() &&
-      fl_choice("Some partitions of %s are mounted. Files that change while it is copied can be damaged in the image.\n\n"
-                "Unmount them first for a clean copy.",
-                "Cancel", "Copy Anyway", nullptr, d->device.c_str()) != 1)
+      fl_choice(_("Some partitions of %s are mounted. Files that change while it is copied can be damaged in the image.\n\n"
+                "Unmount them first for a clean copy."),
+                _("Cancel"), _("Copy Anyway"), nullptr, d->device.c_str()) != 1)
     return;
-  run_helper({"image-read", d->device, path}, "Copying " + d->device + "…",
-             "Saved " + d->device + " to " + fld::tilde(path) + ".");
+  run_helper({"image-read", d->device, path}, fld::format(_("Copying %s…"), {d->device}),
+             fld::format(_("Saved %s to %s."), {d->device, fld::tilde(path)}));
 }
 
 void restore_image() {
   const Disk *d = A.disk();
   if (!d) return;
   fld::FileDialogOptions o;
-  o.title = "Write an Image to " + d->title();
-  o.filters.push_back({"Disk images", {"*.img", "*.iso", "*.raw", "*.bin"}, {}});
-  o.filters.push_back({"All files", {"*"}, {}});
+  o.title = fld::format(_("Write an Image to %s"), {d->title()});
+  o.filters.push_back({_("Disk images"), {"*.img", "*.iso", "*.raw", "*.bin"}, {}});
+  o.filters.push_back({_("All files"), {"*"}, {}});
   fld::FileDialogResult r = fld::run_file_dialog(o);
   if (!r.ok || r.paths.empty()) return;
   std::string path = r.paths[0];
-  Dialog g(560, 270, "Write Image");
-  g.text("Write " + fld::basename(path) + " to " + disk_words(*d) + "?", 2, true);
-  g.text("Everything on the disk is replaced by the image: all its partitions and their data will be lost.", 2);
-  g.acknowledge("I understand that all data on this disk will be erased");
-  g.buttons("Write", true);
+  Dialog g(560, 270, _("Write Image"));
+  g.text(fld::format(_("Write %s to %s?"), {fld::basename(path), disk_words(*d)}), 2, true);
+  g.text(_("Everything on the disk is replaced by the image: all its partitions and their data will be lost."), 2);
+  g.acknowledge(_("I understand that all data on this disk will be erased"));
+  g.buttons(_("Write"), true);
   if (!g.run()) return;
   run_helper({"image-write", path, d->device}, "Writing the image…", "Wrote " + fld::basename(path) + " to " + d->device + ".");
 }
@@ -823,7 +824,7 @@ void update_buttons() {
   bool mountable = p && !p->extended && !p->fs_type.empty() && p->fs_type != "swap" && p->fs_type != "crypto_LUKS" &&
                    p->fs_type != "LVM2_member" && p->fs_type != "linux_raid_member";
   on(A.b_mount, idle && mountable);
-  A.b_mount->label(p && p->mounted() ? "Unmount" : "Mount");
+  A.b_mount->label(p && p->mounted() ? _("Unmount") : _("Mount"));
   std::string det;
   if (p) {
     det = p->device + " — starts at " + mib(p->start) + " MiB, " + mib(p->size) + " MiB";
@@ -831,10 +832,10 @@ void update_buttons() {
     if (!p->uuid.empty()) det += " — UUID " + p->uuid;
     if (p->mounted()) det += "  (mounted: unmount it to change it)";
   } else if (r) {
-    det = "Free space — from " + mib(r->start) + " MiB, " + mib(r->size) + " MiB";
+    det = fld::format(_("Free space — from %s MiB, %s MiB"), {mib(r->start), mib(r->size)});
   } else if (d && d->table.empty()) {
-    det = d->fs_type.empty() ? "This disk has no partition table. Create one to add partitions."
-                             : "The whole disk holds a " + fs_title(d->fs_type) + " file system, without partitions.";
+    det = d->fs_type.empty() ? _("This disk has no partition table. Create one to add partitions.")
+                             : fld::format(_("The whole disk holds a %s file system, without partitions."), {fs_title(d->fs_type)});
   }
   A.details->copy_label(fld::escape_at(det).c_str());
   A.win->redraw();
@@ -845,7 +846,7 @@ void show_disk() {
   A.items.clear();
   std::vector<LayoutBar::Seg> segs;
   if (!d) {
-    A.title->label("No disk");
+    A.title->label(_("No disk"));
     A.info->label("");
     A.health->hide();
     A.bar->set({});
@@ -866,7 +867,7 @@ void show_disk() {
   if (const ud::Drive *dr = ud::Client::get().state().drive_for_device(d->device)) {
     std::string h = ud::health_text(*dr);
     if (!h.empty()) {
-      A.health->copy_label(fld::escape_at("Health: " + h).c_str());
+      A.health->copy_label(fld::escape_at(fld::format(_("Health: %s"), {h})).c_str());
       bool bad = !dr->healthy();
       A.health->box(bad ? FL_FLAT_BOX : FL_NO_BOX);
       A.health->color(fld::palette().danger);
@@ -901,7 +902,7 @@ void show_disk() {
     s.sub = size_text(it.size);
     if (it.free) {
       s.fs = "free";
-      s.label = "Free";
+      s.label = _("Free");
     } else {
       const Partition &p = d->partitions[it.index];
       std::string id = fs_id_from_lsblk(p.fs_type);
@@ -988,7 +989,7 @@ void refresh(bool force) {
   std::string err;
   std::vector<Disk> ds;
   if (rc != 0 || !parse_lsblk(out, ds, show_loop_devices(), &err)) {
-    set_status("Cannot list the disks (lsblk): " + (err.empty() ? fld::trim(out) : err));
+    set_status(fld::format(_("Cannot list the disks (lsblk): %s"), {err.empty() ? fld::trim(out) : err}));
     return;
   }
   // keep the selection on the same place of the same disk
@@ -1049,23 +1050,23 @@ int main(int argc, char **argv) {
 
   const fld::Palette &p = fld::palette();
   const int W = 1000, H = 660, TB = 42, ST = 26, SW = 230;
-  A.win = new Fl_Double_Window(W, H, "Disks");
+  A.win = new Fl_Double_Window(W, H, _("Disks"));
   fld::Toolbar *bar = new fld::Toolbar(0, 0, W, TB);
   bar->color(p.bg);
-  bar->add_button("view-refresh", "Read the disks again (F5)", [](Fl_Widget *, void *) { refresh(true); }, nullptr,
-                  "Refresh");
+  bar->add_button("view-refresh", _("Read the disks again (F5)"), [](Fl_Widget *, void *) { refresh(true); }, nullptr,
+                  _("Refresh"));
   bar->add_separator();
-  A.b_table = bar->add_button("document-new", "Erase the disk and create a new, empty partition table",
-                              [](Fl_Widget *, void *) { new_table(); }, nullptr, "New Partition Table…");
-  A.b_backup = bar->add_button("document-save", "Copy the whole disk to an image file",
-                               [](Fl_Widget *, void *) { backup_image(); }, nullptr, "Back Up to Image…");
-  A.b_restore = bar->add_button("document-open", "Write an image file (.img, .iso) to the whole disk",
-                                [](Fl_Widget *, void *) { restore_image(); }, nullptr, "Write Image…");
+  A.b_table = bar->add_button("document-new", _("Erase the disk and create a new, empty partition table"),
+                              [](Fl_Widget *, void *) { new_table(); }, nullptr, _("New Partition Table…"));
+  A.b_backup = bar->add_button("document-save", _("Copy the whole disk to an image file"),
+                               [](Fl_Widget *, void *) { backup_image(); }, nullptr, _("Back Up to Image…"));
+  A.b_restore = bar->add_button("document-open", _("Write an image file (.img, .iso) to the whole disk"),
+                                [](Fl_Widget *, void *) { restore_image(); }, nullptr, _("Write Image…"));
   Fl_Box *fill = new Fl_Box(bar->next_x(), 0, 10, TB);
   bar->add(fill);
   bar->resizable(fill);
-  bar->add_button("help-about", "About Disks", [](Fl_Widget *, void *) {
-    fld::about_dialog("Disks", "fl-disks", "Disks and partitions: create, delete, format and resize them with parted.");
+  bar->add_button("help-about", _("About Disks"), [](Fl_Widget *, void *) {
+    fld::about_dialog(_("Disks"), "fl-disks", _("Disks and partitions: create, delete, format and resize them with parted."));
   }, nullptr);
   bar->end();
 
@@ -1123,16 +1124,16 @@ int main(int argc, char **argv) {
     bx += w + 8;
     return b;
   };
-  A.b_new = button("New Partition…", "Create a partition in the selected free space",
+  A.b_new = button(_("New Partition…"), _("Create a partition in the selected free space"),
                    [](Fl_Widget *, void *) { new_partition(); }, 130);
-  A.b_delete = button("Delete…", "Delete the selected partition", [](Fl_Widget *, void *) { delete_partition(); }, 80);
-  A.b_format = button("Format…", "Make a new file system on the selected partition",
+  A.b_delete = button(_("Delete…"), _("Delete the selected partition"), [](Fl_Widget *, void *) { delete_partition(); }, 80);
+  A.b_format = button(_("Format…"), _("Make a new file system on the selected partition"),
                       [](Fl_Widget *, void *) { format_partition(); }, 85);
-  A.b_resize = button("Resize / Move…", "Change the size or place of the selected partition",
+  A.b_resize = button(_("Resize / Move…"), _("Change the size or place of the selected partition"),
                       [](Fl_Widget *, void *) { resize_partition(); }, 125);
-  A.b_edit = button("Name && Flags…", "Change the partition name and flags (esp, boot, ...)",
+  A.b_edit = button(_("Name && Flags…"), _("Change the partition name and flags (esp, boot, ...)"),
                     [](Fl_Widget *, void *) { edit_partition(); }, 120);
-  A.b_mount = button("Mount", "Mount or unmount the selected partition", [](Fl_Widget *, void *) { mount_toggle(); }, 90);
+  A.b_mount = button(_("Mount"), _("Mount or unmount the selected partition"), [](Fl_Widget *, void *) { mount_toggle(); }, 90);
   Fl_Box *bfill = new Fl_Box(bx, by, 1, 30);
   btns->resizable(bfill);
   btns->end();
@@ -1171,8 +1172,8 @@ int main(int argc, char **argv) {
   ud::Client::get().start();
 #endif
   refresh(true);
-  set_status(fld::which("parted").empty() ? "parted is not installed: disks can be shown but not changed."
-                                          : "Select a partition or free space.");
+  set_status(fld::which("parted").empty() ? _("parted is not installed: disks can be shown but not changed.")
+                                          : _("Select a partition or free space."));
   Fl::add_timeout(3.0, tick);
   A.win->show();
   return Fl::run();

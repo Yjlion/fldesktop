@@ -1,4 +1,5 @@
 // fl-files: finding files and folders
+#include "fld/i18n.h"
 #include "files_app.h"
 
 // ---------------------------------------------------------------------------
@@ -24,7 +25,7 @@ void search_poll(void *d) {
   t->view->redraw();
   if (t->search->running()) Fl::repeat_timeout(0.15, search_poll, d);
   else {
-    if (cur) g_s_go->label("Search");
+    if (cur) g_s_go->label(_("Search"));
     // the last batch
     paths.clear();
     t->search->take(paths);
@@ -61,7 +62,7 @@ static void start_search() {
   }
   if (!q.content.empty() || q.min_size >= 0 || q.max_size >= 0) {
     if (q.kind == search::Query::FOLDERS) {
-      fl_alert("Folders have no contents or size to search for; choose Files.");
+      fl_alert("%s", _("Folders have no contents or size to search for; choose Files."));
       return;
     }
     q.kind = search::Query::FILES;
@@ -76,7 +77,7 @@ static void start_search() {
     return;
   }
   if (!g_search->start(q)) {
-    fl_alert("The regular expression is not valid.");
+    fl_alert("%s", _("The regular expression is not valid."));
     return;
   }
   if (!in_search()) {
@@ -89,7 +90,7 @@ static void start_search() {
   g_filter->value("");
   g_view->apply_filter_sort();
   show_location();
-  g_s_go->label("Stop");
+  g_s_go->label(_("Stop"));
   update_nav_buttons();
   Fl::remove_timeout(search_poll, cur_tab());
   Fl::add_timeout(0.1, search_poll, cur_tab());
@@ -184,43 +185,43 @@ void build_search_bar(int W, int Y) {
   g_sbar->box(FL_FLAT_BOX);
   g_sbar->color(p.bg);
   int y = Y + 7, x = 8;
-  g_s_name = new Fl_Input(x + 46, y, 170, 28, "Name:");
-  g_s_name->tooltip("Part of the name; * and ? are wildcards (e.g. *.pdf)");
+  g_s_name = new Fl_Input(x + 46, y, 170, 28, _("Name:"));
+  g_s_name->tooltip(_("Part of the name; * and ? are wildcards (e.g. *.pdf)"));
   x += 46 + 176;
-  g_s_text = new Fl_Input(x + 64, y, 130, 28, "Contains:");
-  g_s_text->tooltip("Only files that contain this text (text files up to 64 MiB)");
+  g_s_text = new Fl_Input(x + 64, y, 130, 28, _("Contains:"));
+  g_s_text->tooltip(_("Only files that contain this text (text files up to 64 MiB)"));
   x += 64 + 136;
   g_s_kind = new Fl_Choice(x, y, 108, 28);
-  g_s_kind->add("All items");
-  g_s_kind->add("Files");
-  g_s_kind->add("Folders");
+  g_s_kind->add(_("All items"));
+  g_s_kind->add(_("Files"));
+  g_s_kind->add(_("Folders"));
   g_s_kind->value(0);
   x += 114;
   g_s_date = new Fl_Choice(x, y, 116, 28);
-  for (const char *t : {"Any date", "Last day", "Last week", "Last month", "Last year"}) g_s_date->add(t);
+  for (const char *t : {N_("Any date"), N_("Last day"), N_("Last week"), N_("Last month"), N_("Last year")}) g_s_date->add(_(t));
   g_s_date->value(0);
-  g_s_date->tooltip("Modified within");
+  g_s_date->tooltip(_("Modified within"));
   x += 122;
   g_s_size = new Fl_Choice(x, y, 104, 28);
-  for (const char *t : {"Any size", "Under 100 KiB", "100 KiB–10 MiB", "Over 10 MiB", "Over 100 MiB", "Over 1 GiB"})
-    g_s_size->add(t);
+  for (const char *t : {N_("Any size"), N_("Under 100 KiB"), N_("100 KiB–10 MiB"), N_("Over 10 MiB"), N_("Over 100 MiB"), N_("Over 1 GiB")})
+    g_s_size->add(_(t));
   g_s_size->value(0);
   x += 110;
-  g_s_hidden = new fld::CheckButton(x, y, 76, 28, "Hidden");
-  g_s_hidden->tooltip("Also search hidden files and folders");
+  g_s_hidden = new fld::CheckButton(x, y, 76, 28, _("Hidden"));
+  g_s_hidden->tooltip(_("Also search hidden files and folders"));
   x += 78;
   Fl_Menu_Button *opts = new Fl_Menu_Button(x, y, 34, 28, "⋯");
-  opts->tooltip("Search options");
-  opts->add("Match case", 0, [](Fl_Widget *, void *) { g_s_case = !g_s_case; }, nullptr, FL_MENU_TOGGLE);
-  opts->add("Regular expression", 0, [](Fl_Widget *, void *) { g_s_regex = !g_s_regex; }, nullptr, FL_MENU_TOGGLE);
-  opts->add("Follow symbolic links", 0, [](Fl_Widget *, void *) { g_s_links = !g_s_links; }, nullptr, FL_MENU_TOGGLE);
+  opts->tooltip(_("Search options"));
+  opts->add(_("Match case"), 0, [](Fl_Widget *, void *) { g_s_case = !g_s_case; }, nullptr, FL_MENU_TOGGLE);
+  opts->add(_("Regular expression"), 0, [](Fl_Widget *, void *) { g_s_regex = !g_s_regex; }, nullptr, FL_MENU_TOGGLE);
+  opts->add(_("Follow symbolic links"), 0, [](Fl_Widget *, void *) { g_s_links = !g_s_links; }, nullptr, FL_MENU_TOGGLE);
   x += 40;
-  g_s_go = new Fl_Button(x, y, 76, 28, "Search");
+  g_s_go = new Fl_Button(x, y, 76, 28, _("Search"));
   g_s_go->callback([](Fl_Widget *, void *) { start_search(); });
   x += 82;
   fld::FlatButton *close = new fld::FlatButton(x, y, 28, 28, "×");
   close->color(p.bg);
-  close->tooltip("Close the find bar (Escape)");
+  close->tooltip(_("Close the find bar (Escape)"));
   close->callback([](Fl_Widget *, void *) { show_search_bar(false); });
   Fl_Box *rest = new Fl_Box(x + 30, y, 2, 28);
   g_sbar->resizable(rest);
@@ -270,7 +271,7 @@ void update_zoom_slider() {
   if (!g_zoom_slider) return;
   g_zoom_slider->value(V.zoom);
   static char tip[32];
-  snprintf(tip, sizeof tip, "Icon size: %d px", kZoomPx[V.zoom]);
+  snprintf(tip, sizeof tip, _("Icon size: %d px"), kZoomPx[V.zoom]);
   g_zoom_slider->tooltip(tip);
 }
 
@@ -278,10 +279,10 @@ void columns_menu(int x, int y) {
   std::vector<Fl_Menu_Item> m;
   for (int c = 0; c < NUM_COLS; c++) {
     if (c == COL_LOCATION) continue; // shown for search results
-    m.push_back({kColNames[c], 0, nullptr, (void *)(long)c, FL_MENU_TOGGLE | (S.col_visible[c] ? FL_MENU_VALUE : 0)});
+    m.push_back({_(kColNames[c]), 0, nullptr, (void *)(long)c, FL_MENU_TOGGLE | (S.col_visible[c] ? FL_MENU_VALUE : 0)});
   }
   m.back().flags |= FL_MENU_DIVIDER;
-  m.push_back({"Reset Widths", 0, nullptr, (void *)100});
+  m.push_back({_("Reset Widths"), 0, nullptr, (void *)100});
   m.push_back({nullptr});
   const Fl_Menu_Item *r = m[0].popup(x, y);
   if (!r) return;
@@ -298,7 +299,7 @@ void columns_menu(int x, int y) {
 }
 
 void show_preferences() {
-  Fl_Double_Window *w = new Fl_Double_Window(500, 430, "Files Preferences");
+  Fl_Double_Window *w = new Fl_Double_Window(500, 430, _("Files Preferences"));
   int y = 14;
   auto heading = [&](const char *t) {
     Fl_Box *b = new Fl_Box(16, y, 428, 22, t);
@@ -312,45 +313,45 @@ void show_preferences() {
     y += 26;
     return c;
   };
-  heading("Views");
-  Fl_Choice *view = new Fl_Choice(200, y, 160, 26, "Default view:");
-  view->add("Icons");
-  view->add("Compact");
-  view->add("Details");
+  heading(_("Views"));
+  Fl_Choice *view = new Fl_Choice(200, y, 160, 26, _("Default view:"));
+  view->add(_("Icons"));
+  view->add(_("Compact"));
+  view->add(_("Details"));
   view->value(S.def.view);
   y += 32;
-  Fl_Choice *date = new Fl_Choice(200, y, 244, 26, "Date format:");
+  Fl_Choice *date = new Fl_Choice(200, y, 244, 26, _("Date format:"));
   time_t now = time(nullptr) - 3600;
   for (int i = 0; i < 5; i++) date->add(fld::escape_at(fld::format_time(now, kDateFormats[i])).c_str());
-  date->add("Relative (Today, Yesterday…)");
+  date->add(_("Relative (Today, Yesterday…)"));
   date->value(S.date_fmt);
   y += 34;
-  Fl_Check_Button *per = check("Remember the view and sort order of each folder", S.per_folder);
-  Fl_Check_Button *ff = check("Sort folders before files", S.folders_first);
-  Fl_Check_Button *hid = check("Show hidden files", S.show_hidden);
+  Fl_Check_Button *per = check(_("Remember the view and sort order of each folder"), S.per_folder);
+  Fl_Check_Button *ff = check(_("Sort folders before files"), S.folders_first);
+  Fl_Check_Button *hid = check(_("Show hidden files"), S.show_hidden);
   y += 6;
-  heading("Behavior");
-  Fl_Check_Button *one = check("Open items with a single click", S.single_click);
-  Fl_Check_Button *conf = check("Ask before moving items to the Trash", S.confirm_trash);
-  Fl_Check_Button *mtab = check("Middle click opens folders in a new tab (else in a new window)", S.middle_tab);
-  Fl_Check_Button *atabs = check("Always show the tab bar", S.always_tabs);
+  heading(_("Behavior"));
+  Fl_Check_Button *one = check(_("Open items with a single click"), S.single_click);
+  Fl_Check_Button *conf = check(_("Ask before moving items to the Trash"), S.confirm_trash);
+  Fl_Check_Button *mtab = check(_("Middle click opens folders in a new tab (else in a new window)"), S.middle_tab);
+  Fl_Check_Button *atabs = check(_("Always show the tab bar"), S.always_tabs);
   y += 6;
-  heading("Thumbnails");
-  Fl_Check_Button *th = check("Show thumbnails (pictures, videos, documents)", S.thumbnails);
-  Fl_Check_Button *rth = check("Also for files on network locations (slower)", S.remote_thumbs);
-  Fl_Spinner *tmax = new Fl_Spinner(200, y, 80, 26, "Read pictures up to:");
+  heading(_("Thumbnails"));
+  Fl_Check_Button *th = check(_("Show thumbnails (pictures, videos, documents)"), S.thumbnails);
+  Fl_Check_Button *rth = check(_("Also for files on network locations (slower)"), S.remote_thumbs);
+  Fl_Spinner *tmax = new Fl_Spinner(200, y, 80, 26, _("Read pictures up to:"));
   tmax->range(1, 1024);
   tmax->value(S.thumb_max_mb);
-  Fl_Box *mib = new Fl_Box(286, y, 40, 26, "MiB");
+  Fl_Box *mib = new Fl_Box(286, y, 40, 26, _("MiB"));
   mib->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   y += 40;
-  Fl_Button *forget = new Fl_Button(16, y, 200, 30, "Forget Folder Views");
-  forget->tooltip("Use the default view in every folder again");
+  Fl_Button *forget = new Fl_Button(16, y, 200, 30, _("Forget Folder Views"));
+  forget->tooltip(_("Use the default view in every folder again"));
   forget->callback([](Fl_Widget *, void *) {
     unlink(folder_settings_path().c_str());
-    fl_message("Folders use the default view again.");
+    fl_message("%s", _("Folders use the default view again."));
   });
-  Fl_Return_Button *ok = new fld::ReturnButton(344, y, 100, 30, "Close");
+  Fl_Return_Button *ok = new fld::ReturnButton(344, y, 100, 30, _("Close"));
   ok->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   w->size(500, y + 44);
   w->end();

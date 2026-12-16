@@ -1,4 +1,5 @@
 // fl-docs: reading members of zip (and rar, 7z, tar) files with libarchive
+#include "fld/i18n.h"
 #include "archive_reader.h"
 
 #include <archive.h>
@@ -20,7 +21,7 @@ bool open(Reader &r, const std::string &path, std::string &err) {
   archive_read_support_filter_all(r.a);
   archive_read_support_format_all(r.a);
   if (archive_read_open_filename(r.a, path.c_str(), 64 * 1024) != ARCHIVE_OK) {
-    err = archive_error_string(r.a) ? archive_error_string(r.a) : "Cannot read the file.";
+    err = archive_error_string(r.a) ? archive_error_string(r.a) : _("Cannot read the file.");
     return false;
   }
   return true;
@@ -86,7 +87,7 @@ bool list_members(const std::string &path, std::vector<std::string> &names, std:
     archive_read_data_skip(r.a);
   }
   if (rc != ARCHIVE_EOF) {
-    err = archive_error_string(r.a) ? archive_error_string(r.a) : "The file is damaged.";
+    err = archive_error_string(r.a) ? archive_error_string(r.a) : _("The file is damaged.");
     return !names.empty();
   }
   return true;
@@ -109,7 +110,7 @@ bool read_members(const std::string &path, const std::function<bool(const std::s
       continue;
     }
     if (archive_entry_is_encrypted(e)) {
-      err = "The file is protected by a password.";
+      err = _("The file is protected by a password.");
       return false;
     }
     std::string data;
@@ -119,19 +120,19 @@ bool read_members(const std::string &path, const std::function<bool(const std::s
       data.append(buf, (size_t)got);
       if (prefix && data.size() >= prefix) break;
       if (data.size() > max_member || total + data.size() > max_total) {
-        err = "The file is too large.";
+        err = _("The file is too large.");
         return false;
       }
     }
     if (got < 0) {
-      err = archive_error_string(r.a) ? archive_error_string(r.a) : "The file is damaged.";
+      err = archive_error_string(r.a) ? archive_error_string(r.a) : _("The file is damaged.");
       return false;
     }
     total += data.size();
     out[c] = std::move(data);
   }
   if (rc != ARCHIVE_EOF) {
-    err = archive_error_string(r.a) ? archive_error_string(r.a) : "The file is damaged.";
+    err = archive_error_string(r.a) ? archive_error_string(r.a) : _("The file is damaged.");
     return false;
   }
   return true;

@@ -1,4 +1,5 @@
 // fl-web: ad and tracker blocking with WebKit content blockers
+#include "fld/i18n.h"
 #include "adblock.h"
 
 #include <FL/Fl.H>
@@ -196,7 +197,7 @@ void saved(GObject *store, GAsyncResult *res, gpointer data) {
       return;
     }
     g.building_key.clear();
-    set_status("The filter lists could not be used: " + msg);
+    set_status(fld::format(_("The filter lists could not be used: %s"), {msg}));
     delete job;
     finish_waiting();
     return;
@@ -243,7 +244,7 @@ void rebuild() {
   if (job->texts.empty()) {
     delete job;
     use_filter(nullptr, k);
-    if (!g.downloading) set_status(urls(g.settings).empty() ? "No filter lists chosen" : "The filter lists are not downloaded yet");
+    if (!g.downloading) set_status(urls(g.settings).empty() ? _("No filter lists chosen") : _("The filter lists are not downloaded yet"));
     finish_waiting();
     return;
   }
@@ -255,7 +256,7 @@ void rebuild() {
   // the filter in use stays until the new one is ready
   bool kept = fld::file_exists(base_path(job->dir, job->bkey, true)) ||
               fld::file_exists(base_path(job->dir, job->bkey, false));
-  set_status(kept ? "Updating the filter…" : "Preparing the filter lists…");
+  set_status(kept ? _("Updating the filter…") : _("Preparing the filter lists…"));
   std::thread([job] {
     prepare(job);
     Fl::awake([](void *d) { compile((Job *)d); }, job);
@@ -281,7 +282,7 @@ void fetch(const std::string &url) {
   f->path = list_path(url);
   f->tmp = f->path + ".part";
   g.downloading++;
-  set_status("Downloading the filter lists…");
+  set_status(_("Downloading the filter lists…"));
   WebKitDownload *dl = webkit_network_session_download_uri(g.session, url.c_str());
   webkit_download_set_allow_overwrite(dl, TRUE);
   g_signal_connect(dl, "decide-destination", G_CALLBACK(+[](WebKitDownload *dl, char *, gpointer d) -> gboolean {
@@ -334,7 +335,7 @@ void apply(const Settings &s, std::function<void()> done) {
   }
   if (!s.enabled) {
     use_filter(nullptr, "");
-    set_status("Off");
+    set_status(_("Off"));
     if (done) done();
     return;
   }

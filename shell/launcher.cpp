@@ -63,12 +63,15 @@ static const char *kCategories[][2] = {
 };
 
 static const char *category_label(const std::string &c) {
-  if (c == "AudioVideo") return "Multimedia";
-  if (c == "Game") return "Games";
-  if (c == "Network") return "Internet";
-  if (c == "Utility") return "Accessories";
-  if (c == "All") return "All Applications";
-  return c.c_str();
+  if (c == "AudioVideo") return _("Multimedia");
+  if (c == "Game") return _("Games");
+  if (c == "Network") return _("Internet");
+  if (c == "Utility") return _("Accessories");
+  if (c == "All") return _("All Applications");
+  // Development, Education, Graphics, Office, Settings, System, Other
+  static const char *more[] = {N_("Development"), N_("Education"), N_("Graphics"), N_("Office"), N_("Settings"), N_("System"), N_("Other")};
+  (void)more;
+  return _(c.c_str());
 }
 
 static std::string recent_path() { return fld::fld_config_dir() + "/launcher-recent"; }
@@ -130,7 +133,7 @@ public:
     if (n == 0) {
       fl_font(FL_HELVETICA, 14);
       fl_color(p.fg_dim);
-      fl_draw("No applications found.\nPress Enter to run the text as a command.", x(), y(), w(), 80,
+      fl_draw(_("No applications found.\nPress Enter to run the text as a command."), x(), y(), w(), 80,
               FL_ALIGN_CENTER | FL_ALIGN_WRAP);
     }
     for (int i = top; i < n && (i - top) * row_h < h(); i++) {

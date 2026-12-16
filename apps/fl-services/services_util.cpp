@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "services_util.h"
 
 #include <algorithm>
@@ -128,13 +129,13 @@ bool valid_name(const std::string &n) {
 }
 
 std::string state_label(const Service &s) {
-  if (s.failed()) return "Failed";
-  if (s.active == "activating") return "Starting";
-  if (s.active == "deactivating") return "Stopping";
-  if (s.running()) return "Running";
-  if (s.sub == "exited" && s.active == "active") return "Done";
-  if (s.active == "active") return "Active";
-  return "Stopped";
+  if (s.failed()) return _("Failed");
+  if (s.active == "activating") return _("Starting");
+  if (s.active == "deactivating") return _("Stopping");
+  if (s.running()) return _("Running");
+  if (s.sub == "exited" && s.active == "active") return _("Done");
+  if (s.active == "active") return _("Active");
+  return _("Stopped");
 }
 
 } // namespace svc

@@ -149,7 +149,7 @@ struct Services {
     form->activate();
     remove->activate();
     const Preset *p = find_preset(c->preset);
-    kind->copy_label(p ? p->label : type_id(c->type));
+    kind->copy_label(p ? _(p->label) : type_id(c->type));
     about->copy_label(p ? _(p->about) : "");
     name->value(c->name.c_str());
     url->value(c->url.c_str());

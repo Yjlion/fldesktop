@@ -4,6 +4,7 @@
 // with GTK print settings and a token; Print sends the document (a PDF or
 // PostScript file descriptor) to CUPS with those settings, or asks first
 // when there is no token.
+#include "fld/i18n.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Choice.H>
@@ -75,14 +76,14 @@ public:
   bool finished = false;
 
   PrintWindow(const std::string &hdl, const std::string &app, const std::string &title, const Job &preset)
-      : Fl_Double_Window(440, 270, "Print"), handle(hdl) {
+      : Fl_Double_Window(440, 270, _("Print")), handle(hdl) {
     printers = prn::printers();
     Fl_Box *t = new Fl_Box(16, 10, 408, 26);
     t->copy_label(fld::escape_at(title.empty() ? app + " wants to print" : app + ": " + title).c_str());
     t->labelfont(FL_HELVETICA_BOLD);
     t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
     int y = 46;
-    printer = new Fl_Choice(130, y, 290, 28, "Printer:");
+    printer = new Fl_Choice(130, y, 290, 28, _("Printer:"));
     int def = 0;
     for (size_t i = 0; i < printers.size(); i++) {
       printer->add(fld::escape_at(printers[i].info.empty() ? printers[i].name : printers[i].info).c_str());
@@ -91,27 +92,27 @@ public:
     }
     if (!printers.empty()) printer->value(def);
     y += 38;
-    copies = new Fl_Spinner(130, y, 70, 28, "Copies:");
+    copies = new Fl_Spinner(130, y, 70, 28, _("Copies:"));
     copies->range(1, 99);
     copies->value(std::max(1, preset.copies));
     y += 38;
-    pages = new Fl_Input(130, y, 290, 28, "Pages:");
+    pages = new Fl_Input(130, y, 290, 28, _("Pages:"));
     pages->value(preset.ranges.empty() ? "All" : preset.ranges.c_str());
-    pages->tooltip("For example 1-3, 5, 8-");
+    pages->tooltip(_("For example 1-3, 5, 8-"));
     y += 38;
-    sides = new Fl_Choice(130, y, 290, 28, "Sides:");
-    sides->add("One side|Both sides (long edge)|Both sides (short edge)");
+    sides = new Fl_Choice(130, y, 290, 28, _("Sides:"));
+    sides->add(_("One side|Both sides (long edge)|Both sides (short edge)"));
     sides->value(std::max(0, std::min(2, preset.sides)));
     msg = new Fl_Box(16, 210, 200, 40);
     msg->labelsize(12);
     msg->labelcolor(fld::palette().fg_dim);
     msg->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
-    Fl_Button *c = new Fl_Button(204, 222, 106, 30, "Cancel");
+    Fl_Button *c = new Fl_Button(204, 222, 106, 30, _("Cancel"));
     c->callback([](Fl_Widget *b, void *) { ((PrintWindow *)b->window())->finish(false); });
-    Fl_Return_Button *ok = new fld::ReturnButton(318, 222, 106, 30, "Print");
+    Fl_Return_Button *ok = new fld::ReturnButton(318, 222, 106, 30, _("Print"));
     ok->callback([](Fl_Widget *b, void *) { ((PrintWindow *)b->window())->finish(true); });
     if (printers.empty()) {
-      msg->label("No printer is set up. Add one in Printers.");
+      msg->label(_("No printer is set up. Add one in Printers."));
       ok->deactivate();
     }
     end();
@@ -126,7 +127,7 @@ public:
       bool ok;
       j.ranges = ranges(pages->value(), &ok);
       if (!ok) {
-        msg->label("The pages are not valid: use numbers and ranges such as 1-3, 5.");
+        msg->label(_("The pages are not valid: use numbers and ranges such as 1-3, 5."));
         return;
       }
       j.printer = printers[(size_t)std::max(0, printer->value())].name;
@@ -189,7 +190,7 @@ void send(GDBusMethodInvocation *inv, int fd, const std::string &title, const Jo
   if (!j.ranges.empty()) opts.push_back({"page-ranges", j.ranges});
   opts.push_back({"sides", kSides[j.sides]});
   prn::Error err;
-  int id = prn::print_file(j.printer, path, title.empty() ? "Document" : title, opts, &err);
+  int id = prn::print_file(j.printer, path, title.empty() ? std::string(_("Document")) : title, opts, &err);
   unlink(path.c_str());
   if (id <= 0) g_printerr("xdg-desktop-portal-fl: printing failed: %s\n", err.c_str());
   reply(inv, id > 0 ? SUCCESS : OTHER);

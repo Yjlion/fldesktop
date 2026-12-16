@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "procinfo.h"
 
 #include <cerrno>
@@ -371,9 +372,9 @@ std::string uptime_text(double seconds) {
   long m = (long)(seconds / 60);
   long d = m / 1440, h = (m / 60) % 24, mm = m % 60;
   char b[64];
-  if (d) snprintf(b, sizeof b, "%ld d %ld h", d, h);
-  else if (h) snprintf(b, sizeof b, "%ld h %ld min", h, mm);
-  else snprintf(b, sizeof b, "%ld min", mm);
+  if (d) snprintf(b, sizeof b, _("%ld d %ld h"), d, h);
+  else if (h) snprintf(b, sizeof b, _("%ld h %ld min"), h, mm);
+  else snprintf(b, sizeof b, _("%ld min"), mm);
   return b;
 }
 
@@ -398,14 +399,14 @@ std::string human_bytes(double b) {
 
 std::string state_name(char s) {
   switch (s) {
-    case 'R': return "Running";
-    case 'S': return "Sleeping";
-    case 'D': return "Disk sleep";
-    case 'Z': return "Zombie";
-    case 'T': return "Stopped";
-    case 't': return "Traced";
-    case 'I': return "Idle";
-    case 'X': return "Dead";
+    case 'R': return _("Running");
+    case 'S': return _("Sleeping");
+    case 'D': return _("Disk sleep");
+    case 'Z': return _("Zombie");
+    case 'T': return _("Stopped");
+    case 't': return _("Traced");
+    case 'I': return _("Idle");
+    case 'X': return _("Dead");
     default: return std::string(1, s);
   }
 }

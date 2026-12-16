@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "mixer_ui.h"
 
 #include <FL/Fl.H>
@@ -72,7 +73,7 @@ public:
     target = new Fl_Choice(x + w - 312, y + 8, 300, 26);
     target->textsize(fld::ui_size(12));
     target->callback(target_cb, this);
-    make_default = new Fl_Button(x + w - 312, y + 8, 300, 26, "Set as default");
+    make_default = new Fl_Button(x + w - 312, y + 8, 300, 26, _("Set as default"));
     make_default->callback(default_cb, this);
     make_default->hide();
     slider = new Fl_Slider(x + 60, y + 50, w - 200, 20);
@@ -87,7 +88,7 @@ public:
     percent = new Fl_Box(x + w - 136, y + 48, 56, 24);
     percent->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
     percent->labelsize(12);
-    mute = new Fl_Toggle_Button(x + w - 74, y + 46, 62, 28, "Mute");
+    mute = new Fl_Toggle_Button(x + w - 74, y + 46, 62, 28, _("Mute"));
     mute->labelsize(12);
     mute->callback(mute_cb, this);
     mute->selection_color(p.danger);
@@ -106,8 +107,8 @@ public:
         });
       }
       if (target->visible() && target->size() > 1) {
-        m.divider().submenu(view->mode() == MixerView::CARDS ? "Profile" : 
-                            (view->mode() == MixerView::PLAYBACK || view->mode() == MixerView::RECORDING) ? "Device" : "Port");
+        m.divider().submenu(view->mode() == MixerView::CARDS ? _("Profile") : 
+                            (view->mode() == MixerView::PLAYBACK || view->mode() == MixerView::RECORDING) ? _("Device") : _("Port"));
         for (int i = 0; i < target->size() - 1; i++) {
           const char *t = target->text(i);
           if (!t) continue;
@@ -244,7 +245,7 @@ void MixerView::meter_tick(void *data) {
 }
 
 static std::string stream_title(const Audio::Stream &s) {
-  return !s.appName.empty() ? s.appName : !s.binary.empty() ? s.binary : "Stream " + std::to_string(s.id);
+  return !s.appName.empty() ? s.appName : !s.binary.empty() ? s.binary : fld::format(_("Stream %s"), {std::to_string(s.id)});
 }
 
 void MixerView::refresh() {
@@ -384,11 +385,11 @@ void MixerView::resize(int X, int Y, int W, int H) {
 void MixerView::draw() {
   Fl_Group::draw();
   if (rows_.empty()) {
-    const char *msg = !backend_->isConnected() ? "Not connected to PipeWire"
-                      : mode_ == PLAYBACK      ? "No application is playing sound"
-                      : mode_ == RECORDING     ? "No application is recording"
-                      : mode_ == CARDS         ? "No sound cards"
-                                               : "No devices";
+    const char *msg = !backend_->isConnected() ? _("Not connected to PipeWire")
+                      : mode_ == PLAYBACK      ? _("No application is playing sound")
+                      : mode_ == RECORDING     ? _("No application is recording")
+                      : mode_ == CARDS         ? _("No sound cards")
+                                               : _("No devices");
     fl_font(FL_HELVETICA, 14);
     fl_color(palette().fg_dim);
     fl_draw(msg, x(), y(), w(), h(), FL_ALIGN_CENTER);

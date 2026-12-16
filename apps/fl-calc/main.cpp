@@ -1,4 +1,5 @@
 // fl-calc: calculator for fldesktop
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -188,7 +189,7 @@ static void key_cb(Fl_Widget *w, void *data) {
   } else if (lab == "DEG" || lab == "RAD") {
     S.opt.degrees = !S.opt.degrees;
     w->copy_label(S.opt.degrees ? "RAD" : "DEG");
-    w->copy_tooltip(S.opt.degrees ? "Switch to radians" : "Switch to degrees");
+    w->copy_tooltip(S.opt.degrees ? _("Switch to radians") : _("Switch to degrees"));
     update();
   } else if (lab == "MC") { S.memory = 0; update(); }
   else if (lab == "MR") input(calc::format(S.memory));
@@ -276,7 +277,7 @@ static void menu_cb(Fl_Widget *, void *v) {
     }
     case 5: Fl::paste(*g_display, 1); break;
     case 6: g_hist->clear(); S.history.clear(); break;
-    case 7: fld::about_dialog("Calculator", "fl-calc", "A basic and scientific calculator built with FLTK."); break;
+    case 7: fld::about_dialog(_("Calculator"), "fl-calc", _("A basic and scientific calculator built with FLTK.")); break;
     case 8: g_win->hide(); break;
   }
   cfg.set_bool("Calc", "Scientific", S.scientific);
@@ -317,20 +318,20 @@ int main(int argc, char **argv) {
   S.scientific = cfg.get_bool("Calc", "Scientific", false);
   S.opt.degrees = cfg.get_bool("Calc", "Degrees", true);
 
-  g_win = new Fl_Double_Window(320, 520, "Calculator");
+  g_win = new Fl_Double_Window(320, 520, _("Calculator"));
   g_menu = new fld::MenuBar(0, 0, 320, MENU_H);
   g_menu->box(FL_FLAT_BOX);
-  g_menu->add("&Calculator/&Basic", FL_CTRL + 'b', menu_cb, (void *)1, FL_MENU_RADIO | (S.scientific ? 0 : FL_MENU_VALUE));
-  g_menu->add("&Calculator/&Scientific", FL_CTRL + 's', menu_cb, (void *)2, FL_MENU_RADIO | (S.scientific ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER);
-  g_menu->add("&Calculator/&Quit", FL_CTRL + 'q', menu_cb, (void *)8);
-  g_menu->add("&Edit/&Copy Result", FL_CTRL + 'c', menu_cb, (void *)4);
-  g_menu->add("&Edit/&Paste", FL_CTRL + 'v', menu_cb, (void *)5);
-  g_menu->add("&View/&History", FL_CTRL + 'h', menu_cb, (void *)3, FL_MENU_TOGGLE);
-  g_menu->add("&View/C&lear History", 0, menu_cb, (void *)6);
-  g_menu->add("&Help/&About", 0, menu_cb, (void *)7);
+  g_menu->add(_("&Calculator/&Basic"), FL_CTRL + 'b', menu_cb, (void *)1, FL_MENU_RADIO | (S.scientific ? 0 : FL_MENU_VALUE));
+  g_menu->add(_("&Calculator/&Scientific"), FL_CTRL + 's', menu_cb, (void *)2, FL_MENU_RADIO | (S.scientific ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER);
+  g_menu->add(_("&Calculator/&Quit"), FL_CTRL + 'q', menu_cb, (void *)8);
+  g_menu->add(_("&Edit/&Copy Result"), FL_CTRL + 'c', menu_cb, (void *)4);
+  g_menu->add(_("&Edit/&Paste"), FL_CTRL + 'v', menu_cb, (void *)5);
+  g_menu->add(_("&View/&History"), FL_CTRL + 'h', menu_cb, (void *)3, FL_MENU_TOGGLE);
+  g_menu->add(_("&View/C&lear History"), 0, menu_cb, (void *)6);
+  g_menu->add(_("&Help/&About"), 0, menu_cb, (void *)7);
   g_display = new Display(0, MENU_H, 320, DISP_H);
   // screen readers: the expression and its result
-  fld::atspi_describe(g_display, 61 /* ROLE_TEXT */, "Result");
+  fld::atspi_describe(g_display, 61 /* ROLE_TEXT */, _("Result"));
   fld::atspi_describe_text(g_display, [] { return S.expr.empty() ? S.result : S.expr + " = " + S.result; });
 
   g_sci = new Fl_Group(8, 0, 4 * KW + 3 * GAP, 6 * KH + 5 * GAP);
@@ -338,7 +339,7 @@ int main(int argc, char **argv) {
     Fl_Button *b = make_key(8 + (i % 4) * (KW + GAP), (i / 4) * (KH + GAP), KW, KH, &kSci[i]);
     if (i == 0) {
       b->copy_label(S.opt.degrees ? "RAD" : "DEG");
-      b->copy_tooltip(S.opt.degrees ? "Switch to radians" : "Switch to degrees");
+      b->copy_tooltip(S.opt.degrees ? _("Switch to radians") : _("Switch to degrees"));
     }
   }
   g_sci->end();
@@ -357,32 +358,32 @@ int main(int argc, char **argv) {
   });
   // right-click menus: the display, and a history entry
   fld::set_context_menu(g_display, [](fld::Menu &m) {
-    m.item("Copy Result", [] { menu_cb(nullptr, (void *)4); }, 0, FL_CTRL + 'c');
-    m.item("Copy Expression", [] { Fl::copy(S.expr.c_str(), (int)S.expr.size(), 1); }, S.expr.empty() ? FL_MENU_INACTIVE : 0);
-    m.item("Paste", [] { menu_cb(nullptr, (void *)5); }, 0, FL_CTRL + 'v').divider();
-    m.item("Clear", [] { clear_all(); }, 0, FL_Escape);
-    m.toggle("Show History", g_hist->Fl_Widget::visible(), [] { menu_cb(nullptr, (void *)3); });
+    m.item(_("Copy Result"), [] { menu_cb(nullptr, (void *)4); }, 0, FL_CTRL + 'c');
+    m.item(_("Copy Expression"), [] { Fl::copy(S.expr.c_str(), (int)S.expr.size(), 1); }, S.expr.empty() ? FL_MENU_INACTIVE : 0);
+    m.item(_("Paste"), [] { menu_cb(nullptr, (void *)5); }, 0, FL_CTRL + 'v').divider();
+    m.item(_("Clear"), [] { clear_all(); }, 0, FL_Escape);
+    m.toggle(_("Show History"), g_hist->Fl_Widget::visible(), [] { menu_cb(nullptr, (void *)3); });
   }, false);
   fld::set_context_menu(g_hist, [](fld::Menu &m) {
     int line = g_hist->value();
     bool on = line >= 1 && line <= (int)S.history.size();
-    m.item("Use Expression", [line] {
+    m.item(_("Use Expression"), [line] {
       S.expr = S.history[(size_t)line - 1].first;
       S.just_evaluated = false;
       update();
     }, on ? 0 : FL_MENU_INACTIVE);
-    m.item("Copy Result", [line] {
+    m.item(_("Copy Result"), [line] {
       const std::string &r = S.history[(size_t)line - 1].second;
       Fl::copy(r.c_str(), (int)r.size(), 1);
     }, on ? 0 : FL_MENU_INACTIVE);
-    m.item("Copy Expression", [line] {
+    m.item(_("Copy Expression"), [line] {
       const std::string &r = S.history[(size_t)line - 1].first;
       Fl::copy(r.c_str(), (int)r.size(), 1);
     }, on ? 0 : FL_MENU_INACTIVE).divider();
-    m.item("Clear History", [] { menu_cb(nullptr, (void *)6); }, S.history.empty() ? FL_MENU_INACTIVE : 0);
+    m.item(_("Clear History"), [] { menu_cb(nullptr, (void *)6); }, S.history.empty() ? FL_MENU_INACTIVE : 0);
   });
   if (!cfg.get_bool("Calc", "History", false)) g_hist->hide();
-  else ((Fl_Menu_Item *)g_menu->find_item("&View/&History"))->set();
+  else ((Fl_Menu_Item *)g_menu->find_item(_("&View/&History")))->set();
   g_win->end();
   fld::set_window_icon(g_win, "fl-calc");
   Fl::add_handler(key_handler);

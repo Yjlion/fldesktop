@@ -1,6 +1,7 @@
 // fl-keyring: passwords and keys. Browses and edits the passwords in the
 // Secret Service (GNOME Keyring, KeePassXC), and the SSH keys in ~/.ssh and
 // the GnuPG keys of the user.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -52,7 +53,7 @@ void copy_text(const std::string &t) {
 
 void clear_clipboard(void *) {
   copy_text("");
-  status("The copied password was removed from the clipboard.");
+  status(_("The copied password was removed from the clipboard."));
 }
 
 std::string date(long long t) { return t > 0 ? fld::format_time((time_t)t, "%Y-%m-%d") : ""; }
@@ -72,7 +73,7 @@ bool form(const char *title, std::vector<std::pair<const char *, std::string *>>
     ins.push_back(in);
     y += 38;
   }
-  Fl_Button cancel(220, h - 44, 106, 30, "Cancel");
+  Fl_Button cancel(220, h - 44, 106, 30, _("Cancel"));
   Fl_Return_Button ok(334, h - 44, 106, 30, ok_label);
   int result = 0;
   cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 2; }, &result);
@@ -104,25 +105,25 @@ public:
   bool connected = false, revealed = false;
   std::string error;
 
-  PasswordsPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "Passwords") {
+  PasswordsPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, _("Passwords")) {
     int lw = 330;
-    keyring = new Fl_Choice(X + 80, Y + 10, lw - 80 - 90, 28, "Keyring:");
+    keyring = new Fl_Choice(X + 80, Y + 10, lw - 80 - 90, 28, _("Keyring:"));
     keyring->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->fill(); }, this);
-    lock_btn = new Fl_Button(X + lw - 86, Y + 10, 84, 28, "Unlock");
+    lock_btn = new Fl_Button(X + lw - 86, Y + 10, 84, 28, _("Unlock"));
     lock_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->toggle_lock(); }, this);
-    search = new Fl_Input(X + 80, Y + 46, lw - 82, 28, "Search:");
+    search = new Fl_Input(X + 80, Y + 46, lw - 82, 28, _("Search:"));
     search->when(FL_WHEN_CHANGED);
     search->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->fill(); }, this);
     list = new Fl_Hold_Browser(X + 8, Y + 82, lw - 6, H - 82 - 46);
     list->format_char(0);
     list->textsize(fld::ui_size(13));
     list->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->select(); }, this);
-    add_btn = new Fl_Button(X + 8, Y + H - 40, 130, 30, "Add Password…");
+    add_btn = new Fl_Button(X + 8, Y + H - 40, 130, 30, _("Add Password…"));
     add_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->add(); }, this);
-    new_btn = new Fl_Button(X + 144, Y + H - 40, 130, 30, "New Keyring…");
+    new_btn = new Fl_Button(X + 144, Y + H - 40, 130, 30, _("New Keyring…"));
     new_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->new_keyring(); }, this);
-    passwd_btn = new Fl_Button(X + 280, Y + H - 40, 150, 30, "Change Password…");
-    passwd_btn->tooltip("The password that unlocks this keyring");
+    passwd_btn = new Fl_Button(X + 280, Y + H - 40, 150, 30, _("Change Password…"));
+    passwd_btn->tooltip(_("The password that unlocks this keyring"));
     passwd_btn->callback([](Fl_Widget *, void *d) {
       PasswordsPage *p = (PasswordsPage *)d;
       secret::Collection *c = p->current();
@@ -132,24 +133,24 @@ public:
     }, this);
 
     int dx = X + lw + 110, dw = W - lw - 130;
-    label = new Fl_Input(dx, Y + 46, dw, 28, "Name:");
-    attrs = new Fl_Multiline_Output(dx, Y + 82, dw, 110, "Details:");
+    label = new Fl_Input(dx, Y + 46, dw, 28, _("Name:"));
+    attrs = new Fl_Multiline_Output(dx, Y + 82, dw, 110, _("Details:"));
     attrs->textsize(fld::ui_size(12));
     attrs->wrap(1);
-    pass = new Fl_Secret_Input(dx, Y + 200, dw - 180, 28, "Password:");
+    pass = new Fl_Secret_Input(dx, Y + 200, dw - 180, 28, _("Password:"));
     pass_plain = new Fl_Input(dx, Y + 200, dw - 180, 28);
     pass_plain->hide();
-    show_btn = new Fl_Button(dx + dw - 174, Y + 200, 84, 28, "Show");
+    show_btn = new Fl_Button(dx + dw - 174, Y + 200, 84, 28, _("Show"));
     show_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->reveal(); }, this);
-    copy_btn = new Fl_Button(dx + dw - 86, Y + 200, 86, 28, "Copy");
+    copy_btn = new Fl_Button(dx + dw - 86, Y + 200, 86, 28, _("Copy"));
     copy_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->copy(); }, this);
-    save_btn = new Fl_Button(dx, Y + 244, 120, 30, "Save Changes");
+    save_btn = new Fl_Button(dx, Y + 244, 120, 30, _("Save Changes"));
     save_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->save(); }, this);
-    del_btn = new Fl_Button(dx + 126, Y + 244, 100, 30, "Delete…");
+    del_btn = new Fl_Button(dx + 126, Y + 244, 100, 30, _("Delete…"));
     del_btn->callback([](Fl_Widget *, void *d) { ((PasswordsPage *)d)->remove(); }, this);
     Fl_Box *hint = new Fl_Box(dx, Y + 290, dw, 60,
-                              "Passwords that programs keep for you (web sites, Wi-Fi, mail, SSH key "
-                              "passphrases). A locked keyring asks for its password first.");
+                              _("Passwords that programs keep for you (web sites, Wi-Fi, mail, SSH key "
+                              "passphrases). A locked keyring asks for its password first."));
     hint->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
     hint->labelsize(12);
     hint->labelcolor(fld::palette().fg_dim);
@@ -161,7 +162,7 @@ public:
     connected = secret::connect(error);
     if (!connected) {
       list->clear();
-      list->add("No password store is running.");
+      list->add(_("No password store is running."));
       status(error);
       for (Fl_Widget *w : {(Fl_Widget *)keyring, (Fl_Widget *)lock_btn, (Fl_Widget *)add_btn, (Fl_Widget *)new_btn})
         w->deactivate();
@@ -195,7 +196,7 @@ public:
       select();
       return;
     }
-    lock_btn->label(c->locked ? "Unlock" : "Lock");
+    lock_btn->label(c->locked ? _("Unlock") : _("Lock"));
     std::string q = fld::lower(search->value());
     for (const secret::Item &it : c->items) {
       std::string text = it.label + " " + keyring::attributes_text(it.attributes);
@@ -205,7 +206,7 @@ public:
       if (c->locked)
         if (Fl_Image *lock = fld::symbolic_icon("changes-prevent", 16, fld::palette().fg_dim)) list->icon(list->size(), lock);
     }
-    if (c->items.empty()) list->add(c->locked ? "Locked: unlock it to see the passwords." : "No passwords yet.");
+    if (c->items.empty()) list->add(c->locked ? _("Locked: unlock it to see the passwords.") : _("No passwords yet."));
     status(std::to_string(c->items.size()) + " passwords in " + (c->label.empty() ? "this keyring" : c->label));
     select();
   }
@@ -221,7 +222,7 @@ public:
     pass_plain->value("");
     pass_plain->hide();
     pass->show();
-    show_btn->label("Show");
+    show_btn->label(_("Show"));
   }
 
   void select() {
@@ -238,8 +239,8 @@ public:
     label->value(it->label.c_str());
     std::string d;
     for (auto &a : it->attributes) d += a.first + ": " + a.second + "\n";
-    if (it->created) d += "Created: " + date(it->created) + "\n";
-    if (it->modified) d += "Changed: " + date(it->modified) + "\n";
+    if (it->created) d += fld::format(_("Created: %s"), {date(it->created)}) + "\n";
+    if (it->modified) d += fld::format(_("Changed: %s"), {date(it->modified)}) + "\n";
     attrs->value(d.c_str());
   }
 
@@ -251,7 +252,7 @@ public:
     std::string err;
     if (c->locked || it->locked) {
       if (!secret::unlock(it->path, err)) {
-        status("Not unlocked: " + err);
+        status(fld::format(_("Not unlocked: %s"), {err}));
         return false;
       }
       std::string path = it->path;
@@ -262,7 +263,7 @@ public:
       select();
     }
     if (!secret::get_secret(item()->path, value, err)) {
-      status("Cannot read the password: " + err);
+      status(fld::format(_("Cannot read the password: %s"), {err}));
       return false;
     }
     return true;
@@ -280,14 +281,14 @@ public:
     pass->value(v.c_str());
     pass->hide();
     pass_plain->show();
-    show_btn->label("Hide");
+    show_btn->label(_("Hide"));
   }
 
   void copy() {
     std::string v;
     if (!fetch(v)) return;
     copy_text(v);
-    status("Password copied; it is removed from the clipboard in 30 seconds.");
+    status(_("Password copied; it is removed from the clipboard in 30 seconds."));
     // forget it again after a while
     Fl::remove_timeout(clear_clipboard);
     Fl::add_timeout(30, clear_clipboard);
@@ -298,25 +299,25 @@ public:
     if (!it) return;
     std::string err, path = it->path;
     if (label->value() != it->label && !secret::set_label(path, label->value(), err)) {
-      fl_alert("Cannot rename: %s", err.c_str());
+      fl_alert(_("Cannot rename: %s"), err.c_str());
       return;
     }
     if (revealed && !secret::set_secret(path, pass_plain->value(), err)) {
-      fl_alert("Cannot change the password: %s", err.c_str());
+      fl_alert(_("Cannot change the password: %s"), err.c_str());
       return;
     }
-    status("Saved.");
+    status(_("Saved."));
     load();
   }
 
   void remove() {
     const secret::Item *it = item();
     if (!it) return;
-    if (fl_choice("Delete the password \"%s\"? Programs that use it will ask for it again.", "Cancel", "Delete",
+    if (fl_choice(_("Delete the password \"%s\"? Programs that use it will ask for it again."), _("Cancel"), _("Delete"),
                   nullptr, it->label.c_str()) != 1)
       return;
     std::string err;
-    if (!secret::delete_item(it->path, err)) fl_alert("Cannot delete: %s", err.c_str());
+    if (!secret::delete_item(it->path, err)) fl_alert(_("Cannot delete: %s"), err.c_str());
     load();
   }
 
@@ -324,9 +325,9 @@ public:
     secret::Collection *c = current();
     if (!c) return;
     std::string name, user, site, pw;
-    if (!form("Add Password", {{"Name:", &name}, {"User name:", &user}, {"Web site or server:", &site},
-                               {"Password:", &pw}},
-              "Add", {false, false, false, true}))
+    if (!form(_("Add Password"), {{_("Name:"), &name}, {_("User name:"), &user}, {_("Web site or server:"), &site},
+                               {_("Password:"), &pw}},
+              _("Add"), {false, false, false, true}))
       return;
     if (name.empty()) name = site.empty() ? user : site;
     std::vector<std::pair<std::string, std::string>> a = {{"xdg:schema", "org.fldesktop.Password"}};
@@ -334,18 +335,18 @@ public:
     if (!site.empty()) a.push_back({"server", site});
     std::string err;
     if (c->locked && !secret::unlock(c->path, err)) {
-      status("Not unlocked: " + err);
+      status(fld::format(_("Not unlocked: %s"), {err}));
       return;
     }
-    if (!secret::create_item(c->path, name, a, pw, err)) fl_alert("Cannot add the password: %s", err.c_str());
+    if (!secret::create_item(c->path, name, a, pw, err)) fl_alert(_("Cannot add the password: %s"), err.c_str());
     load();
   }
 
   void new_keyring() {
     std::string name;
-    if (!form("New Keyring", {{"Name:", &name}}, "Create")) return;
+    if (!form(_("New Keyring"), {{_("Name:"), &name}}, _("Create"))) return;
     std::string err;
-    if (!secret::create_collection(name, err)) fl_alert("Cannot create the keyring: %s", err.c_str());
+    if (!secret::create_collection(name, err)) fl_alert(_("Cannot create the keyring: %s"), err.c_str());
     load();
   }
 
@@ -379,11 +380,11 @@ public:
       x += w + 6;
       return b;
     };
-    btn("Generate…", 110, [](Fl_Widget *, void *d) { ((SshPage *)d)->generate(); });
-    btn("Copy Public Key", 130, [](Fl_Widget *, void *d) { ((SshPage *)d)->copy(); });
-    btn("Change Passphrase…", 150, [](Fl_Widget *, void *d) { ((SshPage *)d)->passphrase(); });
-    btn("Delete…", 90, [](Fl_Widget *, void *d) { ((SshPage *)d)->remove(); });
-    btn("Open Folder", 110, [](Fl_Widget *, void *) { fld::open_path(fld::home_dir() + "/.ssh"); });
+    btn(_("Generate…"), 110, [](Fl_Widget *, void *d) { ((SshPage *)d)->generate(); });
+    btn(_("Copy Public Key"), 130, [](Fl_Widget *, void *d) { ((SshPage *)d)->copy(); });
+    btn(_("Change Passphrase…"), 150, [](Fl_Widget *, void *d) { ((SshPage *)d)->passphrase(); });
+    btn(_("Delete…"), 90, [](Fl_Widget *, void *d) { ((SshPage *)d)->remove(); });
+    btn(_("Open Folder"), 110, [](Fl_Widget *, void *) { fld::open_path(fld::home_dir() + "/.ssh"); });
     end();
     resizable(list);
   }
@@ -403,8 +404,8 @@ public:
       list->add((name + (k.path.empty() ? " (public only)" : "") + "\t" + type + "\t" + k.fingerprint + "\t" +
                  k.comment).c_str());
     }
-    if (keys.empty()) list->add("No SSH keys yet. Generate one to log in to servers without a password.");
-    if (fld::which("ssh-keygen").empty()) status("ssh-keygen is not installed (OpenSSH): keys cannot be made here.");
+    if (keys.empty()) list->add(_("No SSH keys yet. Generate one to log in to servers without a password."));
+    if (fld::which("ssh-keygen").empty()) status(_("ssh-keygen is not installed (OpenSSH): keys cannot be made here."));
   }
 
   keyring::SshKey *key() {
@@ -418,7 +419,7 @@ public:
     std::string text;
     if (!fld::read_file(k->pub_path, text, 64 * 1024)) return;
     copy_text(fld::trim(text));
-    status("Public key copied: paste it into the server's ~/.ssh/authorized_keys.");
+    status(_("Public key copied: paste it into the server's ~/.ssh/authorized_keys."));
   }
 
   void generate() {
@@ -426,29 +427,29 @@ public:
     char host[256] = "";
     gethostname(host, sizeof host - 1);
     comment = std::string(getenv("USER") ? getenv("USER") : "me") + "@" + host;
-    if (!form("Generate SSH Key", {{"File name:", &name}, {"Comment:", &comment}, {"Passphrase:", &pw},
-                                   {"Again:", &pw2}},
-              "Generate", {false, false, true, true}))
+    if (!form(_("Generate SSH Key"), {{_("File name:"), &name}, {_("Comment:"), &comment}, {_("Passphrase:"), &pw},
+                                   {_("Again:"), &pw2}},
+              _("Generate"), {false, false, true, true}))
       return;
     if (!keyring::valid_key_name(name)) {
-      fl_alert("Use letters, digits, dots, dashes and underscores for the file name.");
+      fl_alert("%s", _("Use letters, digits, dots, dashes and underscores for the file name."));
       return;
     }
     if (pw != pw2) {
-      fl_alert("The passphrases differ.");
+      fl_alert("%s", _("The passphrases differ."));
       return;
     }
     std::string path = dir() + "/" + name;
     if (fld::file_exists(path) || fld::file_exists(path + ".pub")) {
-      fl_alert("%s exists already.", path.c_str());
+      fl_alert(_("%s exists already."), path.c_str());
       return;
     }
     fld::mkdir_p(dir(), 0700);
     chmod(dir().c_str(), 0700);
     std::string out;
     if (fld::run_capture({"ssh-keygen", "-q", "-t", "ed25519", "-C", comment, "-N", pw, "-f", path}, out) != 0)
-      fl_alert("ssh-keygen failed: %s", out.c_str());
-    else status("Made " + fld::tilde(path) + " and " + fld::tilde(path) + ".pub.");
+      fl_alert(_("ssh-keygen failed: %s"), out.c_str());
+    else status(fld::format(_("Made %1 and %1.pub."), {fld::tilde(path)}));
     load();
   }
 
@@ -456,25 +457,25 @@ public:
     keyring::SshKey *k = key();
     if (!k || k->path.empty()) return;
     std::string old, pw, pw2;
-    if (!form("Change Passphrase", {{"Current:", &old}, {"New:", &pw}, {"Again:", &pw2}}, "Change",
+    if (!form(_("Change Passphrase"), {{_("Current:"), &old}, {_("New:"), &pw}, {_("Again:"), &pw2}}, _("Change"),
               {true, true, true}))
       return;
     if (pw != pw2) {
-      fl_alert("The passphrases differ.");
+      fl_alert("%s", _("The passphrases differ."));
       return;
     }
     std::string out;
     if (fld::run_capture({"ssh-keygen", "-q", "-p", "-P", old, "-N", pw, "-f", k->path}, out) != 0)
-      fl_alert("The passphrase was not changed: %s", out.c_str());
-    else status("Passphrase changed.");
+      fl_alert(_("The passphrase was not changed: %s"), out.c_str());
+    else status(_("Passphrase changed."));
   }
 
   void remove() {
     keyring::SshKey *k = key();
     if (!k) return;
     std::string n = fld::basename(k->path.empty() ? k->pub_path : k->path);
-    if (fl_choice("Delete the SSH key %s? Servers that know only this key will not let you in any more.", "Cancel",
-                  "Delete", nullptr, n.c_str()) != 1)
+    if (fl_choice(_("Delete the SSH key %s? Servers that know only this key will not let you in any more."), _("Cancel"),
+                  _("Delete"), nullptr, n.c_str()) != 1)
       return;
     if (!k->path.empty()) unlink(k->path.c_str());
     unlink(k->pub_path.c_str());
@@ -502,10 +503,10 @@ public:
       x += w + 6;
       return b;
     };
-    btn("Generate…", 110, [](Fl_Widget *, void *d) { ((GpgPage *)d)->generate(); });
-    btn("Copy Public Key", 130, [](Fl_Widget *, void *d) { ((GpgPage *)d)->copy(); });
-    btn("Import…", 90, [](Fl_Widget *, void *d) { ((GpgPage *)d)->import(); });
-    btn("Delete…", 90, [](Fl_Widget *, void *d) { ((GpgPage *)d)->remove(); });
+    btn(_("Generate…"), 110, [](Fl_Widget *, void *d) { ((GpgPage *)d)->generate(); });
+    btn(_("Copy Public Key"), 130, [](Fl_Widget *, void *d) { ((GpgPage *)d)->copy(); });
+    btn(_("Import…"), 90, [](Fl_Widget *, void *d) { ((GpgPage *)d)->import(); });
+    btn(_("Delete…"), 90, [](Fl_Widget *, void *d) { ((GpgPage *)d)->remove(); });
     end();
     resizable(list);
   }
@@ -513,7 +514,7 @@ public:
   void load() {
     list->clear();
     if (fld::which("gpg").empty()) {
-      list->add("GnuPG (gpg) is not installed.");
+      list->add(_("GnuPG (gpg) is not installed."));
       return;
     }
     std::string pub, sec;
@@ -529,7 +530,7 @@ public:
                  (k.expires ? date(k.expires) : "never") + "\t" + (k.secret ? "yes" : ""))
                     .c_str());
     }
-    if (keys.empty()) list->add("No GPG keys yet.");
+    if (keys.empty()) list->add(_("No GPG keys yet."));
   }
 
   keyring::GpgKey *key() {
@@ -543,32 +544,32 @@ public:
     std::string out;
     if (fld::run_capture({"gpg", "--batch", "--armor", "--export", k->fingerprint}, out) == 0 && !out.empty()) {
       copy_text(out);
-      status("Public key copied.");
+      status(_("Public key copied."));
     }
   }
 
   void generate() {
     std::string name = getenv("USER") ? getenv("USER") : "", mail;
-    if (!form("Generate GPG Key", {{"Name:", &name}, {"E-mail:", &mail}}, "Generate")) return;
+    if (!form(_("Generate GPG Key"), {{_("Name:"), &name}, {_("E-mail:"), &mail}}, _("Generate"))) return;
     if (name.empty() || mail.find('@') == std::string::npos) {
-      fl_alert("Give a name and an e-mail address.");
+      fl_alert("%s", _("Give a name and an e-mail address."));
       return;
     }
-    status("Making the key (GnuPG asks for a passphrase)…");
+    status(_("Making the key (GnuPG asks for a passphrase)…"));
     Fl::flush();
     std::string out;
     // the passphrase prompt is GnuPG's pinentry
     if (fld::run_capture({"gpg", "--quick-generate-key", name + " <" + mail + ">", "default", "default", "3y"}, out) != 0)
-      fl_alert("gpg failed: %s", out.c_str());
-    else status("Key made.");
+      fl_alert(_("gpg failed: %s"), out.c_str());
+    else status(_("Key made."));
     load();
   }
 
   void import() {
-    const char *f = fl_file_chooser("Import Keys", "Keys (*.{asc,gpg,pgp,key})\tAll Files (*)", fld::home_dir().c_str());
+    const char *f = fl_file_chooser(_("Import Keys"), _("Keys (*.{asc,gpg,pgp,key})\tAll Files (*)"), fld::home_dir().c_str());
     if (!f) return;
     std::string out;
-    if (fld::run_capture({"gpg", "--batch", "--import", f}, out) != 0) fl_alert("Import failed: %s", out.c_str());
+    if (fld::run_capture({"gpg", "--batch", "--import", f}, out) != 0) fl_alert(_("Import failed: %s"), out.c_str());
     load();
   }
 
@@ -576,14 +577,14 @@ public:
     keyring::GpgKey *k = key();
     if (!k) return;
     std::string uid = k->uids.empty() ? k->key_id : k->uids[0];
-    if (fl_choice("Delete the key \"%s\"%s?", "Cancel", "Delete", nullptr, uid.c_str(),
+    if (fl_choice(_("Delete the key \"%s\"%s?"), _("Cancel"), _("Delete"), nullptr, uid.c_str(),
                   k->secret ? " and its secret key (you cannot read what was encrypted for it any more)" : "") != 1)
       return;
     std::string out;
     int rc = fld::run_capture({"gpg", "--batch", "--yes", k->secret ? "--delete-secret-and-public-key" : "--delete-keys",
                                k->fingerprint},
                               out);
-    if (rc != 0) fl_alert("Not deleted: %s", out.c_str());
+    if (rc != 0) fl_alert(_("Not deleted: %s"), out.c_str());
     load();
   }
 };
@@ -606,7 +607,7 @@ int main(int argc, char **argv) {
     if (a == "--page" && i + 1 < argc) page = argv[++i];
   }
   const int W = 900, H = 580;
-  g_win = new Fl_Double_Window(W, H, "Passwords and Keys");
+  g_win = new Fl_Double_Window(W, H, _("Passwords and Keys"));
   g_tabs = new fld::Tabs(0, 0, W, H - 26);
   g_pw = new PasswordsPage(0, 30, W, H - 56);
   g_ssh = new SshPage(0, 30, W, H - 56);

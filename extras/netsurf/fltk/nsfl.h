@@ -56,6 +56,28 @@ bool open(const std::string &url, View *opener = nullptr, bool tab = false);
 // what was typed in an address bar as an address (else a web search)
 std::string omni_url(const std::string &text);
 
+// The windows the core draws (corewindow.cpp). History, Bookmarks and
+// Cookies are one window each; page info and the local (back and forward)
+// history belong to a page and close with it.
+void show_history();
+void show_bookmarks();
+void show_cookies(const std::string &search = "");
+void show_local_history(View *v);
+void show_page_info(View *v);
+// the page's security, for the button in front of the address
+enum class PageState { Internal, Local, Insecure, Warning, Secure };
+PageState page_state(View *v);
+bool bookmarked(View *v);
+// adds the page to the bookmarks (or takes it out); false: failed
+bool bookmark(View *v, bool add);
+
+// for the front end's own units: the core's drawing goes into this area
+// (window coordinates); end takes its clip away
+void draw_area_begin(int x, int y, int w, int h);
+void draw_area_end();
+// closes the page info and local history of a view that goes
+void close_core_windows(View *v);
+
 class View : public Fl_Group {
 public:
   View(int x, int y, int w, int h);

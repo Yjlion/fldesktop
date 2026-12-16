@@ -5,7 +5,7 @@ fld_wayland_protocol(PANEL_PROTO ${CMAKE_SOURCE_DIR}/protocols/wlr-foreign-tople
 add_library(fl-applets-util STATIC applets_util.cpp)
 target_include_directories(fl-applets-util PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(fl-applets-util PUBLIC fld)
-add_executable(fl-panel panel.cpp panel_quick.cpp panel_nightlight.cpp panel_clipboard.cpp panel_osd.cpp panel_actions.cpp
+add_executable(fl-panel panel.cpp panel_tasks.cpp panel_volume.cpp panel_clock.cpp panel_quick.cpp panel_nightlight.cpp panel_clipboard.cpp panel_osd.cpp panel_actions.cpp
                panel_weather.cpp panel_sysmon.cpp panel_privacy.cpp applet_loader.cpp ${PANEL_PROTO})
 target_include_directories(fl-panel PRIVATE ${FLD_PROTO_OUT})
 target_link_libraries(fl-panel PRIVATE fld fld-layer fl-cliphist-store fl-applets-util PkgConfig::WAYLAND_CLIENT ${CMAKE_DL_LIBS})
@@ -113,6 +113,7 @@ endif()
 # clipboard history: the store (also in fl-panel) and the recorder
 add_library(fl-cliphist-store STATIC cliphist_store.cpp)
 target_include_directories(fl-cliphist-store PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(fl-cliphist-store PUBLIC fld)
 set(CLIP_PROTO)
 fld_wayland_protocol(CLIP_PROTO ${CMAKE_SOURCE_DIR}/protocols/wlr-data-control-unstable-v1.xml client)
 add_executable(fl-cliphist cliphist.cpp ${CLIP_PROTO})

@@ -15,6 +15,7 @@
 #include "fld/util.h"
 #include "fld/widgets.h"
 #include "fld/window_size.h"
+#include "settings_common.h"
 #include "settings_page.h"
 
 namespace fld {
@@ -32,7 +33,7 @@ const std::vector<std::pair<std::string, std::string>> &skipped_pages() {
 }  // namespace fld
 
 static Fl_Tabs *g_tabs;
-static const int W = 860, H = 620;
+static const int W = 860, H = 620, SB = 24; // SB: the status bar
 
 // the lowest point of the widgets in g
 static int content_bottom(Fl_Group *g) {
@@ -49,11 +50,11 @@ static int content_bottom(Fl_Group *g) {
 // a page in a scrolled tab: the pages are taller than the window
 static Fl_Group *make_tab(const fld::PageInfo &p) {
   g_tabs->begin();
-  Fl_Scroll *s = new Fl_Scroll(0, 30, W, H - 30);
+  Fl_Scroll *s = new Fl_Scroll(0, 30, W, H - 30 - SB);
   s->type(Fl_Scroll::VERTICAL);
   s->color(fld::palette().bg2);
   int pw = W - Fl::scrollbar_size();
-  Fl_Group *g = p.create(0, 30, pw, H - 30);
+  Fl_Group *g = p.create(0, 30, pw, H - 30 - SB);
   int b = content_bottom(g);
   if (b + 16 > g->y() + g->h()) g->size(pw, b + 16 - g->y());
   s->end();
@@ -92,8 +93,14 @@ int main(int argc, char **argv) {
   fld::init_app("fl-users", argc, argv);
   Fl::lock();
   Fl_Double_Window *win = new Fl_Double_Window(W, H, _("Users"));
-  g_tabs = new fld::Tabs(0, 0, W, H);
+  g_tabs = new fld::Tabs(0, 0, W, H - SB);
   g_tabs->end();
+  Fl_Box *bar = new Fl_Box(0, H - SB, W, SB);
+  bar->box(FL_FLAT_BOX);
+  bar->color(fld::palette().bg2);
+  bar->labelsize(fld::ui_size(12));
+  bar->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
+  fld::set_status_bar(bar);
   for (auto &p : fld::all_pages()) {
     Fl_Group *g = make_tab(p);
     if (p.id == start) g_tabs->value(g);

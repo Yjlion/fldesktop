@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "archive_core.h"
 
 #include <archive.h>
@@ -135,7 +136,7 @@ static struct archive *open_reader(const std::string &path, const std::string &p
   archive_read_support_format_raw(a);
   if (!password.empty()) archive_read_add_passphrase(a, password.c_str());
   if (archive_read_open_filename(a, path.c_str(), 64 * 1024) != ARCHIVE_OK) {
-    err = archive_error_string(a) ? archive_error_string(a) : "cannot open the archive";
+    err = archive_error_string(a) ? archive_error_string(a) : _("cannot open the archive");
     archive_read_free(a);
     return nullptr;
   }
@@ -172,7 +173,7 @@ Result list(const std::string &archive, std::vector<Entry> &out, const std::stri
     if (is_raw(a)) {
       // a plain compressed file: name it after the archive
       if (archive_filter_count(a) <= 1) {
-        r.error = "This is not an archive fl-archive can read";
+        r.error = _("This is not an archive fl-archive can read");
         archive_read_free(a);
         return r;
       }
@@ -199,7 +200,7 @@ Result list(const std::string &archive, std::vector<Entry> &out, const std::stri
   }
   if (rc != ARCHIVE_EOF) {
     r.need_password = password_error(a);
-    r.error = archive_error_string(a) ? archive_error_string(a) : "cannot read the archive";
+    r.error = archive_error_string(a) ? archive_error_string(a) : _("cannot read the archive");
     archive_read_free(a);
     return r;
   }
@@ -239,7 +240,7 @@ static int64_t file_size(const std::string &p) {
 Result extract(const std::string &archive, const ExtractOptions &opt) {
   Result r;
   if (!mkdirs(opt.dest)) {
-    r.error = "Cannot create " + opt.dest + ": " + strerror(errno);
+    r.error = fld::format(_("Cannot create %1: %2"), {opt.dest, strerror(errno)});
     return r;
   }
   char real[PATH_MAX];
@@ -329,20 +330,20 @@ Result extract(const std::string &archive, const ExtractOptions &opt) {
     int drc;
     while ((drc = archive_read_data_block(a, &buf, &size, &off)) == ARCHIVE_OK) {
       if (archive_write_data_block(w, buf, size, off) != ARCHIVE_OK) {
-        r.error = archive_error_string(w) ? archive_error_string(w) : "write error";
+        r.error = archive_error_string(w) ? archive_error_string(w) : _("write error");
         break;
       }
     }
     if (drc != ARCHIVE_EOF && r.error.empty()) {
       r.need_password = password_error(a) || archive_entry_is_encrypted(e);
-      r.error = archive_error_string(a) ? archive_error_string(a) : "read error";
+      r.error = archive_error_string(a) ? archive_error_string(a) : _("read error");
     }
     archive_write_finish_entry(w);
     if (!r.error.empty()) break;
   }
   if (rc != ARCHIVE_EOF && rc != ARCHIVE_OK && rc != ARCHIVE_WARN && r.error.empty() && !r.cancelled) {
     r.need_password = password_error(a);
-    r.error = archive_error_string(a) ? archive_error_string(a) : "cannot read the archive";
+    r.error = archive_error_string(a) ? archive_error_string(a) : _("cannot read the archive");
   }
   archive_write_close(w);
   archive_write_free(w);
@@ -373,7 +374,7 @@ static struct archive *open_writer(const std::string &path, Format f, const std:
   }
   if (rc == ARCHIVE_OK && !password.empty()) {
     if (f != ZIP) {
-      err = "Only zip archives can have a password";
+      err = _("Only zip archives can have a password");
       archive_write_free(w);
       return nullptr;
     }
@@ -382,7 +383,7 @@ static struct archive *open_writer(const std::string &path, Format f, const std:
   }
   if (rc == ARCHIVE_OK) rc = archive_write_open_filename(w, path.c_str());
   if (rc != ARCHIVE_OK) {
-    err = archive_error_string(w) ? archive_error_string(w) : "cannot create the archive";
+    err = archive_error_string(w) ? archive_error_string(w) : _("cannot create the archive");
     archive_write_free(w);
     return nullptr;
   }
@@ -432,7 +433,7 @@ static bool write_item(struct archive *w, const WalkItem &it, uint64_t &done, ui
     return true;
   }
   if (archive_write_header(w, e) != ARCHIVE_OK) {
-    err = it.name + ": " + (archive_error_string(w) ? archive_error_string(w) : "error");
+    err = it.name + ": " + (archive_error_string(w) ? archive_error_string(w) : _("error"));
     archive_entry_free(e);
     return false;
   }
@@ -443,7 +444,7 @@ static bool write_item(struct archive *w, const WalkItem &it, uint64_t &done, ui
       ssize_t n;
       while ((n = read(fd, buf, sizeof buf)) > 0) {
         if (archive_write_data(w, buf, (size_t)n) < 0) {
-          err = archive_error_string(w) ? archive_error_string(w) : "write error";
+          err = archive_error_string(w) ? archive_error_string(w) : _("write error");
           break;
         }
         done += (uint64_t)n;
@@ -471,7 +472,7 @@ Result create(const std::string &archive, const std::vector<std::string> &files,
     walk(disk, basename_of(disk), items, total);
   }
   if (items.empty()) {
-    r.error = "Nothing to put into the archive";
+    r.error = _("Nothing to put into the archive");
     return r;
   }
   std::string tmp = temp_name(archive);
@@ -483,14 +484,14 @@ Result create(const std::string &archive, const std::vector<std::string> &files,
     if (!write_item(w, it, done, total, opt.progress, r.cancelled, r.error)) break;
   }
   bool closed = archive_write_close(w) == ARCHIVE_OK;
-  if (!closed && r.error.empty()) r.error = archive_error_string(w) ? archive_error_string(w) : "write error";
+  if (!closed && r.error.empty()) r.error = archive_error_string(w) ? archive_error_string(w) : _("write error");
   archive_write_free(w);
   if (!r.error.empty() || r.cancelled) {
     unlink(tmp.c_str());
     return r;
   }
   if (rename(tmp.c_str(), archive.c_str()) != 0) {
-    r.error = std::string("Cannot write ") + archive + ": " + strerror(errno);
+    r.error = fld::format(_("Cannot write %1: %2"), {archive, strerror(errno)});
     unlink(tmp.c_str());
     return r;
   }
@@ -506,7 +507,7 @@ static Result rewrite(const std::string &archive, const std::vector<std::string>
   Result r;
   Format f;
   if (!format_for_name(archive, f)) {
-    r.error = "fl-archive cannot change this kind of archive (only zip, 7z and tar archives)";
+    r.error = _("fl-archive cannot change this kind of archive (only zip, 7z and tar archives)");
     return r;
   }
   struct archive *a = open_reader(archive, password, r.error);
@@ -536,33 +537,33 @@ static Result rewrite(const std::string &archive, const std::vector<std::string>
       break;
     }
     if (archive_write_header(w, e) != ARCHIVE_OK) {
-      r.error = path + ": " + (archive_error_string(w) ? archive_error_string(w) : "error");
+      r.error = path + ": " + (archive_error_string(w) ? archive_error_string(w) : _("error"));
       break;
     }
     char buf[65536];
     la_ssize_t n;
     while ((n = archive_read_data(a, buf, sizeof buf)) > 0) {
       if (archive_write_data(w, buf, (size_t)n) < 0) {
-        r.error = archive_error_string(w) ? archive_error_string(w) : "write error";
+        r.error = archive_error_string(w) ? archive_error_string(w) : _("write error");
         break;
       }
     }
     if (n < 0 && r.error.empty()) {
       r.need_password = password_error(a) || archive_entry_is_encrypted(e);
-      r.error = archive_error_string(a) ? archive_error_string(a) : "read error";
+      r.error = archive_error_string(a) ? archive_error_string(a) : _("read error");
     }
     if (!r.error.empty()) break;
   }
   if (r.error.empty() && !r.cancelled && rc != ARCHIVE_EOF && rc != ARCHIVE_OK && rc != ARCHIVE_WARN) {
     r.need_password = password_error(a);
-    r.error = archive_error_string(a) ? archive_error_string(a) : "cannot read the archive";
+    r.error = archive_error_string(a) ? archive_error_string(a) : _("cannot read the archive");
   }
   done = (uint64_t)file_size(archive);
   if (r.error.empty() && !r.cancelled)
     for (auto &it : add_items)
       if (!write_item(w, it, done, total, progress, r.cancelled, r.error)) break;
   bool closed = archive_write_close(w) == ARCHIVE_OK;
-  if (!closed && r.error.empty()) r.error = archive_error_string(w) ? archive_error_string(w) : "write error";
+  if (!closed && r.error.empty()) r.error = archive_error_string(w) ? archive_error_string(w) : _("write error");
   archive_write_free(w);
   archive_read_free(a);
   if (!r.error.empty() || r.cancelled) {
@@ -573,7 +574,7 @@ static Result rewrite(const std::string &archive, const std::vector<std::string>
   struct stat st;
   if (stat(archive.c_str(), &st) == 0) chmod(tmp.c_str(), st.st_mode & 07777);
   if (rename(tmp.c_str(), archive.c_str()) != 0) {
-    r.error = std::string("Cannot write ") + archive + ": " + strerror(errno);
+    r.error = fld::format(_("Cannot write %1: %2"), {archive, strerror(errno)});
     unlink(tmp.c_str());
     return r;
   }
@@ -594,7 +595,7 @@ Result add(const std::string &archive, const std::vector<std::string> &files, co
   }
   if (items.empty()) {
     Result r;
-    r.error = "Nothing to add";
+    r.error = _("Nothing to add");
     return r;
   }
   return rewrite(archive, {}, items, bytes, password, progress);

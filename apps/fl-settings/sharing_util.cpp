@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "sharing_util.h"
 
 #include <cctype>
@@ -7,10 +8,10 @@ namespace sharing {
 
 const std::vector<Published> &published() {
   static const std::vector<Published> v = {
-      {"ssh", "Remote login (SSH)", "_ssh._tcp", 22, {"/usr/sbin/sshd", "/usr/bin/sshd"}},
-      {"sftp", "File transfer (SFTP)", "_sftp-ssh._tcp", 22, {"/usr/sbin/sshd", "/usr/bin/sshd"}},
-      {"vnc", "Screen sharing (VNC)", "_rfb._tcp", 5900, {"/usr/bin/wayvnc", "/usr/bin/fl-remote-server"}},
-      {"smb", "Windows file sharing (Samba)", "_smb._tcp", 445, {"/usr/sbin/smbd", "/usr/bin/smbd"}},
+      {"ssh", N_("Remote login (SSH)"), "_ssh._tcp", 22, {"/usr/sbin/sshd", "/usr/bin/sshd"}},
+      {"sftp", N_("File transfer (SFTP)"), "_sftp-ssh._tcp", 22, {"/usr/sbin/sshd", "/usr/bin/sshd"}},
+      {"vnc", N_("Screen sharing (VNC)"), "_rfb._tcp", 5900, {"/usr/bin/wayvnc", "/usr/bin/fl-remote-server"}},
+      {"smb", N_("Windows file sharing (Samba)"), "_smb._tcp", 445, {"/usr/sbin/smbd", "/usr/bin/smbd"}},
   };
   return v;
 }

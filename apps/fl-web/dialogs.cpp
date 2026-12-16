@@ -1,4 +1,5 @@
 // fl-web: the history, bookmarks and settings dialogs
+#include "fld/i18n.h"
 #include "web_app.h"
 
 // ---------------------------------------------------------------------------
@@ -38,7 +39,7 @@ static void list_dialog(const char *title, Browser *b, bool history) {
   Fl_Double_Window *w = new Fl_Double_Window(720, 460, title);
   Ctx *c = new Ctx{b, history, nullptr, nullptr, {}};
   c->filter = new Fl_Input(10, 10, 700, 28);
-  c->filter->tooltip("Search");
+  c->filter->tooltip(_("Search"));
   c->filter->when(FL_WHEN_CHANGED);
   c->filter->callback([](Fl_Widget *, void *d) { ((Ctx *)d)->fill(); }, c);
   c->list = new Fl_Hold_Browser(10, 46, 700, 364);
@@ -50,18 +51,18 @@ static void list_dialog(const char *title, Browser *b, bool history) {
     if (Fl::event_clicks() && !c->selected().empty() && std::find(g_windows.begin(), g_windows.end(), c->b) != g_windows.end())
       c->b->load(c->selected());
   }, c);
-  Fl_Button *open = new Fl_Button(10, 420, 100, 30, "Open");
+  Fl_Button *open = new Fl_Button(10, 420, 100, 30, _("Open"));
   open->callback([](Fl_Widget *, void *d) {
     Ctx *c = (Ctx *)d;
     if (!c->selected().empty() && std::find(g_windows.begin(), g_windows.end(), c->b) != g_windows.end()) c->b->load(c->selected());
   }, c);
-  Fl_Button *tab = new Fl_Button(116, 420, 130, 30, "Open in New Tab");
+  Fl_Button *tab = new Fl_Button(116, 420, 130, 30, _("Open in New Tab"));
   tab->callback([](Fl_Widget *, void *d) {
     Ctx *c = (Ctx *)d;
     if (!c->selected().empty() && std::find(g_windows.begin(), g_windows.end(), c->b) != g_windows.end())
       c->b->new_tab(c->selected(), true);
   }, c);
-  Fl_Button *del = new Fl_Button(252, 420, 100, 30, "Remove");
+  Fl_Button *del = new Fl_Button(252, 420, 100, 30, _("Remove"));
   del->callback([](Fl_Widget *, void *d) {
     Ctx *c = (Ctx *)d;
     std::string u = c->selected();
@@ -79,21 +80,21 @@ static void list_dialog(const char *title, Browser *b, bool history) {
     c->fill();
   }, c);
   if (history) {
-    Fl_Button *clear = new Fl_Button(610, 420, 100, 30, "Clear All");
+    Fl_Button *clear = new Fl_Button(610, 420, 100, 30, _("Clear All"));
     clear->callback([](Fl_Widget *, void *d) {
-      if (fl_choice("Clear the whole browsing history?", "Cancel", "Clear", nullptr) != 1) return;
+      if (fl_choice("%s", _("Clear the whole browsing history?"), _("Cancel"), _("Clear"), nullptr) != 1) return;
       g_history.clear();
       fld::write_file(history_path(), "");
       ((Ctx *)d)->fill();
     }, c);
   } else {
-    Fl_Button *rename = new Fl_Button(358, 420, 100, 30, "Rename…");
+    Fl_Button *rename = new Fl_Button(358, 420, 100, 30, _("Rename…"));
     rename->callback([](Fl_Widget *, void *d) {
       Ctx *c = (Ctx *)d;
       std::string u = c->selected();
       for (auto &bm : g_bookmarks)
         if (bm.url == u) {
-          const char *n = fl_input("Name:", bm.title.c_str());
+          const char *n = fl_input("%s", _("Name:"), bm.title.c_str());
           if (n) { bm.title = n; save_bookmarks(bookmarks_path(), g_bookmarks); }
         }
       c->fill();
@@ -110,8 +111,8 @@ static void list_dialog(const char *title, Browser *b, bool history) {
   w->show();
 }
 
-void show_history(Browser *b) { list_dialog("History", b, true); }
-void show_bookmarks(Browser *b) { list_dialog("Bookmarks", b, false); }
+void show_history(Browser *b) { list_dialog(_("History"), b, true); }
+void show_bookmarks(Browser *b) { list_dialog(_("Bookmarks"), b, false); }
 
 void apply_settings() {
   webkit_settings_set_enable_javascript(g_settings, g_cfg.javascript);
@@ -119,10 +120,10 @@ void apply_settings() {
 }
 
 void show_settings() {
-  Fl_Double_Window dlg(480, 600, "Web Settings");
-  Fl_Input home(140, 14, 326, 28, "Home page:");
+  Fl_Double_Window dlg(480, 600, _("Web Settings"));
+  Fl_Input home(140, 14, 326, 28, _("Home page:"));
   home.value(g_cfg.home.c_str());
-  Fl_Choice search(140, 50, 200, 28, "Search with:");
+  Fl_Choice search(140, 50, 200, 28, _("Search with:"));
   int sel = 0, i = 0;
   for (auto &e : search_engines()) {
     search.add(e.name);
@@ -130,39 +131,39 @@ void show_settings() {
     i++;
   }
   search.value(sel);
-  Fl_Check_Button js(140, 86, 300, 26, "Run JavaScript");
+  Fl_Check_Button js(140, 86, 300, 26, _("Run JavaScript"));
   js.value(g_cfg.javascript);
-  Fl_Check_Button restore(140, 114, 300, 26, "Reopen the tabs of the last session");
+  Fl_Check_Button restore(140, 114, 300, 26, _("Reopen the tabs of the last session"));
   restore.value(g_cfg.restore);
-  Fl_Check_Button natural(140, 142, 330, 26, "Natural scrolling (the page follows the fingers)");
+  Fl_Check_Button natural(140, 142, 330, 26, _("Natural scrolling (the page follows the fingers)"));
   natural.value(g_cfg.natural_scroll);
-  Fl_Check_Button menubar(140, 170, 330, 26, "Show the menu bar");
+  Fl_Check_Button menubar(140, 170, 330, 26, _("Show the menu bar"));
   menubar.value(g_cfg.menubar);
-  Fl_Check_Button devtools(140, 198, 330, 26, "Developer tools (F12; after a restart)");
+  Fl_Check_Button devtools(140, 198, 330, 26, _("Developer tools (F12; after a restart)"));
   devtools.value(g_cfg.devtools);
-  Fl_Box adlabel(14, 236, 120, 26, "Ad blocking:");
+  Fl_Box adlabel(14, 236, 120, 26, _("Ad blocking:"));
   adlabel.align(FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
-  Fl_Check_Button ads(140, 236, 330, 26, "Block ads and trackers");
+  Fl_Check_Button ads(140, 236, 330, 26, _("Block ads and trackers"));
   ads.value(g_cfg.block_ads);
   Fl_Check_Button easylist(160, 262, 140, 26, "EasyList (ads)");
   easylist.value(g_cfg.easylist);
   Fl_Check_Button easyprivacy(300, 262, 170, 26, "EasyPrivacy (trackers)");
   easyprivacy.value(g_cfg.easyprivacy);
   Fl_Input extra(160, 292, 306, 28);
-  extra.tooltip("Addresses of more filter lists in Adblock Plus format, separated by spaces");
+  extra.tooltip(_("Addresses of more filter lists in Adblock Plus format, separated by spaces"));
   {
     std::string e;
     for (auto &u : g_cfg.adblock_extra) e += (e.empty() ? "" : " ") + u;
     extra.value(e.c_str());
   }
-  Fl_Box extra_label(14, 292, 144, 28, "More lists:");
+  Fl_Box extra_label(14, 292, 144, 28, _("More lists:"));
   extra_label.align(FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
   Fl_Box adstatus(160, 324, 306, 22);
   adstatus.align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
   adstatus.labelsize(fld::ui_font_size() - 1);
   adstatus.copy_label(web::adblock::status().c_str());
   web::adblock::on_status = [&adstatus] { adstatus.copy_label(web::adblock::status().c_str()); adstatus.redraw(); };
-  Fl_Button update(160, 350, 160, 28, "Update Lists Now");
+  Fl_Button update(160, 350, 160, 28, _("Update Lists Now"));
   update.callback([](Fl_Widget *, void *) { web::adblock::update_now(); });
   auto sync = [](Fl_Widget *, void *d) {
     Fl_Check_Button **b = (Fl_Check_Button **)d;
@@ -173,34 +174,34 @@ void show_settings() {
   ads.callback(sync, ad_buttons);
   sync(&ads, ad_buttons);
   int py = 390;
-  Fl_Box privacy(14, py, 120, 28, "Privacy:");
+  Fl_Box privacy(14, py, 120, 28, _("Privacy:"));
   privacy.align(FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
-  Fl_Button clear(140, py, 230, 28, "Clear Cookies and Site Data…");
+  Fl_Button clear(140, py, 230, 28, _("Clear Cookies and Site Data…"));
   clear.callback([](Fl_Widget *, void *) {
-    if (fl_choice("Remove all cookies, caches and data that web sites stored? You will be signed out of sites.",
-                  "Cancel", "Clear", nullptr) != 1)
+    if (fl_choice("%s", _("Remove all cookies, caches and data that web sites stored? You will be signed out of sites."),
+                  _("Cancel"), _("Clear"), nullptr) != 1)
       return;
     webkit_website_data_manager_clear(webkit_network_session_get_website_data_manager(g_session),
                                       WEBKIT_WEBSITE_DATA_ALL, 0, nullptr, nullptr, nullptr);
     glib_loop_poke();
   });
-  Fl_Button defb(140, py + 36, 230, 28, "Make Web the Default Browser");
+  Fl_Button defb(140, py + 36, 230, 28, _("Make Web the Default Browser"));
   defb.callback([](Fl_Widget *, void *) {
     bool ok = fld::spawn({"xdg-settings", "set", "default-web-browser", "fl-web.desktop"});
-    fl_message(ok ? "Web is now the default browser." : "Could not run xdg-settings.");
+    fl_message("%s", ok ? _("Web is now the default browser.") : _("Could not run xdg-settings."));
   });
-  Fl_Box pwlabel(14, py + 76, 120, 26, "Passwords:");
+  Fl_Box pwlabel(14, py + 76, 120, 26, _("Passwords:"));
   pwlabel.align(FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
   Fl_Check_Button savepw(140, py + 76, 330, 26, "Offer to save passwords in the keyring");
   savepw.value(g_cfg.save_passwords);
-  Fl_Button pwlist(140, py + 106, 230, 28, "Saved Passwords…");
+  Fl_Button pwlist(140, py + 106, 230, 28, _("Saved Passwords…"));
   pwlist.callback([](Fl_Widget *, void *) { show_passwords(); });
 #ifndef FLD_HAVE_SECRET
   savepw.deactivate();
   pwlist.deactivate();
 #endif
-  Fl_Button cancel(268, 558, 96, 30, "Cancel");
-  Fl_Return_Button ok(370, 558, 96, 30, "Save");
+  Fl_Button cancel(268, 558, 96, 30, _("Cancel"));
+  Fl_Return_Button ok(370, 558, 96, 30, _("Save"));
   int result = -1;
   cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 0; }, &result);
   ok.callback([](Fl_Widget *, void *r) { *(int *)r = 1; }, &result);

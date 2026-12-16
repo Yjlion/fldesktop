@@ -67,9 +67,9 @@ DropAction drop_action(const std::vector<std::string> &sources, const std::strin
 
 const char *drop_action_name(DropAction a) {
   switch (a) {
-    case DROP_COPY: return "Copy";
-    case DROP_MOVE: return "Move";
-    case DROP_TRASH: return "Move to Trash";
+    case DROP_COPY: return _("Copy");
+    case DROP_MOVE: return _("Move");
+    case DROP_TRASH: return _("Move to Trash");
     default: return "";
   }
 }
@@ -124,8 +124,8 @@ void run_file_op(FileOp::Kind k, const std::vector<std::string> &src, const std:
       if (file_exists(d) && abs_path(d) != abs_path(s)) conflicts++;
     }
     if (conflicts) {
-      int c = fl_choice(_("%d item%s already exist%s in the destination."), _("Cancel"), _("Keep Both"), _("Replace"),
-                        conflicts, conflicts == 1 ? "" : "s", conflicts == 1 ? "s" : "");
+      int c = fl_choice(P_("%d item already exists in the destination.", "%d items already exist in the destination.", conflicts),
+                        _("Cancel"), _("Keep Both"), _("Replace"), conflicts);
       if (c == 0) { delete op; return; }
       op->conflict = c == 1 ? FileOp::KEEP_BOTH : FileOp::REPLACE;
     }
@@ -133,8 +133,8 @@ void run_file_op(FileOp::Kind k, const std::vector<std::string> &src, const std:
   ProgressWin *pw = new ProgressWin;
   pw->op = op;
   pw->done = std::move(done);
-  const char *title = k == FileOp::COPY ? "Copying" : k == FileOp::MOVE ? "Moving"
-                      : k == FileOp::TRASH ? "Moving to Trash" : "Deleting";
+  const char *title = k == FileOp::COPY ? _("Copying") : k == FileOp::MOVE ? _("Moving")
+                      : k == FileOp::TRASH ? _("Moving to Trash") : _("Deleting");
   pw->win = new Fl_Double_Window(420, 110, title);
   pw->label = new Fl_Box(12, 10, 396, 24);
   pw->label->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);

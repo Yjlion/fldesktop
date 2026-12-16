@@ -53,9 +53,10 @@ void update_button() {
   g_btn->icon_image(img);
   if (!g_jobs.empty()) {
     const prn::Job &j = g_jobs.back(); // the oldest active job
-    g_tip = (g_jobs.size() == 1 ? "Printing " : std::to_string(g_jobs.size()) + " documents; printing ") + "\"" +
-            (j.title.empty() ? "untitled" : j.title) + "\" on " + j.printer;
-    if (problem) g_tip += "\nThe printer needs attention";
+    std::string jt = j.title.empty() ? std::string(_("untitled")) : j.title;
+    g_tip = g_jobs.size() == 1 ? fld::format(_("Printing \"%1\" on %2"), {jt, j.printer})
+                               : fld::format(_("%1 documents; printing \"%2\" on %3"), {std::to_string(g_jobs.size()), jt, j.printer});
+    if (problem) g_tip += std::string("\n") + _("The printer needs attention");
     g_btn->tooltip(g_tip.c_str());
   }
   if (vis != (bool)g_btn->visible()) {
@@ -80,26 +81,26 @@ void apply(Snapshot *s) {
     for (auto &f : snap->finished)
       if (f.id == it->first) done = &f;
     fld::Notification n;
-    n.app_name = "Printers";
+    n.app_name = _("Printers");
     n.desktop_entry = "fl-printers";
     n.category = "transfer";
-    std::string title = it->second.title.empty() ? "Untitled document" : it->second.title;
+    std::string title = it->second.title.empty() ? std::string(_("Untitled document")) : it->second.title;
     if (!done || done->state == 9) {
-      n.summary = "Printed";
+      n.summary = _("Printed");
       n.body = "\"" + title + "\" was printed on " + it->second.printer + ".";
       n.icon = "printer";
       n.transient = true;
     } else if (done->state == 7) {
-      n.summary = "Printing canceled";
+      n.summary = _("Printing canceled");
       n.body = "\"" + title + "\" was canceled.";
       n.icon = "printer";
       n.transient = true;
     } else {
-      n.summary = "Printing failed";
+      n.summary = _("Printing failed");
       n.body = "\"" + title + "\" could not be printed on " + it->second.printer + ".";
       n.icon = "printer-error";
       n.urgency = 2;
-      n.actions = {{"default", "Show"}};
+      n.actions = {{"default", _("Show")}};
     }
     fld::notify(n, [](const std::string &) { fld::spawn({"fl-printers"}); });
     it = g_seen.erase(it);
@@ -157,7 +158,7 @@ void printers_cb(Fl_Widget *w, void *) {
   labels.reserve(g_jobs.size() * 2);
   for (auto it = g_jobs.rbegin(); it != g_jobs.rend() && y < 420 - 96; ++it) {
     const prn::Job &j = *it;
-    labels.push_back(fld::escape_at(j.title.empty() ? "Untitled document" : j.title));
+    labels.push_back(fld::escape_at(j.title.empty() ? std::string(_("Untitled document")) : j.title));
     Fl_Box *t = new Fl_Box(12, y, W - 120, 22, labels.back().c_str());
     t->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
     labels.push_back(fld::escape_at(prn::job_state_text(j.state) + " on " + j.printer));
@@ -192,7 +193,7 @@ void printers_cb(Fl_Widget *w, void *) {
 } // namespace
 
 fld::FlatButton *printer_indicator_create() {
-  g_btn = make_btn(34, nullptr, "Printing", printers_cb);
+  g_btn = make_btn(34, nullptr, _("Printing"), printers_cb);
   panel_context_menu(g_btn, [](fld::Menu &m) {
     m.item(_("Printers…"), [] { fld::spawn({"fl-printers"}); });
     m.item(_("Printer Settings…"), [] { fld::spawn({"fl-settings", "printers"}); }).divider();

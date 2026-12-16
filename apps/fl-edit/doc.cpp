@@ -1,4 +1,5 @@
 // fl-edit: the editor widget, carets, the minimap and the status bar
+#include "fld/i18n.h"
 #include "edit_app.h"
 
 // ---- minimap -----------------------------------------------------------------------------
@@ -315,7 +316,7 @@ void refresh_tabbar() {
   for (auto *d : g_docs) {
     fld::TabInfo t;
     t.label = d->display_name();
-    t.tooltip = d->path.empty() ? "Not saved yet" : d->path;
+    t.tooltip = d->path.empty() ? std::string(_("Not saved yet")) : d->path;
     t.modified = d->modified;
     tabs.push_back(t);
   }
@@ -327,7 +328,7 @@ void update_tab_label(Doc *d) {
   if (!d) return;
   refresh_tabbar();
   if (d == current()) {
-    std::string title = (d->modified ? "*" : "") + d->display_name() + " – Text Editor";
+    std::string title = (d->modified ? "*" : "") + d->display_name() + " – " + _("Text Editor");
     g_win->copy_label(title.c_str());
   }
 }
@@ -339,13 +340,14 @@ void update_status() {
   int line = d->buf->count_lines(0, pos) + 1;
   int col = pos - d->buf->line_start(pos) + 1;
   char buf[200];
-  snprintf(buf, sizeof buf, "Ln %d, Col %d    %s    %s    %s", line, col, syntax::language_name(d->lang),
-           S.spaces ? ("Spaces: " + std::to_string(S.tab_width)).c_str() : ("Tab width: " + std::to_string(S.tab_width)).c_str(),
-           !d->ed->extra.empty() ? (std::to_string(d->ed->extra.size() + 1) + " carets").c_str()
-           : d->buf->selected()  ? "Selection"
-                                 : "");
+  std::string tabs = fld::format(S.spaces ? _("Spaces: %s") : _("Tab width: %s"), {std::to_string(S.tab_width)});
+  std::string sel = !d->ed->extra.empty() ? fld::format(_("%s carets"), {std::to_string(d->ed->extra.size() + 1)})
+                    : d->buf->selected()  ? std::string(_("Selection"))
+                                          : std::string();
+  snprintf(buf, sizeof buf, _("Ln %d, Col %d    %s    %s    %s"), line, col, _(syntax::language_name(d->lang)), tabs.c_str(),
+           sel.c_str());
   std::string st = buf;
-  if (d->is_new) st += "    New file";
+  if (d->is_new) st += std::string("    ") + _("New file");
   // the language server, its problem count and the problem on this line
   std::string server = lspc::name(d->lsp);
   if (!server.empty()) {

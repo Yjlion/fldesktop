@@ -1,4 +1,5 @@
 // Automatic1111's and Forge's API (KoboldCpp makes pictures through the same)
+#include "fld/i18n.h"
 #include <algorithm>
 #include <atomic>
 #include <thread>
@@ -47,7 +48,7 @@ Result a1111_image(const Job &job, Http &http, const Events &ev) {
   r.headers = auth_headers(c);
   r.headers.push_back("Content-Type: application/json");
   r.body = a1111_body(job, init).dump();
-  if (ev.status) ev.status("Drawing…");
+  if (ev.status) ev.status(_("Drawing…"));
 
   // how far it got, asked while the picture is drawn
   std::atomic<bool> done{false};
@@ -64,7 +65,7 @@ Result a1111_image(const Job &job, Http &http, const Events &ev) {
       HttpResponse pr = ph.run(q);
       fld::Json j;
       if (pr.ok() && fld::Json::parse(pr.body, j) && j["progress"].as_number() > 0 && ev.status && !done)
-        ev.status("Drawing… " + std::to_string((int)std::min(100.0, j["progress"].as_number() * 100)) + "%");
+        ev.status(fld::format(_("Drawing… %s%%"), {std::to_string((int)std::min(100.0, j["progress"].as_number() * 100))}));
     }
   });
   HttpResponse resp = http.run(r);
@@ -79,7 +80,7 @@ Result a1111_image(const Job &job, Http &http, const Events &ev) {
     q.timeout = 10;
     q.headers = auth_headers(c);
     ih.run(q);
-    res.error = "Stopped.";
+    res.error = _("Stopped.");
     return res;
   }
   if (!resp.ok()) {
@@ -88,7 +89,7 @@ Result a1111_image(const Job &job, Http &http, const Events &ev) {
   }
   fld::Json j;
   if (!fld::Json::parse(resp.body, j)) {
-    res.error = "The reply could not be read.";
+    res.error = _("The reply could not be read.");
     return res;
   }
   for (auto &im : j["images"].items()) {
@@ -98,7 +99,7 @@ Result a1111_image(const Job &job, Http &http, const Events &ev) {
     if (!a.path.empty()) res.files.push_back(a);
   }
   res.ok = !res.files.empty();
-  if (!res.ok) res.error = "No picture came back.";
+  if (!res.ok) res.error = _("No picture came back.");
   return res;
 }
 
@@ -111,12 +112,12 @@ bool a1111_models(const BackendConfig &c, Http &http, std::vector<std::string> &
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j) || !j.is_array()) {
-    err = resp.ok() ? "the list of models could not be read" : error_message(resp);
+    err = resp.ok() ? _("the list of models could not be read") : error_message(resp);
     return false;
   }
   for (auto &m : j.items())
     if (m["title"].is_string()) models.push_back(m["title"].as_string());
-  if (models.empty()) err = "no models are installed";
+  if (models.empty()) err = _("no models are installed");
   return !models.empty();
 }
 

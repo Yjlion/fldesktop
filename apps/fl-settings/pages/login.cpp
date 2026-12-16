@@ -67,7 +67,7 @@ void fill(Fl_Choice *c, const std::vector<std::string> &items, const std::string
 class LoginPage : public Fl_Group {
 public:
   Ini cfg;
-  Fl_Box *status;
+  Fl_Box *info; // what runs the login screen
   Fl_Choice *theme, *icons, *cursor, *kb_mode, *kb_layout;
   Fl_Spinner *cursor_size, *font_size, *min_uid;
   AccentSwatches *accent;
@@ -87,9 +87,9 @@ public:
     auto changed = [](Fl_Widget *, void *d) { ((LoginPage *)d)->set_changed(); };
 
     f.row("", 36, wx, wy, ww);
-    status = new Fl_Box(f.widget_x() - 200, wy, ww + 200, 36);
-    status->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
-    status->labelsize(13);
+    info = new Fl_Box(f.widget_x() - 200, wy, ww + 200, 36);
+    info->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
+    info->labelsize(13);
 
     f.heading(_("Appearance"));
     f.row(_("Style:"), 28, wx, wy, ww);
@@ -222,12 +222,12 @@ public:
     std::string toml;
     read_file("/etc/greetd/config.toml", toml);
     std::string s;
-    if (toml.empty()) s = "greetd is not set up on this computer: these settings take effect once it runs fl-greet.";
+    if (toml.empty()) s = _("greetd is not set up on this computer: these settings take effect once it runs fl-greet.");
     else if (toml.find("fl-greet") == std::string::npos)
-      s = "greetd does not run fl-greet (/etc/greetd/config.toml): these settings only apply to fl-greet.";
-    else s = "The login screen is fl-greet, run by greetd.";
+      s = _("greetd does not run fl-greet (/etc/greetd/config.toml): these settings only apply to fl-greet.");
+    else s = _("The login screen is fl-greet, run by greetd.");
     if (!exists) s += " No " + std::string(greeter_ini_path()) + " yet: these are the defaults.";
-    status->copy_label(s.c_str());
+    info->copy_label(s.c_str());
     theme->value(lower(cfg.get("Appearance", "Theme", "dark")) == "dark" ? 1 : 0);
     accent->value(cfg.get("Appearance", "Accent", "#3584e4"));
     fill(icons, icon_themes, cfg.get("General", "IconTheme", default_icon_theme()));
@@ -257,8 +257,8 @@ public:
   }
 
   void choose_image() {
-    Fl_File_Chooser fc(home_dir().c_str(), "Images (*.{png,jpg,jpeg,svg})", Fl_File_Chooser::SINGLE,
-                       "Login Screen Background");
+    Fl_File_Chooser fc(home_dir().c_str(), _("Images (*.{png,jpg,jpeg,svg})"), Fl_File_Chooser::SINGLE,
+                       _("Login Screen Background"));
     fc.preview(1);
     fc.show();
     while (fc.shown()) Fl::wait();
@@ -301,26 +301,25 @@ public:
     Ini check;
     std::string err;
     if (!validate_greeter_config(n, check, err)) {
-      fl_alert("%s", err.c_str());
+      status_error(err);
       return;
     }
     if (!can_run_as_root()) {
-      fl_alert("%s", _("pkexec (polkit) is needed to change the login screen."));
+      status_error(_("pkexec (polkit) is needed to change the login screen."));
       return;
     }
     std::string dir = getenv_or("XDG_RUNTIME_DIR", "/tmp");
     std::string tmp = dir + "/fl-settings-greeter.ini";
     unlink(tmp.c_str());
     if (!n.save(tmp)) {
-      fl_alert(_("Cannot write %s"), tmp.c_str());
+      status_error(format(_("Cannot write %s"), {tmp}));
       return;
     }
     std::vector<std::string> cmd{settings_helper_path(), "system", "greeter-ini", tmp};
     if (!custom_background.empty()) cmd.push_back(custom_background);
     cmd = as_root(cmd);
     apply->deactivate();
-    status->copy_label(_("Saving… (polkit asks for an administrator password)"));
-    status->redraw();
+    status_busy(_("Saving… (polkit asks for an administrator password)"));
     // pkexec waits for the authentication dialog: not in the UI thread
     std::thread([this, cmd, tmp]() {
       std::string out;
@@ -341,15 +340,13 @@ public:
   void saved(int rc, const std::string &out) {
     if (rc == 0) {
       load();
-      std::string s = std::string(status->label()) + " Saved.";
-      status->copy_label(s.c_str());
+      status(_("The login screen settings are saved."));
       return;
     }
     apply->activate();
     // 126/127: the authentication was dismissed or failed
-    if (rc == 126 || rc == 127) status->copy_label(_("Not saved: the authentication was cancelled or failed."));
-    else status->copy_label(("Not saved: " + trim(out)).c_str());
-    redraw();
+    if (rc == 126 || rc == 127) status_error(_("Not saved: the authentication was cancelled or failed."));
+    else status_error(format(_("Not saved: %s"), {trim(out)}));
   }
 };
 

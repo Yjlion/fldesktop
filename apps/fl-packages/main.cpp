@@ -4,6 +4,7 @@
 //   fl-packages --updates|--search TERM
 //   fl-packages FILE...             install local package files
 //   fl-packages --check-updates     background checker started at login
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -62,7 +63,7 @@ public:
   bool canceling = false;   // Cancel was asked for; waiting for PackageKit to stop
   ProgressWindow(const std::string &title) : Fl_Double_Window(440, 150) {
     copy_label(title.c_str());
-    status = new Fl_Box(16, 14, 408, 24, "Starting");
+    status = new Fl_Box(16, 14, 408, 24, _("Starting"));
     status->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     status->labelfont(FL_HELVETICA_BOLD);
     package = new Fl_Box(16, 38, 408, 22);
@@ -72,7 +73,7 @@ public:
     bar->minimum(0);
     bar->maximum(100);
     bar->selection_color(fld::palette().accent);
-    cancel = new Fl_Button(304, 104, 120, 30, "Cancel");
+    cancel = new Fl_Button(304, 104, 120, 30, _("Cancel"));
     cancel->callback([](Fl_Widget *w, void *) { ((ProgressWindow *)w->window())->request_close(); });
     end();
     set_modal();
@@ -95,13 +96,13 @@ public:
     if (allow_cancel && !canceling) {
       canceling = true;
       job.cancel();
-      status->label("Canceling");
+      status->label(_("Canceling"));
       Fl::add_timeout(10.0, cancel_timeout, this);
       update_button();
       return;
     }
-    if (fl_choice("This step can't be stopped safely.\n\nHide this window and let it finish in the background?",
-                  "Keep Open", "Hide", nullptr) != 1)
+    if (fl_choice("%s", _("This step can't be stopped safely.\n\nHide this window and let it finish in the background?"),
+                  _("Keep Open"), _("Hide"), nullptr) != 1)
       return;
     hide();
   }
@@ -123,8 +124,8 @@ private:
   }
   void update_button() {
     bool hide_mode = !allow_cancel || cancel_unanswered;
-    cancel->label(hide_mode ? "Hide" : canceling ? "Canceling…" : "Cancel");
-    cancel->tooltip(hide_mode ? "Hide this window; the change goes on in the background" : nullptr);
+    cancel->label(hide_mode ? _("Hide") : canceling ? _("Canceling…") : _("Cancel"));
+    cancel->tooltip(hide_mode ? _("Hide this window; the change goes on in the background") : nullptr);
     canceling && !hide_mode ? cancel->deactivate() : cancel->activate();
     cancel->redraw();
   }
@@ -136,7 +137,7 @@ std::string error_hint(const std::string &text) {
   if (text.find("could not find or read package") == std::string::npos &&
       text.find("failed retrieving file") == std::string::npos)
     return "";
-  return "\n\nThe package lists may be out of date: click Check Now on the Updates tab, then try again.";
+  return std::string("\n\n") + _("The package lists may be out of date: click Check Now on the Updates tab, then try again.");
 }
 
 // ---- the apply flow: simulate, confirm, run, retry untrusted ------------------------
@@ -162,23 +163,23 @@ bool confirm_changes(Action a, const std::vector<std::string> &ids, const std::v
   for (auto &p : changes) {
     std::string kind;
     switch (p.info) {
-    case 12 /*INSTALLING*/: kind = "will be installed"; break;
-    case 13 /*REMOVING*/: kind = "will be removed"; break;
-    case 11 /*UPDATING*/: kind = "will be updated"; break;
-    case 18 /*DOWNGRADING*/: kind = "will be downgraded"; break;
-    case 17 /*REINSTALLING*/: kind = "will be reinstalled"; break;
-    case 19 /*OBSOLETING*/: kind = "will be replaced"; break;
-    default: kind = "will be changed"; break;
+    case 12 /*INSTALLING*/: kind = _("will be installed"); break;
+    case 13 /*REMOVING*/: kind = _("will be removed"); break;
+    case 11 /*UPDATING*/: kind = _("will be updated"); break;
+    case 18 /*DOWNGRADING*/: kind = _("will be downgraded"); break;
+    case 17 /*REINSTALLING*/: kind = _("will be reinstalled"); break;
+    case 19 /*OBSOLETING*/: kind = _("will be replaced"); break;
+    default: kind = _("will be changed"); break;
     }
     by[kind].push_back(p.name + " " + p.version);
     if (!asked.count(p.name)) extra = true;
   }
   // nothing beyond what was asked for an install or update: no question
   if (!extra && a != Action::REMOVE) return true;
-  Fl_Double_Window w(520, 420, "Confirm Changes");
+  Fl_Double_Window w(520, 420, _("Confirm Changes"));
   Fl_Box *t = new Fl_Box(16, 12, 488, 40,
-                         a == Action::REMOVE ? "Removing these packages also changes others:"
-                                             : "These additional changes are needed:");
+                         a == Action::REMOVE ? _("Removing these packages also changes others:")
+                                             : _("These additional changes are needed:"));
   t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   t->labelfont(FL_HELVETICA_BOLD);
   Fl_Text_Display *d = new Fl_Text_Display(16, 56, 488, 304);
@@ -193,8 +194,8 @@ bool confirm_changes(Action a, const std::vector<std::string> &ids, const std::v
     text += "\n";
   }
   buf->text(text.c_str());
-  Fl_Button *no = new Fl_Button(296, 374, 100, 30, "Cancel");
-  Fl_Return_Button *yes = new fld::ReturnButton(404, 374, 100, 30, "Continue");
+  Fl_Button *no = new Fl_Button(296, 374, 100, 30, _("Cancel"));
+  Fl_Return_Button *yes = new fld::ReturnButton(404, 374, 100, 30, _("Continue"));
   static int result;
   result = 0;
   no->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
@@ -211,7 +212,7 @@ bool confirm_changes(Action a, const std::vector<std::string> &ids, const std::v
 // Runs the whole flow; `done(ok)` afterwards (FLTK thread).
 void apply(Action a, const std::vector<std::string> &ids, const std::string &title, std::function<void(bool)> done) {
   auto win = std::make_shared<ProgressWindow *>(new ProgressWindow(title));
-  (*win)->status->label("Checking dependencies");
+  (*win)->status->label(_("Checking dependencies"));
   (*win)->show();
   auto progress = [win](const pk::Progress &p) {
     if (*win) (*win)->update(p);
@@ -230,8 +231,8 @@ void apply(Action a, const std::vector<std::string> &ids, const std::string &tit
     (*win)->job = start(a, ids, false, trusted, [a, ids, title, finish, run_real_ptr, trusted](
                                                     const std::vector<pk::Package> &, const pk::Error &e) {
       if (e && e.untrusted() && trusted) {
-        if (fl_choice("The packages are not signed by a trusted key.\n\n%s\n\nInstall them anyway?", "Cancel",
-                      "Install Anyway", nullptr, e.text.c_str()) == 1) {
+        if (fl_choice(_("The packages are not signed by a trusted key.\n\n%s\n\nInstall them anyway?"), _("Cancel"),
+                      _("Install Anyway"), nullptr, e.text.c_str()) == 1) {
           (*run_real_ptr)(false);
           return;
         }
@@ -239,7 +240,7 @@ void apply(Action a, const std::vector<std::string> &ids, const std::string &tit
         return;
       }
       if (e) {
-        if (e.code != -1) fl_alert("%s failed.\n\n%s%s", title.c_str(), e.text.c_str(), error_hint(e.text).c_str());
+        if (e.code != -1) fl_alert(_("%s failed.\n\n%s%s"), title.c_str(), e.text.c_str(), error_hint(e.text).c_str());
         finish(false);
         return;
       }
@@ -251,7 +252,7 @@ void apply(Action a, const std::vector<std::string> &ids, const std::string &tit
                                               const std::vector<pk::Package> &changes, const pk::Error &e) {
     if (e && !e.untrusted()) {
       if (e.code != -1)
-        fl_alert("%s is not possible.\n\n%s%s", title.c_str(), e.text.c_str(), error_hint(e.text).c_str());
+        fl_alert(_("%s is not possible.\n\n%s%s"), title.c_str(), e.text.c_str(), error_hint(e.text).c_str());
       finish(false);
       return;
     }
@@ -259,7 +260,7 @@ void apply(Action a, const std::vector<std::string> &ids, const std::string &tit
       finish(false);
       return;
     }
-    (*win)->status->label("Starting");
+    (*win)->status->label(_("Starting"));
     (*win)->reset_cancel();
     (*run_real_ptr)(true);
   }, progress);
@@ -391,17 +392,17 @@ public:
   Fl_Box *status;
   pk::Job busy;
 
-  MainWindow() : Fl_Double_Window(980, 620, "Software Packages") {
+  MainWindow() : Fl_Double_Window(980, 620, _("Software Packages")) {
     const int W = w(), H = h();
     tabs = new fld::Tabs(8, 8, W - 16, H - 40);
     // --- updates
-    upd_tab = new Fl_Group(8, 38, W - 16, H - 70, "Updates");
+    upd_tab = new Fl_Group(8, 38, W - 16, H - 70, _("Updates"));
     upd_summary = new Fl_Box(20, 48, W - 300, 28);
     upd_summary->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     upd_summary->labelfont(FL_HELVETICA_BOLD);
-    upd_check = new Fl_Button(W - 272, 48, 120, 28, "Check Now");
+    upd_check = new Fl_Button(W - 272, 48, 120, 28, _("Check Now"));
     upd_check->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->check_updates(true); }, this);
-    upd_install = new Fl_Button(W - 146, 48, 126, 28, "Install Updates");
+    upd_install = new Fl_Button(W - 146, 48, 126, 28, _("Install Updates"));
     upd_install->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->install_updates(); }, this);
     upd_list = new IconCheckBrowser(20, 84, W - 40, (H - 120) / 2);
     upd_list->textsize(fld::ui_size(13));
@@ -411,7 +412,7 @@ public:
     upd_buf = new Fl_Text_Buffer;
     upd_detail->buffer(upd_buf);
     upd_detail->wrap_mode(Fl_Text_Display::WRAP_AT_BOUNDS, 0);
-    upd_none = new Fl_Box(20, 84, W - 40, H - 126, "There are no updates to install.");
+    upd_none = new Fl_Box(20, 84, W - 40, H - 126, _("There are no updates to install."));
     // a check mark above the sentence, so the page does not look empty
     upd_none->align(FL_ALIGN_INSIDE | FL_ALIGN_CENTER | FL_ALIGN_WRAP | FL_ALIGN_IMAGE_OVER_TEXT);
     upd_none->labelcolor(fld::palette().fg_dim);
@@ -421,24 +422,24 @@ public:
     upd_tab->resizable(upd_detail);
     upd_tab->end();
     // --- software
-    sw_tab = new Fl_Group(8, 38, W - 16, H - 70, "Software");
+    sw_tab = new Fl_Group(8, 38, W - 16, H - 70, _("Software"));
     sw_search = new Fl_Input(20, 48, 320, 28);
     sw_search->when(FL_WHEN_ENTER_KEY_ALWAYS);
     sw_search->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->do_search(); }, this);
-    Fl_Button *go = new Fl_Button(346, 48, 90, 28, "Search");
+    Fl_Button *go = new Fl_Button(346, 48, 90, 28, _("Search"));
     go->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->do_search(); }, this);
     sw_where = new Fl_Choice(446, 48, 150, 28);
-    sw_where->add("Names");
-    sw_where->add("Descriptions");
+    sw_where->add(_("Names"));
+    sw_where->add(_("Descriptions"));
     sw_where->value(0);
     sw_show = new Fl_Choice(604, 48, 160, 28);
-    sw_show->add("All packages");
-    sw_show->add("Installed");
-    sw_show->add("Not installed");
+    sw_show->add(_("All packages"));
+    sw_show->add(_("Installed"));
+    sw_show->add(_("Not installed"));
     sw_show->value(0);
     sw_groups = new Fl_Hold_Browser(20, 84, 180, H - 120);
     sw_groups->textsize(fld::ui_size(13));
-    sw_groups->add("Installed packages");
+    sw_groups->add(_("Installed packages"));
     for (auto &g : pk::groups()) sw_groups->add(pk::group_text(g).c_str());
     sw_groups->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->browse_group(); }, this);
     sw_list = new Fl_Hold_Browser(208, 84, W - 228, (H - 120) / 2 + 40);
@@ -453,16 +454,16 @@ public:
       int tx = 208, tw = W - 228 - 140, th = H - 36 - dy;
       info_tabs = new fld::Tabs(tx, dy, tw, th);
       int cy = dy + 26, ch = th - 26;
-      tab_details = new Fl_Group(tx, cy, tw, ch, "Details");
+      tab_details = new Fl_Group(tx, cy, tw, ch, _("Details"));
       sw_detail = new Fl_Text_Display(tx, cy, tw, ch);
       sw_buf = new Fl_Text_Buffer;
       sw_detail->buffer(sw_buf);
       sw_detail->wrap_mode(Fl_Text_Display::WRAP_AT_BOUNDS, 0);
       tab_details->resizable(sw_detail);
       tab_details->end();
-      tab_files = new Fl_Group(tx, cy, tw, ch, "Files");
+      tab_files = new Fl_Group(tx, cy, tw, ch, _("Files"));
       files_filter = new Fl_Input(tx + 4, cy + 4, tw - 8, 26);
-      files_filter->tooltip("Show only the files whose path contains this text");
+      files_filter->tooltip(_("Show only the files whose path contains this text"));
       files_filter->when(FL_WHEN_CHANGED);
       files_filter->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->show_files(); }, this);
       files_list = new Fl_Browser(tx, cy + 34, tw, ch - 34);
@@ -470,13 +471,13 @@ public:
       files_list->format_char(0);
       files_list->textsize(fld::ui_size(12));
       files_list->textfont(FL_COURIER);
-      files_list->tooltip("Double-click to open the folder");
+      files_list->tooltip(_("Double-click to open the folder"));
       files_list->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->file_clicked(); }, this);
       tab_files->resizable(files_list);
       tab_files->end();
       auto dep_tab = [&](const char *label, Fl_Hold_Browser *&list, Fl_Check_Button *&rec) {
         Fl_Group *g = new Fl_Group(tx, cy, tw, ch, label);
-        rec = new fld::CheckButton(tx + 4, cy + 4, tw - 8, 26, "Include indirect ones");
+        rec = new fld::CheckButton(tx + 4, cy + 4, tw - 8, 26, _("Include indirect ones"));
         rec->callback([](Fl_Widget *w, void *d) { ((MainWindow *)d)->reload_deps(w); }, this);
         list = new Fl_Hold_Browser(tx, cy + 34, tw, ch - 34);
         list->format_char(0);
@@ -484,14 +485,14 @@ public:
         list->textsize(fld::ui_size(13));
         static int dw[] = {200, 150, 0};
         list->column_widths(dw);
-        list->tooltip("Double-click to show the package");
+        list->tooltip(_("Double-click to show the package"));
         list->callback([](Fl_Widget *w, void *d) { ((MainWindow *)d)->dep_clicked((Fl_Hold_Browser *)w); }, this);
         g->resizable(list);
         g->end();
         return g;
       };
-      tab_deps = dep_tab("Depends on", deps_list, deps_recursive);
-      tab_rdeps = dep_tab("Required by", rdeps_list, rdeps_recursive);
+      tab_deps = dep_tab(_("Depends on"), deps_list, deps_recursive);
+      tab_rdeps = dep_tab(_("Required by"), rdeps_list, rdeps_recursive);
       info_tabs->end();
       info_tabs->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->info_tab_changed(); }, this);
       info_tabs->resizable(tab_details);
@@ -501,14 +502,14 @@ public:
     sw_name->align(FL_ALIGN_INSIDE | FL_ALIGN_TOP | FL_ALIGN_WRAP);
     sw_name->labelfont(FL_HELVETICA_BOLD);
     sw_name->labelsize(13);
-    sw_action = new Fl_Button(W - 152, dy, 132, 30, "Install");
+    sw_action = new Fl_Button(W - 152, dy, 132, 30, _("Install"));
     sw_action->deactivate();
     sw_action->callback([](Fl_Widget *, void *d) { ((MainWindow *)d)->install_or_remove(); }, this);
     sw_tab->resizable(info_tabs);
     sw_tab->end();
     // --- repositories
-    repo_tab = new Fl_Group(8, 38, W - 16, H - 70, "Repositories");
-    Fl_Box *rh = new Fl_Box(20, 48, W - 40, 28, "Software sources (check to enable):");
+    repo_tab = new Fl_Group(8, 38, W - 16, H - 70, _("Repositories"));
+    Fl_Box *rh = new Fl_Box(20, 48, W - 40, 28, _("Software sources (check to enable):"));
     rh->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     repo_list = new Fl_Check_Browser(20, 80, W - 40, H - 116);
     repo_list->textsize(fld::ui_size(13));
@@ -517,7 +518,7 @@ public:
     repo_tab->resizable(repo_list);
     repo_tab->end();
     // --- history
-    hist_tab = new Fl_Group(8, 38, W - 16, H - 70, "History");
+    hist_tab = new Fl_Group(8, 38, W - 16, H - 70, _("History"));
     hist_list = new Fl_Browser(20, 48, W - 40, H - 84);
     hist_list->type(FL_HOLD_BROWSER);
     hist_list->format_char(0);
@@ -542,11 +543,11 @@ public:
     // updates: a check list (a click would toggle the check)
     fld::set_context_menu(upd_list, [this](fld::Menu &m) {
       m.button(upd_install).button(upd_check).divider();
-      m.item("Select All", [this] {
+      m.item(_("Select All"), [this] {
         upd_list->check_all();
         update_selected();
       }, upd_list->nitems() ? 0 : FL_MENU_INACTIVE);
-      m.item("Select None", [this] {
+      m.item(_("Select None"), [this] {
         upd_list->check_none();
         update_selected();
       }, upd_list->nitems() ? 0 : FL_MENU_INACTIVE);
@@ -560,20 +561,20 @@ public:
           info_tab_changed();
         };
       };
-      m.item("Details", show(tab_details), sel ? 0 : FL_MENU_INACTIVE);
-      m.item("Files", show(tab_files), sel ? 0 : FL_MENU_INACTIVE);
-      m.item("Depends On", show(tab_deps), sel ? 0 : FL_MENU_INACTIVE);
-      m.item("Required By", show(tab_rdeps), sel ? 0 : FL_MENU_INACTIVE).divider();
+      m.item(_("Details"), show(tab_details), sel ? 0 : FL_MENU_INACTIVE);
+      m.item(_("Files"), show(tab_files), sel ? 0 : FL_MENU_INACTIVE);
+      m.item(_("Depends On"), show(tab_deps), sel ? 0 : FL_MENU_INACTIVE);
+      m.item(_("Required By"), show(tab_rdeps), sel ? 0 : FL_MENU_INACTIVE).divider();
       std::string name = sw_name->label() ? sw_name->label() : "";
-      m.item("Copy Name", [copy, name] { copy(name); }, sel && !name.empty() ? 0 : FL_MENU_INACTIVE);
+      m.item(_("Copy Name"), [copy, name] { copy(name); }, sel && !name.empty() ? 0 : FL_MENU_INACTIVE);
     });
     fld::set_context_menu(files_list, [this, copy](fld::Menu &m) {
       int i = files_list->value();
       std::string f = i > 0 ? files_list->text(i) : "";
       bool ok = !f.empty() && f[0] == '/';
-      m.item("Open Folder", [f] { fld::spawn({"xdg-open", fld::is_dir(f) ? f : fld::dirname(f)}); },
+      m.item(_("Open Folder"), [f] { fld::spawn({"xdg-open", fld::is_dir(f) ? f : fld::dirname(f)}); },
              ok ? 0 : FL_MENU_INACTIVE);
-      m.item("Copy Path", [copy, f] { copy(f); }, ok ? 0 : FL_MENU_INACTIVE);
+      m.item(_("Copy Path"), [copy, f] { copy(f); }, ok ? 0 : FL_MENU_INACTIVE);
     });
     for (Fl_Hold_Browser *list : {deps_list, rdeps_list})
       fld::set_context_menu(list, [this, list, copy](fld::Menu &m) {
@@ -581,17 +582,17 @@ public:
         int i = list->value() - 1;
         bool ok = i >= 0 && i < (int)v.size();
         std::string name = ok ? v[(size_t)i].name : "";
-        m.item("Show Package", [this, list] {
+        m.item(_("Show Package"), [this, list] {
           Fl::e_clicks = 1; // as a double click
           dep_clicked(list);
           Fl::e_clicks = 0;
         }, ok ? 0 : FL_MENU_INACTIVE);
-        m.item("Copy Name", [copy, name] { copy(name); }, ok ? 0 : FL_MENU_INACTIVE);
+        m.item(_("Copy Name"), [copy, name] { copy(name); }, ok ? 0 : FL_MENU_INACTIVE);
       });
     fld::set_context_menu(hist_list, [this, copy](fld::Menu &m) {
       int i = hist_list->value();
       std::string t = i > 0 ? fld::trim(hist_list->text(i)) : "";
-      m.item("Copy Line", [copy, t] { copy(t); }, t.empty() ? FL_MENU_INACTIVE : 0);
+      m.item(_("Copy Line"), [copy, t] { copy(t); }, t.empty() ? FL_MENU_INACTIVE : 0);
     });
   }
 
@@ -604,13 +605,13 @@ public:
   void check_updates(bool refresh) {
     upd_check->deactivate();
     upd_install->deactivate();
-    upd_summary->label("Checking for updates…");
+    upd_summary->label(_("Checking for updates…"));
     show_update_list(true);
     auto get = [this] {
       pk::get_updates([this](const std::vector<pk::Package> &list, const pk::Error &e) {
         upd_check->activate();
         if (e) {
-          upd_summary->label("Could not check for updates");
+          upd_summary->label(_("Could not check for updates"));
           set_status(e.text);
           return;
         }
@@ -619,7 +620,7 @@ public:
     };
     if (refresh)
       pk::refresh_cache(true, [this, get](const pk::Error &e) {
-        if (e && e.code != -1) set_status("Refresh failed: " + e.text);
+        if (e && e.code != -1) set_status(fld::format(_("Refresh failed: %s"), {e.text}));
         get();
       }, [this](const pk::Progress &p) { set_status(p.status + (p.percent >= 0 ? " " + std::to_string(p.percent) + "%" : "")); });
     else get();
@@ -632,10 +633,10 @@ public:
       // when the package lists were last fetched
       pk::time_since_refresh([this](unsigned s) {
         std::string when = s == 0 || s == ~0u ? ""
-                           : s < 3600         ? std::to_string(std::max(1u, s / 60)) + " min ago"
-                           : s < 2 * 86400    ? std::to_string(s / 3600) + " h ago"
-                                              : std::to_string(s / 86400) + " days ago";
-        upd_none->copy_label(("There are no updates to install." + (when.empty() ? "" : "\nLast checked " + when + "."))
+                           : s < 3600         ? fld::format(_("%s min ago"), {std::to_string(std::max(1u, s / 60))})
+                           : s < 2 * 86400    ? fld::format(_("%s h ago"), {std::to_string(s / 3600)})
+                                              : fld::format(_("%s days ago"), {std::to_string(s / 86400)});
+        upd_none->copy_label((_("There are no updates to install.") + (when.empty() ? std::string() : "\n" + fld::format(_("Last checked %s."), {when})))
                                  .c_str());
         upd_none->redraw();
       });
@@ -662,9 +663,9 @@ public:
       // room for the icon IconCheckBrowser draws after the check box
       upd_list->add(("      " + line).c_str(), 1);
     }
-    std::string s = updates.empty() ? "The system is up to date"
-                                    : std::to_string(updates.size()) + (updates.size() == 1 ? " update" : " updates") +
-                                          (security ? ", " + std::to_string(security) + " for security" : "");
+    std::string s = updates.empty() ? _("The system is up to date")
+                                    : fld::format(P_("%s update", "%s updates", (unsigned long)updates.size()), {std::to_string(updates.size())}) +
+                                          (security ? fld::format(_(", %s for security"), {std::to_string(security)}) : "");
     upd_summary->copy_label(s.c_str());
     updates.empty() ? upd_install->deactivate() : upd_install->activate();
     show_update_list(!updates.empty());
@@ -676,18 +677,18 @@ public:
   void update_selected() {
     int i = upd_list->value() - 1;
     if (i < 0 || i >= (int)updates.size()) return;
-    upd_buf->text("Loading…");
+    upd_buf->text(_("Loading…"));
     pk::get_update_detail({updates[i].id}, [this, i](const std::vector<pk::UpdateDetail> &d, const pk::Error &e) {
       if (i >= (int)updates.size()) return;
       std::string t = updates[i].name + " " + updates[i].version + "\n" + updates[i].summary + "\n\n";
       if (e) t += e.text;
       for (auto &x : d) {
         if (!x.update_text.empty()) t += x.update_text + "\n\n";
-        if (!x.changelog.empty()) t += "Changes:\n" + x.changelog + "\n\n";
-        for (auto &c : x.cves) t += "Security issue: " + c + "\n";
-        for (auto &b : x.bugzilla) t += "Bug: " + b + "\n";
-        if (x.restart >= 3) t += "\nA restart is needed after this update.\n";
-        if (!x.issued.empty()) t += "\nIssued: " + x.issued + "\n";
+        if (!x.changelog.empty()) t += _("Changes:") + std::string("\n") + x.changelog + "\n\n";
+        for (auto &c : x.cves) t += fld::format(_("Security issue: %s"), {c}) + "\n";
+        for (auto &b : x.bugzilla) t += fld::format(_("Bug: %s"), {b}) + "\n";
+        if (x.restart >= 3) t += "\n" + std::string(_("A restart is needed after this update.")) + "\n";
+        if (!x.issued.empty()) t += "\n" + fld::format(_("Issued: %s"), {x.issued}) + "\n";
       }
       upd_buf->text(t.c_str());
     });
@@ -698,11 +699,11 @@ public:
     for (int i = 1; i <= upd_list->nitems(); i++)
       if (upd_list->checked(i) && i - 1 < (int)updates.size()) ids.push_back(updates[i - 1].id);
     if (ids.empty()) return;
-    apply(Action::UPDATE, ids, "Installing updates", [this, n = ids.size()](bool ok) {
+    apply(Action::UPDATE, ids, _("Installing updates"), [this, n = ids.size()](bool ok) {
       if (ok) {
         fld::Notification note;
-        note.summary = "Updates installed";
-        note.body = std::to_string(n) + (n == 1 ? " package was updated." : " packages were updated.");
+        note.summary = _("Updates installed");
+        note.body = fld::format(P_("%s package was updated.", "%s packages were updated.", (unsigned long)n), {std::to_string(n)});
         note.icon = "fl-packages";
         note.transient = true;
         fld::notify(note);
@@ -791,7 +792,7 @@ public:
   void load_files() {
     files_loaded = true;
     files_list->clear();
-    files_list->add("Loading…");
+    files_list->add(_("Loading…"));
     std::string id = info_pkg.id;
     info_job = pk::get_files({id}, [this, id](const std::vector<std::string> &f, const pk::Error &e) {
       if (id != info_pkg.id) return;
@@ -801,7 +802,7 @@ public:
         files_list->clear();
         files_list->add(e.text.c_str());
       } else if (files.empty()) {
-        files_list->add(info_pkg.installed() ? "(no files)" : "The file list of a package that is not installed is not available here.");
+        files_list->add(info_pkg.installed() ? _("(no files)") : _("The file list of a package that is not installed is not available here."));
       }
     });
   }
@@ -825,7 +826,7 @@ public:
     Fl_Hold_Browser *list = reverse ? rdeps_list : deps_list;
     (reverse ? rdeps_loaded : deps_loaded) = true;
     list->clear();
-    list->add("Loading…");
+    list->add(_("Loading…"));
     std::string id = info_pkg.id;
     bool rec = (reverse ? rdeps_recursive : deps_recursive)->value();
     auto done = [this, id, reverse, list](const std::vector<pk::Package> &l, const pk::Error &e) {
@@ -839,7 +840,7 @@ public:
       for (auto &p : u)
         list->add((p.name + "\t" + p.version + "\t" + (p.installed() ? "installed" : p.repo)).c_str());
       if (e) list->add(e.text.c_str());
-      else if (u.empty()) list->add(reverse ? "No installed package needs it." : "It needs no other package.");
+      else if (u.empty()) list->add(reverse ? _("No installed package needs it.") : _("It needs no other package."));
     };
     info_job = reverse ? pk::required_by({id}, rec, done) : pk::depends_on({id}, rec, done);
   }
@@ -867,7 +868,7 @@ public:
     if (q.empty()) return;
     sw_groups->value(0);
     busy.cancel();
-    set_status("Searching…");
+    set_status(_("Searching…"));
     busy = pk::search(q, sw_where->value() == 1, show_filter(),
                       [this](const std::vector<pk::Package> &l, const pk::Error &e) { show_results(l, e); });
   }
@@ -876,7 +877,7 @@ public:
     int i = sw_groups->value() - 1;
     if (i < 0) return;
     busy.cancel();
-    set_status("Loading…");
+    set_status(_("Loading…"));
     if (i == 0) {
       busy = pk::installed_packages([this](const std::vector<pk::Package> &l, const pk::Error &e) { show_results(l, e); });
       return;
@@ -896,23 +897,23 @@ public:
     sw_name->copy_label(fld::escape_at(an ? an : p.name).c_str());
     sw_icon->parent()->redraw();
     info_tab_changed();  // a files / dependencies tab that is open loads now
-    sw_action->label(p.installed() ? "Remove" : "Install");
+    sw_action->label(p.installed() ? _("Remove") : _("Install"));
     sw_action->activate();
     sw_buf->text((p.name + " " + p.version + "\n" + p.summary + "\n\nLoading…").c_str());
     pk::get_details({p.id}, [this, p](const std::vector<pk::Details> &d, const pk::Error &e) {
       std::string t = p.name + " " + p.version + " (" + p.arch + ")\n" + p.summary + "\n\n";
       for (auto &x : d) {
         if (x.description != p.summary && x.description != x.summary) t += x.description + "\n\n";
-        if (!x.url.empty()) t += "Website: " + x.url + "\n";
-        if (!x.license.empty()) t += "License: " + x.license + "\n";
-        if (x.size) t += "Size: " + fld::human_size(x.size) + "\n";
-        if (x.download_size && !p.installed()) t += "Download: " + fld::human_size(x.download_size) + "\n";
-        t += "Group: " + pk::group_text(x.group) + "\n";
+        if (!x.url.empty()) t += fld::format(_("Website: %s"), {x.url}) + "\n";
+        if (!x.license.empty()) t += fld::format(_("License: %s"), {x.license}) + "\n";
+        if (x.size) t += fld::format(_("Size: %s"), {fld::human_size(x.size)}) + "\n";
+        if (x.download_size && !p.installed()) t += fld::format(_("Download: %s"), {fld::human_size(x.download_size)}) + "\n";
+        t += fld::format(_("Group: %s"), {pk::group_text(x.group)}) + "\n";
       }
-      if (!p.repo.empty()) t += "Repository: " + p.repo + "\n";
+      if (!p.repo.empty()) t += fld::format(_("Repository: %s"), {p.repo}) + "\n";
       if (e) {
         std::string h = error_hint(e.text);
-        t += "\n" + (h.empty() ? e.text : "The details could not be read." + h) + "\n";
+        t += "\n" + (h.empty() ? e.text : _("The details could not be read.") + h) + "\n";
       }
       sw_buf->text(t.c_str());
     });
@@ -923,14 +924,14 @@ public:
     if (i < 0 || i >= (int)results.size()) return;
     pk::Package p = results[i];
     if (p.installed()) {
-      if (fl_choice("Remove %s?", "Cancel", "Remove", nullptr, p.name.c_str()) != 1) return;
-      apply(Action::REMOVE, {p.id}, "Removing " + p.name, [this, p](bool ok) {
-        if (ok) notify_done(p.name + " was removed.");
+      if (fl_choice(_("Remove %s?"), _("Cancel"), _("Remove"), nullptr, p.name.c_str()) != 1) return;
+      apply(Action::REMOVE, {p.id}, fld::format(_("Removing %s"), {p.name}), [this, p](bool ok) {
+        if (ok) notify_done(fld::format(_("%s was removed."), {p.name}));
         refresh_after_change();
       });
     } else {
-      apply(Action::INSTALL, {p.id}, "Installing " + p.name, [this, p](bool ok) {
-        if (ok) notify_done(p.name + " was installed.");
+      apply(Action::INSTALL, {p.id}, fld::format(_("Installing %s"), {p.name}), [this, p](bool ok) {
+        if (ok) notify_done(fld::format(_("%s was installed."), {p.name}));
         refresh_after_change();
       });
     }
@@ -938,7 +939,7 @@ public:
 
   void notify_done(const std::string &body) {
     fld::Notification n;
-    n.summary = "Software";
+    n.summary = _("Software");
     n.body = body;
     n.icon = "fl-packages";
     n.transient = true;
@@ -971,9 +972,9 @@ public:
     bool on = repo_list->checked(i + 1);
     if (on == repos[i].enabled) return;
     std::string id = repos[i].id;
-    set_status(std::string(on ? "Enabling " : "Disabling ") + id + "…");
+    set_status(fld::format(on ? _("Enabling %s…") : _("Disabling %s…"), {id}));
     pk::set_repo_enabled(id, on, [this](const pk::Error &e) {
-      if (e && e.code != -1) fl_alert("The repository could not be changed.\n\n%s", e.text.c_str());
+      if (e && e.code != -1) fl_alert(_("The repository could not be changed.\n\n%s"), e.text.c_str());
       set_status("");
       load_repos();
     });
@@ -1009,7 +1010,7 @@ public:
         for (auto &l : pk::history_lines(t.data)) hist_list->add(("        " + l).c_str());
         if (++shown >= 60) break;
       }
-      if (!shown) hist_list->add(e ? e.text.c_str() : "No changes yet.");
+      if (!shown) hist_list->add(e ? e.text.c_str() : _("No changes yet."));
     });
   }
 
@@ -1091,15 +1092,15 @@ int check_updates_once() {
     fld::mkdir_p(fld::cache_home() + "/fldesktop");
     fld::write_file(fld::cache_home() + "/fldesktop/updates-notified", h + "\n");
     fld::Notification n;
-    n.app_name = "Software Packages";
+    n.app_name = _("Software Packages");
     n.desktop_entry = "fl-packages";
     n.icon = "fl-packages";
-    n.summary = std::to_string(ups.size()) + (ups.size() == 1 ? " update is available" : " updates are available");
-    n.body = security ? std::to_string(security) + (security == 1 ? " of them fixes" : " of them fix") +
-                            " security problems."
-                      : "Install them with Software Packages.";
+    n.summary = fld::format(P_("%s update is available", "%s updates are available", (unsigned long)ups.size()), {std::to_string(ups.size())});
+    n.body = security ? fld::format(P_("%s of them fixes security problems.", "%s of them fix security problems.", (unsigned long)security),
+                                    {std::to_string(security)})
+                      : _("Install them with Software Packages.");
     n.urgency = security ? 2 : 1;
-    n.actions = {{"default", "Show Updates"}};
+    n.actions = {{"default", _("Show Updates")}};
     // the notification's button works only while this runs: wait a while
     // for it (the notification stays in the list after that)
     bool clicked = false;
@@ -1172,19 +1173,19 @@ int main(int argc, char **argv) {
   Fl::lock();
   if (check) return check_updates_once();
   if (!pk::available()) {
-    fl_alert("The PackageKit service is not available.\n\nInstall PackageKit (packagekit) to manage software here.");
+    fl_alert("%s", _("The PackageKit service is not available.\n\nInstall PackageKit (packagekit) to manage software here."));
     return 1;
   }
   if (!files.empty()) {
     bool done = false, ok = false;
     std::string names;
     for (auto &f : files) names += (names.empty() ? "" : ", ") + fld::basename(f);
-    apply(Action::FILES, files, "Installing " + names, [&](bool r) {
+    apply(Action::FILES, files, fld::format(_("Installing %s"), {names}), [&](bool r) {
       ok = r;
       done = true;
     });
     while (!done) Fl::wait();
-    if (ok) fl_message("%s installed.", names.c_str());
+    if (ok) fl_message(_("%s installed."), names.c_str());
     return ok ? 0 : 1;
   }
   MainWindow *w = new MainWindow;

@@ -98,6 +98,9 @@ public:
       gallery->deactivate();
     }
     gallery->callback(cb, this);
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{desktop_ini_path(), {{"Lock", "OnSuspend"}, {"Lock", "ShowClock"}, {"Lock", "Clock24"}, {"Lock", "Keyboard"}, {"Lock", "Background"}}},
+                       {wm_ini_path(), {{"lock", "idle_minutes"}, {"power", "blank_minutes"}}}});
     g->end();
     end();
     update();

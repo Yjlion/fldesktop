@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "backlight.h"
 
 #include <unistd.h>
@@ -147,7 +148,7 @@ int step(int raw, int max, int dir, int step_pct) {
 bool set(const Device &d, int raw, std::string &err) {
   raw = std::max(0, std::min(d.max, raw));
   if (d.name.empty() || d.name.find('/') != std::string::npos || d.name[0] == '.') {
-    err = "not a backlight device";
+    err = _("not a backlight device");
     return false;
   }
 #ifdef FLD_HAVE_GIO
@@ -170,11 +171,11 @@ bool set(const Device &d, int raw, std::string &err) {
       std::string out;
       if (fld::run_capture({"pkexec", helper, d.name, std::to_string(raw)}, out) == 0) return true;
       err = fld::trim(out);
-      if (err.empty()) err = "fl-backlight-helper failed";
+      if (err.empty()) err = _("fl-backlight-helper failed");
       return false;
     }
   }
-  err = "The brightness cannot be changed (no logind session and no permission to write " + path + ").";
+  err = fld::format(_("The brightness cannot be changed (no logind session and no permission to write %s)."), {path});
   return false;
 }
 
@@ -190,7 +191,7 @@ bool screen_set(int pct, std::string &err) {
   std::vector<Device> devs = list();
   const Device *d = pick(devs);
   if (!d) {
-    err = "There is no screen backlight.";
+    err = _("There is no screen backlight.");
     return false;
   }
   return set(*d, raw_for_percent(pct, d->max), err);
@@ -200,7 +201,7 @@ bool screen_step(int dir, int &pct, std::string &err) {
   std::vector<Device> devs = list();
   const Device *d = pick(devs);
   if (!d) {
-    err = "There is no screen backlight.";
+    err = _("There is no screen backlight.");
     return false;
   }
   int raw = step(d->brightness, d->max, dir);

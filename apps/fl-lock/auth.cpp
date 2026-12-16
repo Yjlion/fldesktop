@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "auth.h"
 
 #include <cstdlib>
@@ -49,7 +50,7 @@ AuthResult authenticate(const std::string &user, const std::string &password) {
   pam_handle_t *pamh = nullptr;
   int rc = pam_start("fl-lock", user.c_str(), &conv, &pamh);
   if (rc != PAM_SUCCESS) {
-    res.message = "The PAM service fl-lock cannot be started.";
+    res.message = _("The PAM service fl-lock cannot be started.");
     return res;
   }
   rc = pam_authenticate(pamh, 0);
@@ -58,7 +59,7 @@ AuthResult authenticate(const std::string &user, const std::string &password) {
     pam_setcred(pamh, PAM_REFRESH_CRED);
     res.ok = true;
   } else if (rc == PAM_MAXTRIES || rc == PAM_PERM_DENIED) {
-    if (data.message.empty()) data.message = "Too many failed attempts. Wait a while, then try again.";
+    if (data.message.empty()) data.message = _("Too many failed attempts. Wait a while, then try again.");
   }
   if (!res.ok && data.message.empty() && rc != PAM_AUTH_ERR) data.message = pam_strerror(pamh, rc);
   res.message = data.message;

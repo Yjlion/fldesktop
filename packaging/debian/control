@@ -421,8 +421,8 @@ Provides: notification-daemon
 Recommends: fldesktop-wm
 Description: fldesktop notification server
  fl-notifyd shows desktop notifications (org.freedesktop.Notifications):
- icons and images, action buttons, urgency and timeouts. The panel keeps
- a history of them and switches "do not disturb".
+ icons and images, action buttons, urgency and timeouts. fl-panel serves
+ notifications itself; D-Bus starts fl-notifyd when no panel runs.
 
 Package: xdg-desktop-portal-fl
 Architecture: any

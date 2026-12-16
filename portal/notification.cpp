@@ -1,4 +1,5 @@
 // org.freedesktop.impl.portal.Notification: forwards to org.freedesktop.Notifications
+#include "fld/i18n.h"
 #include <map>
 #include <memory>
 
@@ -98,7 +99,7 @@ void notification_call(const std::string &method, GVariant *params, GDBusMethodI
     note.app_name = e.name;
     note.icon = e.icon;
   } else {
-    note.app_name = app_id.empty() ? "Application" : app_id;
+    note.app_name = app_id.empty() ? std::string(_("Application")) : app_id;
   }
   note.desktop_entry = app_id;
   note.summary = opt_string(n, "title");
@@ -117,7 +118,7 @@ void notification_call(const std::string &method, GVariant *params, GDBusMethodI
   auto actions = std::make_shared<std::map<std::string, Action>>();
   std::string def = opt_string(n, "default-action");
   if (!def.empty()) {
-    note.actions.push_back({"default", "Open"});
+    note.actions.push_back({"default", _("Open")});
     (*actions)["default"] = {def, g_variant_lookup_value(n, "default-action-target", nullptr)};
   }
   if (GVariant *buttons = g_variant_lookup_value(n, "buttons", G_VARIANT_TYPE("aa{sv}"))) {

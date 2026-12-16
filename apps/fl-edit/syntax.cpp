@@ -1,5 +1,9 @@
 #include "syntax.h"
 
+#ifndef N_
+#define N_(s) s // marks text for the catalog; fl-edit translates it
+#endif
+
 #include <algorithm>
 #include <cctype>
 #include <initializer_list>
@@ -103,7 +107,7 @@ const char *language_name(Language l) {
     case KOTLIN: return "Kotlin";
     case CSHARP: return "C#";
     case MESON: return "Meson";
-    default: return "Plain Text";
+    default: return N_("Plain Text"); // translated where it is shown
   }
 }
 

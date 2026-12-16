@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fld/mime.h"
 #include "fld/ini.h"
 #include "fld/util.h"
@@ -219,7 +220,7 @@ std::string mime_description(const std::string &mime_in) {
   auto it = cache.find(mime);
   if (it != cache.end()) return it->second;
   std::string r = mime;
-  if (mime == "inode/directory") r = "Folder";
+  if (mime == "inode/directory") r = _("Folder");
   else {
     for (auto &d : data_dirs()) {
       std::string xml;

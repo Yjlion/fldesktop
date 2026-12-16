@@ -149,7 +149,9 @@ public:
   }
 
   void result(const char *what, int code, const std::string &out) {
-    if (code != 0) fl_alert(_("%s failed%s%s"), what, out.empty() ? "." : ":\n", out.c_str());
+    if (code == 0) status(format(_("%s: done"), {what}));
+    else if (out.empty()) status_error(format(_("%s failed."), {what}));
+    else status_error(format(_("%s failed: %s"), {what, trim(out)}));
     update();
   }
 
@@ -158,7 +160,7 @@ public:
     std::vector<std::string> cmd;
     if (timedated) cmd = timedatectl;
     else if (!can_run_as_root()) {
-      fl_alert(_("%s needs timedatectl (systemd) or pkexec (polkit)."), what);
+      status_error(format(_("%s needs timedatectl (systemd) or pkexec (polkit)."), {what}));
       update();
       return;
     } else {
@@ -172,13 +174,13 @@ public:
 
   void set_ntp() {
     bool on = ntp->value();
-    change("Changing network time", {"timedatectl", "set-ntp", on ? "true" : "false"}, {"ntp", on ? "on" : "off"});
+    change(_("Changing network time"), {"timedatectl", "set-ntp", on ? "true" : "false"}, {"ntp", on ? "on" : "off"});
   }
   void set_time() {
-    change("Setting the time", {"timedatectl", "set-time", manual->value()}, {"set-time", manual->value()});
+    change(_("Setting the time"), {"timedatectl", "set-time", manual->value()}, {"set-time", manual->value()});
   }
   void set_zone(const std::string &z) {
-    change("Changing the time zone", {"timedatectl", "set-timezone", z}, {"timezone", z});
+    change(_("Changing the time zone"), {"timedatectl", "set-timezone", z}, {"timezone", z});
   }
 };
 

@@ -14,8 +14,8 @@
 namespace fld {
 namespace {
 
-const char *kFreq[][2] = {{"hourly", "Every hour"}, {"daily", "Every day"}, {"weekly", "Every week"},
-                          {"never", "Never"}};
+const char *kFreq[][2] = {{"hourly", N_("Every hour")}, {"daily", N_("Every day")}, {"weekly", N_("Every week")},
+                          {"never", N_("Never")}};
 
 class UpdatesPage : public Fl_Group {
 public:
@@ -34,7 +34,7 @@ public:
     freq = new Fl_Choice(wx, wy, 200, 28);
     std::string cur = lower(cfg.ini.get("Updates", "Check", "daily"));
     for (int i = 0; i < 4; i++) {
-      freq->add(kFreq[i][1]);
+      freq->add(_(kFreq[i][1]));
       if (cur == kFreq[i][0]) freq->value(i);
     }
     if (freq->value() < 0) freq->value(1);
@@ -52,6 +52,8 @@ public:
       open->deactivate();
       f.note(_("fl-packages (PackageKit) is not installed."));
     }
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{fld_config_dir() + "/updates.ini", {{"Updates", "Check"}, {"Updates", "Notify"}}}});
     g->end();
     end();
   }

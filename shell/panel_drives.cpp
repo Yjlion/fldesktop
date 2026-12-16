@@ -1,5 +1,6 @@
 // fl-panel: mounts removable drives when they are plugged in and offers to
 // open them ([Drives] Automount / AutoOpen in desktop.ini).
+#include "fld/i18n.h"
 #include <string>
 
 #include "fld/ini.h"
@@ -12,13 +13,13 @@ namespace {
 
 void announce(const ud::Volume &v, const std::string &mount_point) {
   fld::Notification n;
-  n.app_name = "Files";
+  n.app_name = _("Files");
   n.category = "device.added";
   n.icon = v.icon.empty() ? "drive-removable-media" : v.icon;
   n.summary = v.label;
-  n.body = mount_point.empty() ? "Connected" : "Ready to use";
+  n.body = mount_point.empty() ? _("Connected") : _("Ready to use");
   n.transient = true;
-  n.actions = {{"default", "Open"}, {"open", "Open"}};
+  n.actions = {{"default", _("Open")}, {"open", _("Open")}};
   std::string target = mount_point;
   fld::notify(n, [target](const std::string &) { fld::spawn({"fl-files", target.empty() ? "" : target}); });
 }
@@ -38,8 +39,8 @@ void added(const ud::Volume &v) {
   ud::Client::get().mount(v.path, [vol, autoopen](const std::string &err, const std::string &mp) {
     if (!err.empty()) {
       fld::Notification n;
-      n.app_name = "Files";
-      n.summary = "Could not mount " + vol.label;
+      n.app_name = _("Files");
+      n.summary = fld::format(_("Could not mount %s"), {vol.label});
       n.body = err;
       n.icon = "drive-removable-media";
       fld::notify(n);

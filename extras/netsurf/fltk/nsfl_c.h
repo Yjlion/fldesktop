@@ -126,8 +126,47 @@ char *nsfl_bw_selection(struct browser_window *bw);
 char *nsfl_bw_title(struct browser_window *bw);
 char *nsfl_bw_url(struct browser_window *bw);
 
+/* the security of a page (NetSurf's browser_window_page_info_state) */
+enum nsfl_page_state { NSFL_PAGE_INTERNAL, NSFL_PAGE_LOCAL, NSFL_PAGE_INSECURE, NSFL_PAGE_WARNING, NSFL_PAGE_SECURE };
+int nsfl_bw_page_state(struct browser_window *bw);
+/* bookmarks: is the page one, and add (1) or remove (0) it; 0 on success */
+int nsfl_bw_bookmarked(struct browser_window *bw);
+int nsfl_bw_bookmark(struct browser_window *bw, int add);
+
+/* Core windows: the lists and panels the core draws itself, in a widget of
+ * the FLTK side (corewindow.cpp). cw is that widget; the session that open
+ * returns (NULL: failed) goes to the other calls. History, Bookmarks and
+ * Cookies exist once; local history and page info once per page. */
+enum nsfl_cw_kind { NSFL_CW_HISTORY, NSFL_CW_BOOKMARKS, NSFL_CW_COOKIES, NSFL_CW_LOCAL_HISTORY, NSFL_CW_PAGE_INFO };
+void *nsfl_cw_open(int kind, void *cw, struct browser_window *bw);
+void nsfl_cw_close(int kind, void *session);
+/* x, y: where the content's origin is in the window; the clip in content
+ * coordinates */
+void nsfl_cw_redraw(int kind, void *session, int x, int y, int cx0, int cy0, int cx1, int cy1);
+/* true when the click did something that closes the window (page info,
+ * local history) */
+bool nsfl_cw_mouse(int kind, void *session, int state, int x, int y);
+bool nsfl_cw_key(int kind, void *session, uint32_t key);
+/* the size the content wants (local history, page info) */
+bool nsfl_cw_size(int kind, void *session, int *w, int *h);
+/* expand (or collapse) the tree; only_folders: only the folders (expand),
+ * not all levels (collapse) */
+void nsfl_cw_tree(int kind, int expand, int only_folders);
+void nsfl_cookies_search(const char *text);
+void nsfl_bookmarks_add_folder(void);
+void nsfl_bookmarks_edit(void);
+
 /* ------------------------------------------------------------------ */
-/* The FLTK side, for the core (view.cpp)                              */
+/* The FLTK side, for the core (view.cpp, corewindow.cpp)              */
+
+/* a core window's widget: what the core asks of it */
+void nsfl_cw_invalidate(void *cw, int all, int x0, int y0, int x1, int y1);
+void nsfl_cw_update_size(void *cw, int w, int h);
+void nsfl_cw_set_scroll(void *cw, int x, int y);
+void nsfl_cw_get_scroll(void *cw, int *x, int *y);
+void nsfl_cw_get_dimensions(void *cw, int *w, int *h);
+/* the core asks for the cookie manager (page info's cookies line) */
+void nsfl_cookies_show(const char *search);
 
 /* a gui_window: the View for bw. existing: the opener's View, or NULL */
 void *nsfl_view_create(struct browser_window *bw, void *existing, int tab, int foreground);

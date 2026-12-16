@@ -55,8 +55,8 @@ public:
     size_t keep = (size_t)std::max(8, (w() - 12) / 2);
     while (cpu.size() > keep) cpu.pop_front();
     while (mem.size() > keep) mem.pop_front();
-    tip = "Processor " + std::to_string((int)(c * 100 + 0.5)) + "%, memory " + std::to_string((int)(m * 100 + 0.5)) +
-          "% of " + fld::human_size(total * 1024);
+    tip = fld::format(_("Processor %1%%, memory %2%% of %3"),
+                      {std::to_string((int)(c * 100 + 0.5)), std::to_string((int)(m * 100 + 0.5)), fld::human_size(total * 1024)});
     tooltip(tip.c_str());
     redraw();
   }

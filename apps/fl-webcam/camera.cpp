@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "camera.h"
 
 #include <FL/Fl.H>
@@ -84,7 +85,7 @@ std::vector<CameraInfo> &Camera::probe(bool test_if_none) {
         GstDevice *d = GST_DEVICE(l->data);
         CameraInfo c;
         gchar *n = gst_device_get_display_name(d);
-        c.name = n ? n : "Camera";
+        c.name = n ? n : _("Camera");
         g_free(n);
         GstStructure *props = gst_device_get_properties(d);
         if (props) {
@@ -112,7 +113,7 @@ std::vector<CameraInfo> &Camera::probe(bool test_if_none) {
   }
   if (cams_.empty() && (test_if_none || want_test_source())) {
     CameraInfo c;
-    c.name = "Test pattern";
+    c.name = _("Test pattern");
     c.id = "test";
     for (auto wh : {std::make_pair(1280, 720), std::make_pair(640, 480)}) {
       cam::Mode m;
@@ -132,7 +133,7 @@ std::vector<CameraInfo> &Camera::probe(bool test_if_none) {
 bool Camera::start(size_t ci, size_t mi, std::string &err) {
   stop();
   if (ci >= cams_.size() || mi >= cams_[ci].modes.size()) {
-    err = "No camera";
+    err = _("No camera");
     return false;
   }
   const CameraInfo &c = cams_[ci];
@@ -140,7 +141,7 @@ bool Camera::start(size_t ci, size_t mi, std::string &err) {
   GstElement *src = c.device ? gst_device_create_element(c.device, "source")
                              : gst_element_factory_make("videotestsrc", "source");
   if (!src) {
-    err = "Could not open " + c.name;
+    err = fld::format(_("Could not open %s"), {c.name});
     return false;
   }
   test_audio_ = !c.device;
@@ -153,8 +154,8 @@ bool Camera::start(size_t ci, size_t mi, std::string &err) {
   GstElement *q = gst_element_factory_make("queue", "previewqueue");
   vsink_ = fgst::make_sink(&slot_, "preview");
   if (!filter || !conv || !tee_ || !q || !vsink_ || (m.format == "jpeg" && !dec)) {
-    err = m.format == "jpeg" && !dec ? "The JPEG decoder (GStreamer good plugins) is missing"
-                                     : "GStreamer base elements are missing";
+    err = m.format == "jpeg" && !dec ? _("The JPEG decoder (GStreamer good plugins) is missing")
+                                     : _("GStreamer base elements are missing");
     if (pipeline_) gst_object_unref(pipeline_);
     pipeline_ = nullptr;
     return false;
@@ -179,12 +180,12 @@ bool Camera::start(size_t ci, size_t mi, std::string &err) {
   }
   linked = linked && gst_element_link_many(tee_, q, vsink_, NULL);
   if (!linked) {
-    err = "The camera does not offer " + cam::mode_label(m);
+    err = fld::format(_("The camera does not offer %s"), {cam::mode_label(m)});
     stop();
     return false;
   }
   if (gst_element_set_state(pipeline_, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
-    err = "The camera could not be started (is another program using it?)";
+    err = _("The camera could not be started (is another program using it?)");
     stop();
     return false;
   }
@@ -192,7 +193,7 @@ bool Camera::start(size_t ci, size_t mi, std::string &err) {
 }
 
 void Camera::stop() {
-  if (rec_) finish_recording("The camera was stopped");
+  if (rec_) finish_recording(_("The camera was stopped"));
   if (pipeline_) {
     gst_element_set_state(pipeline_, GST_STATE_NULL);
     gst_object_unref(pipeline_);
@@ -203,14 +204,14 @@ void Camera::stop() {
 }
 
 bool Camera::take_photo(const std::string &path, std::string &err) {
-  if (!vsink_) { err = "The camera is not running"; return false; }
+  if (!vsink_) { err = _("The camera is not running"); return false; }
   GstElement *appsink = gst_bin_get_by_name(GST_BIN(vsink_), "appsink");
   GstSample *sample = nullptr;
   if (appsink) {
     g_object_get(appsink, "last-sample", &sample, NULL);
     gst_object_unref(appsink);
   }
-  if (!sample) { err = "No picture from the camera yet"; return false; }
+  if (!sample) { err = _("No picture from the camera yet"); return false; }
   bool png = fld::ends_with(fld::lower(path), ".png");
   GstCaps *caps = gst_caps_from_string(png ? "image/png" : "image/jpeg");
   GError *e = nullptr;
@@ -218,7 +219,7 @@ bool Camera::take_photo(const std::string &path, std::string &err) {
   gst_caps_unref(caps);
   gst_sample_unref(sample);
   if (!out) {
-    err = e ? e->message : "Could not encode the picture";
+    err = e ? e->message : _("Could not encode the picture");
     if (e) g_error_free(e);
     return false;
   }
@@ -230,7 +231,7 @@ bool Camera::take_photo(const std::string &path, std::string &err) {
     gst_buffer_unmap(buf, &map);
   }
   gst_sample_unref(out);
-  if (!ok) err = "Could not write " + path;
+  if (!ok) err = fld::format(_("Could not write %s"), {path});
   return ok;
 }
 
@@ -241,7 +242,7 @@ bool Camera::take_photo(const std::string &path, std::string &err) {
 // Stopping sends EOS into it; the bin forwards the filesink's EOS so we know
 // when the file is complete.
 bool Camera::start_recording(const std::string &path, bool audio, std::string &err) {
-  if (!pipeline_ || rec_) { err = pipeline_ ? "Already recording" : "The camera is not running"; return false; }
+  if (!pipeline_ || rec_) { err = pipeline_ ? _("Already recording") : _("The camera is not running"); return false; }
   for (const char *f : {"vp8enc", "webmmux"})
     if (!fgst::have_element(f)) {
       err = std::string("The GStreamer element \"") + f + "\" is missing (install the GStreamer good plugins)";
@@ -263,7 +264,7 @@ bool Camera::start_recording(const std::string &path, bool audio, std::string &e
   }
   rec_ = gst_parse_bin_from_description(desc.c_str(), FALSE, &e);
   if (!rec_) {
-    err = e ? e->message : "Could not set up the recording";
+    err = e ? e->message : _("Could not set up the recording");
     if (e) g_error_free(e);
     return false;
   }
@@ -285,7 +286,7 @@ bool Camera::start_recording(const std::string &path, bool audio, std::string &e
   gst_object_unref(sink);
   gst_object_unref(teepad);
   if (!ok || !gst_element_sync_state_with_parent(rec_)) {
-    err = "Could not start the recording";
+    err = _("Could not start the recording");
     finish_recording("");
     return false;
   }

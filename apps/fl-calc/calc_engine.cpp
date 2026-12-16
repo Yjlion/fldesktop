@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "calc_engine.h"
 
 #include <algorithm>
@@ -88,7 +89,7 @@ private:
       if (eat('*')) v *= power();
       else if (eat('/')) {
         double d = power();
-        if (d == 0) throw Error("division by zero");
+        if (d == 0) throw Error(_("division by zero"));
         v /= d;
       } else if (starts_factor()) {
         v *= power(); // implicit multiplication: 2pi, 3(4), (1)(2)
@@ -130,8 +131,8 @@ private:
   }
 
   static double factorial(double v) {
-    if (v < 0 || std::floor(v) != v) throw Error("factorial needs a whole number >= 0");
-    if (v > 170) throw Error("number too large");
+    if (v < 0 || std::floor(v) != v) throw Error(_("factorial needs a whole number >= 0"));
+    if (v > 170) throw Error(_("number too large"));
     double r = 1;
     for (int i = 2; i <= (int)v; i++) r *= i;
     return r;
@@ -178,12 +179,12 @@ private:
     if (f == "cosh") return std::cosh(a);
     if (f == "tanh") return std::tanh(a);
     if (f == "sqrt") {
-      if (a < 0) throw Error("square root of a negative number");
+      if (a < 0) throw Error(_("square root of a negative number"));
       return std::sqrt(a);
     }
     if (f == "cbrt") return std::cbrt(a);
     if (f == "ln" || f == "log" || f == "log2") {
-      if (a <= 0) throw Error("logarithm of a non-positive number");
+      if (a <= 0) throw Error(_("logarithm of a non-positive number"));
       return f == "ln" ? std::log(a) : f == "log" ? std::log10(a) : std::log2(a);
     }
     if (f == "exp") return std::exp(a);
@@ -242,7 +243,7 @@ Result evaluate(const std::string &expr, const Options &opt) {
     Parser p(expr, opt);
     r.value = p.parse();
     if (std::isinf(r.value)) throw Error("overflow");
-    if (std::isnan(r.value)) throw Error("not a number");
+    if (std::isnan(r.value)) throw Error(_("not a number"));
     r.ok = true;
   } catch (const std::exception &e) {
     r.error = e.what();

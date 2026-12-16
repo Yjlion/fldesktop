@@ -1,4 +1,5 @@
 // Claude, through Anthropic's Messages API
+#include "fld/i18n.h"
 #include "backend.h"
 #include "fld/util.h"
 
@@ -143,7 +144,7 @@ void ClaudeStream::event(const std::string &type, const std::string &data, std::
     if (j["delta"]["stop_reason"].is_string()) stop_reason = j["delta"]["stop_reason"].as_string();
   } else if (t == "error") {
     const fld::Json &e = j["error"];
-    error = e["message"].is_string() ? e["message"].as_string() : "Claude reported an error.";
+    error = e["message"].is_string() ? e["message"].as_string() : _("Claude reported an error.");
   }
 }
 
@@ -168,7 +169,7 @@ std::string ClaudeStream::blocks_json() const {
 Result anthropic_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, const Events &ev) {
   Result res;
   if (job.model.empty()) {
-    res.error = "Choose a model first.";
+    res.error = _("Choose a model first.");
     return res;
   }
   HttpRequest r;
@@ -195,7 +196,7 @@ Result anthropic_chat(const Job &job, const std::vector<PTurn> &turns, Http &htt
       if (ev.text) ev.text(t);
     }
   };
-  if (ev.status) ev.status("Waiting for " + job.cfg.name + "…");
+  if (ev.status) ev.status(fld::format(_("Waiting for %s…"), {job.cfg.name}));
   HttpResponse resp = http.run(r, [&](const std::string &line) {
     if (sse.feed(line)) handle();
   });
@@ -212,11 +213,11 @@ Result anthropic_chat(const Job &job, const std::vector<PTurn> &turns, Http &htt
   // a reply that was cut short is not sent back as Claude's blocks
   if (!resp.cancelled && cs.error.empty()) res.blocks = cs.blocks_json();
   if (resp.cancelled)
-    res.note = "Stopped.";
+    res.note = _("Stopped.");
   else if (cs.stop_reason == "max_tokens")
-    res.note = "The reply reached the length limit.";
+    res.note = _("The reply reached the length limit.");
   else if (cs.stop_reason == "refusal")
-    res.note = "Claude declined to answer this.";
+    res.note = _("Claude declined to answer this.");
   return res;
 }
 
@@ -230,7 +231,7 @@ bool anthropic_models(const BackendConfig &c, Http &http, std::vector<std::strin
     HttpResponse resp = http.run(r);
     fld::Json j;
     if (!resp.ok() || !fld::Json::parse(resp.body, j)) {
-      err = resp.ok() ? "the list of models could not be read" : error_message(resp);
+      err = resp.ok() ? _("the list of models could not be read") : error_message(resp);
       return false;
     }
     for (auto &m : j["data"].items())
@@ -238,7 +239,7 @@ bool anthropic_models(const BackendConfig &c, Http &http, std::vector<std::strin
     if (!j["has_more"].as_bool() || !j["last_id"].is_string()) break;
     after = j["last_id"].as_string();
   }
-  if (models.empty()) err = "no models are listed";
+  if (models.empty()) err = _("no models are listed");
   return !models.empty();
 }
 

@@ -1,4 +1,5 @@
-// fl-panel: the notification bell (history and do not disturb of fl-notifyd)
+// fl-panel: the notification bell (history and do not disturb of the
+// notification server, which runs in the panel: fld/notify_server.h)
 #include "fld/i18n.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -56,8 +57,8 @@ void update_button() {
   Fl_Image *img = g_dnd ? fld::symbolic_icon("notifications-disabled", 18, fg)
                         : fld::symbolic_icon("preferences-system-notifications", 18, fg);
   g_bell->icon_image(img);
-  if (!img) g_bell->copy_label(g_dnd ? "Off" : "!");
-  std::string tip = g_dnd ? "Do not disturb" : unseen ? std::to_string(unseen) + " new notifications" : "Notifications";
+  if (!img) g_bell->copy_label(g_dnd ? _("Off") : "!");
+  std::string tip = g_dnd ? std::string(_("Do not disturb")) : unseen ? fld::format(P_("%s new notification", "%s new notifications", unseen), {std::to_string(unseen)}) : std::string(_("Notifications"));
   g_bell->copy_tooltip(tip.c_str());
   bool vis = g_available;
   if (vis != (bool)g_bell->visible()) {
@@ -331,7 +332,7 @@ bool dnd_on() { return g_dnd; }
 void dnd_set(bool on) { set_dnd(on, 0); }
 
 void dnd_menu_items(fld::Menu &m) {
-  m.toggle("Do Not Disturb", g_dnd, [] { set_dnd(!g_dnd, 0); });
+  m.toggle(_("Do Not Disturb"), g_dnd, [] { set_dnd(!g_dnd, 0); });
   if (!g_dnd) {
     m.item(_("Do Not Disturb for 1 Hour"), [] { set_dnd(true, time(nullptr) + 3600); });
     m.item(_("Do Not Disturb Until Tomorrow"), [] { set_dnd(true, tomorrow_morning()); });

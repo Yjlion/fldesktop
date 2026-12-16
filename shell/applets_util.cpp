@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "applets_util.h"
 
 #include <cctype>
@@ -88,18 +89,18 @@ Weather parse_forecast(const std::string &json) {
 }
 
 std::string weather_text(int c) {
-  if (c == 0) return "Clear";
-  if (c == 1) return "Mainly clear";
-  if (c == 2) return "Partly cloudy";
-  if (c == 3) return "Overcast";
-  if (c == 45 || c == 48) return "Fog";
-  if (c >= 51 && c <= 57) return "Drizzle";
-  if (c >= 61 && c <= 67) return "Rain";
-  if (c >= 71 && c <= 77) return "Snow";
-  if (c >= 80 && c <= 82) return "Rain showers";
-  if (c == 85 || c == 86) return "Snow showers";
-  if (c >= 95) return "Thunderstorm";
-  return "Unknown";
+  if (c == 0) return _("Clear");
+  if (c == 1) return _("Mainly clear");
+  if (c == 2) return _("Partly cloudy");
+  if (c == 3) return _("Overcast");
+  if (c == 45 || c == 48) return _("Fog");
+  if (c >= 51 && c <= 57) return _("Drizzle");
+  if (c >= 61 && c <= 67) return _("Rain");
+  if (c >= 71 && c <= 77) return _("Snow");
+  if (c >= 80 && c <= 82) return _("Rain showers");
+  if (c == 85 || c == 86) return _("Snow showers");
+  if (c >= 95) return _("Thunderstorm");
+  return _("Unknown");
 }
 
 std::string weather_icon(int c, bool day) {

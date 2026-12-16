@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "files_app.h"
 #include "fld/window_size.h"
 
@@ -213,8 +214,8 @@ std::string format_date(time_t t) {
   struct tm a, b;
   localtime_r(&t, &a);
   localtime_r(&now, &b);
-  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday) return "Today " + fld::format_time(t, "%H:%M");
-  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday - 1) return "Yesterday " + fld::format_time(t, "%H:%M");
+  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday) return fld::format(_("Today %s"), {fld::format_time(t, "%H:%M")});
+  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday - 1) return fld::format(_("Yesterday %s"), {fld::format_time(t, "%H:%M")});
   if (now - t < 6 * 86400 && t <= now) return fld::format_time(t, "%A %H:%M");
   if (a.tm_year == b.tm_year) return fld::format_time(t, "%b %e %H:%M");
   return fld::format_time(t, "%b %e %Y");
@@ -341,13 +342,13 @@ void edit_location() {
 std::string new_tab_dir() { return in_trash() || in_search() || g_cwd.empty() ? fld::home_dir() : g_cwd; }
 
 static void view_items(fld::Menu &m) {
-  m.radio("&Icons", V.view == VIEW_ICONS, [] { set_view(VIEW_ICONS); });
-  m.radio("&Compact", V.view == VIEW_COMPACT, [] { set_view(VIEW_COMPACT); });
-  m.radio("&Details", V.view == VIEW_DETAILS, [] { set_view(VIEW_DETAILS); }, FL_MENU_DIVIDER);
-  m.item("Zoom &In", [] { zoom(1); }, V.zoom >= kZoomMax ? FL_MENU_INACTIVE : 0, FL_CTRL + '=');
-  m.item("Zoom &Out", [] { zoom(-1); }, V.zoom <= 0 ? FL_MENU_INACTIVE : 0, FL_CTRL + '-');
-  m.item("&Normal Size", [] { zoom(0); }, FL_MENU_DIVIDER, FL_CTRL + '0');
-  m.item("C&olumns…", [] { columns_menu(Fl::event_x(), Fl::event_y()); });
+  m.radio(_("&Icons"), V.view == VIEW_ICONS, [] { set_view(VIEW_ICONS); });
+  m.radio(_("&Compact"), V.view == VIEW_COMPACT, [] { set_view(VIEW_COMPACT); });
+  m.radio(_("&Details"), V.view == VIEW_DETAILS, [] { set_view(VIEW_DETAILS); }, FL_MENU_DIVIDER);
+  m.item(_("Zoom &In"), [] { zoom(1); }, V.zoom >= kZoomMax ? FL_MENU_INACTIVE : 0, FL_CTRL + '=');
+  m.item(_("Zoom &Out"), [] { zoom(-1); }, V.zoom <= 0 ? FL_MENU_INACTIVE : 0, FL_CTRL + '-');
+  m.item(_("&Normal Size"), [] { zoom(0); }, FL_MENU_DIVIDER, FL_CTRL + '0');
+  m.item(_("C&olumns…"), [] { columns_menu(Fl::event_x(), Fl::event_y()); });
 }
 
 // for_bar: the menu bar's menus, else the menu button's menu
@@ -355,107 +356,107 @@ static void build_menu(fld::Menu &m, bool for_bar) {
   // the trash and the network view take no new files
   bool trash = in_trash() || in_network(), search = in_search(), have_sel = g_view && !g_view->sel.empty();
   auto toggles = [&] {
-    m.toggle("Folder &Tree", S.show_tree, [] { show_tree(!S.show_tree); });
-    m.toggle("Show &Hidden Files", S.show_hidden, [] { toggle_hidden(); });
-    m.toggle("Show T&humbnails", S.thumbnails, [] {
+    m.toggle(_("Folder &Tree"), S.show_tree, [] { show_tree(!S.show_tree); });
+    m.toggle(_("Show &Hidden Files"), S.show_hidden, [] { toggle_hidden(); });
+    m.toggle(_("Show T&humbnails"), S.thumbnails, [] {
       S.thumbnails = !S.thumbnails;
       save_settings();
       g_view->clear_thumbs();
       refresh();
     });
-    m.toggle("Show &Git Status", S.git_marks, [] {
+    m.toggle(_("Show &Git Status"), S.git_marks, [] {
       S.git_marks = !S.git_marks;
       save_settings();
       refresh();
     });
-    m.toggle("Show &Menu Bar", S.menubar, [] { toggle_menubar(); });
-    m.toggle("S&plit View (F4)", g_split, [] { toggle_split(); });
+    m.toggle(_("Show &Menu Bar"), S.menubar, [] { toggle_menubar(); });
+    m.toggle(_("S&plit View (F4)"), g_split, [] { toggle_split(); });
   };
   if (!for_bar) {
-    m.item("New &Tab", [] { new_tab(new_tab_dir()); }, 0, FL_CTRL + 't');
-    m.item("New &Window", [] { fld::spawn({"fl-files", new_tab_dir()}); }, 0, FL_CTRL + 'n');
-    m.item("New &Folder…", [] { new_item(true); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + FL_SHIFT + 'n');
+    m.item(_("New &Tab"), [] { new_tab(new_tab_dir()); }, 0, FL_CTRL + 't');
+    m.item(_("New &Window"), [] { fld::spawn({"fl-files", new_tab_dir()}); }, 0, FL_CTRL + 'n');
+    m.item(_("New &Folder…"), [] { new_item(true); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + FL_SHIFT + 'n');
     m.divider();
-    m.item("&Find Files…", [] { show_search_bar(true); }, 0, FL_CTRL + FL_SHIFT + 'f');
-    m.item("&Bookmark This Folder", [] { add_bookmark(g_cwd); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + 'd');
+    m.item(_("&Find Files…"), [] { show_search_bar(true); }, 0, FL_CTRL + FL_SHIFT + 'f');
+    m.item(_("&Bookmark This Folder"), [] { add_bookmark(g_cwd); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + 'd');
 #ifdef FLD_HAVE_GVFS
-    m.item("Connect to &Server…", [] { connect_to_server(); });
+    m.item(_("Connect to &Server…"), [] { connect_to_server(); });
 #endif
     m.divider();
-    m.submenu("&View");
+    m.submenu(_("&View"));
     view_items(m);
     m.end_submenu();
     toggles();
     m.divider();
-    m.item("Open Terminal &Here", [] { fld::spawn(fld::shell_split(fld::terminal_command()), g_cwd); },
+    m.item(_("Open Terminal &Here"), [] { fld::spawn(fld::shell_split(fld::terminal_command()), g_cwd); },
            trash || search ? FL_MENU_INACTIVE : 0);
     m.divider();
-    m.item("&Preferences…", [] { show_preferences(); }, 0, FL_CTRL + ',');
-    m.item("&About", [] { fld::about_dialog("Files", "fl-files", "A file manager built with FLTK."); });
-    m.item("&Quit", [] { g_win->hide(); }, 0, FL_CTRL + 'q');
+    m.item(_("&Preferences…"), [] { show_preferences(); }, 0, FL_CTRL + ',');
+    m.item(_("&About"), [] { fld::about_dialog(_("Files"), "fl-files", _("A file manager built with FLTK.")); });
+    m.item(_("&Quit"), [] { g_win->hide(); }, 0, FL_CTRL + 'q');
     return;
   }
-  m.submenu("&File");
-  m.item("New &Tab", [] { new_tab(new_tab_dir()); }, 0, FL_CTRL + 't');
-  m.item("New &Window", [] { fld::spawn({"fl-files", new_tab_dir()}); }, 0, FL_CTRL + 'n');
-  m.item("New &Folder…", [] { new_item(true); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + FL_SHIFT + 'n');
-  m.item("New &Empty File…", [] { new_item(false); }, trash || search ? FL_MENU_INACTIVE : 0);
+  m.submenu(_("&File"));
+  m.item(_("New &Tab"), [] { new_tab(new_tab_dir()); }, 0, FL_CTRL + 't');
+  m.item(_("New &Window"), [] { fld::spawn({"fl-files", new_tab_dir()}); }, 0, FL_CTRL + 'n');
+  m.item(_("New &Folder…"), [] { new_item(true); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + FL_SHIFT + 'n');
+  m.item(_("New &Empty File…"), [] { new_item(false); }, trash || search ? FL_MENU_INACTIVE : 0);
   m.divider();
 #ifdef FLD_HAVE_GVFS
-  m.item("Connect to &Server…", [] { connect_to_server(); }, FL_MENU_DIVIDER);
+  m.item(_("Connect to &Server…"), [] { connect_to_server(); }, FL_MENU_DIVIDER);
 #endif
-  m.item("Open Terminal &Here", [] { fld::spawn(fld::shell_split(fld::terminal_command()), g_cwd); },
+  m.item(_("Open Terminal &Here"), [] { fld::spawn(fld::shell_split(fld::terminal_command()), g_cwd); },
          (trash || search ? FL_MENU_INACTIVE : 0) | FL_MENU_DIVIDER);
-  m.item("P&roperties", [] { properties(g_view->sel.empty() ? std::vector<std::string>{g_cwd} : g_view->selected_paths()); },
+  m.item(_("P&roperties"), [] { properties(g_view->sel.empty() ? std::vector<std::string>{g_cwd} : g_view->selected_paths()); },
          trash ? FL_MENU_INACTIVE : 0, FL_ALT + FL_Enter);
   m.divider();
-  m.item("&Close Tab", [] { close_tab(g_cur); }, 0, FL_CTRL + 'w');
-  m.item("&Quit", [] { g_win->hide(); }, 0, FL_CTRL + 'q');
+  m.item(_("&Close Tab"), [] { close_tab(g_cur); }, 0, FL_CTRL + 'w');
+  m.item(_("&Quit"), [] { g_win->hide(); }, 0, FL_CTRL + 'q');
   m.end_submenu();
 
-  m.submenu("&Edit");
+  m.submenu(_("&Edit"));
   m.item(undo_label(), [] { undo(); }, (g_undo.empty() ? FL_MENU_INACTIVE : 0) | FL_MENU_DIVIDER, FL_CTRL + 'z');
-  m.item("Cu&t", [] { copy_to_clipboard(true); }, have_sel && !trash ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'x');
-  m.item("&Copy", [] { copy_to_clipboard(false); }, have_sel && !trash ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'c');
-  m.item("&Paste", [] { paste_into(g_cwd); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + 'v');
-  m.item("Select &All", [] { select_all(); }, FL_MENU_DIVIDER, FL_CTRL + 'a');
-  m.item("&Rename…", [] {
+  m.item(_("Cu&t"), [] { copy_to_clipboard(true); }, have_sel && !trash ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'x');
+  m.item(_("&Copy"), [] { copy_to_clipboard(false); }, have_sel && !trash ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'c');
+  m.item(_("&Paste"), [] { paste_into(g_cwd); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + 'v');
+  m.item(_("Select &All"), [] { select_all(); }, FL_MENU_DIVIDER, FL_CTRL + 'a');
+  m.item(_("&Rename…"), [] {
     if (g_view->sel.size() > 1 && !in_search()) batch_rename(g_view->selected_paths());
     else if (g_view->focus >= 0) g_view->start_rename(g_view->focus);
   },
          have_sel && !trash ? 0 : FL_MENU_INACTIVE, FL_F + 2);
-  m.item("Move to &Trash", [] { trash_selected(false); }, have_sel && !trash ? 0 : FL_MENU_INACTIVE, FL_Delete);
-  m.item("&Delete Permanently", [] { trash_selected(true); }, (have_sel ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER,
+  m.item(_("Move to &Trash"), [] { trash_selected(false); }, have_sel && !trash ? 0 : FL_MENU_INACTIVE, FL_Delete);
+  m.item(_("&Delete Permanently"), [] { trash_selected(true); }, (have_sel ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER,
          FL_SHIFT + FL_Delete);
-  m.item("&Find Files…", [] { show_search_bar(true); }, 0, FL_CTRL + FL_SHIFT + 'f');
-  m.item("Fi&lter…", [] { g_filter->take_focus(); }, FL_MENU_DIVIDER, FL_CTRL + 'f');
-  m.item("Pr&eferences…", [] { show_preferences(); }, 0, FL_CTRL + ',');
+  m.item(_("&Find Files…"), [] { show_search_bar(true); }, 0, FL_CTRL + FL_SHIFT + 'f');
+  m.item(_("Fi&lter…"), [] { g_filter->take_focus(); }, FL_MENU_DIVIDER, FL_CTRL + 'f');
+  m.item(_("Pr&eferences…"), [] { show_preferences(); }, 0, FL_CTRL + ',');
   m.end_submenu();
 
-  m.submenu("&View");
+  m.submenu(_("&View"));
   view_items(m);
   m.divider();
   toggles();
   m.divider();
-  m.item("&Reload", [] { refresh(); }, 0, FL_F + 5);
+  m.item(_("&Reload"), [] { refresh(); }, 0, FL_F + 5);
   m.end_submenu();
 
-  m.submenu("&Go");
-  m.item("&Back", [] { go_back(); }, g_back->active() ? 0 : FL_MENU_INACTIVE, FL_ALT + FL_Left);
-  m.item("&Forward", [] { go_forward(); }, g_fwd->active() ? 0 : FL_MENU_INACTIVE, FL_ALT + FL_Right);
-  m.item("&Up", [] { go_up(); }, g_up->active() ? 0 : FL_MENU_INACTIVE, FL_ALT + FL_Up);
+  m.submenu(_("&Go"));
+  m.item(_("&Back"), [] { go_back(); }, g_back->active() ? 0 : FL_MENU_INACTIVE, FL_ALT + FL_Left);
+  m.item(_("&Forward"), [] { go_forward(); }, g_fwd->active() ? 0 : FL_MENU_INACTIVE, FL_ALT + FL_Right);
+  m.item(_("&Up"), [] { go_up(); }, g_up->active() ? 0 : FL_MENU_INACTIVE, FL_ALT + FL_Up);
   m.divider();
-  m.item("&Home", [] { navigate(fld::home_dir()); }, 0, FL_ALT + FL_Home);
-  m.item("&Trash", [] { navigate(TRASH_URI); });
+  m.item(_("&Home"), [] { navigate(fld::home_dir()); }, 0, FL_ALT + FL_Home);
+  m.item(_("&Trash"), [] { navigate(TRASH_URI); });
 #ifdef FLD_HAVE_GVFS
-  m.item("&Network", [] { navigate(NETWORK_URI); });
+  m.item(_("&Network"), [] { navigate(NETWORK_URI); });
 #endif
-  m.item("File &System", [] { navigate("/"); }, FL_MENU_DIVIDER);
-  m.item("&Location…", [] { edit_location(); }, 0, FL_CTRL + 'l');
+  m.item(_("File &System"), [] { navigate("/"); }, FL_MENU_DIVIDER);
+  m.item(_("&Location…"), [] { edit_location(); }, 0, FL_CTRL + 'l');
   m.end_submenu();
 
-  m.submenu("&Bookmarks");
-  m.item("&Bookmark This Folder", [] { add_bookmark(g_cwd); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + 'd');
+  m.submenu(_("&Bookmarks"));
+  m.item(_("&Bookmark This Folder"), [] { add_bookmark(g_cwd); }, trash || search ? FL_MENU_INACTIVE : 0, FL_CTRL + 'd');
   bool first = true;
   for (auto &p : g_place_list) {
     if (!p.bookmark) continue;
@@ -466,8 +467,8 @@ static void build_menu(fld::Menu &m, bool for_bar) {
   }
   m.end_submenu();
 
-  m.submenu("&Help");
-  m.item("&About Files", [] { fld::about_dialog("Files", "fl-files", "A file manager built with FLTK."); });
+  m.submenu(_("&Help"));
+  m.item(_("&About Files"), [] { fld::about_dialog(_("Files"), "fl-files", _("A file manager built with FLTK.")); });
   m.end_submenu();
 }
 
@@ -552,7 +553,7 @@ int main(int argc, char **argv) {
 
   const int W = 980, H = 640, TB = TOOLBAR_H, ST = STATUS_H;
   const fld::Palette &p = fld::palette();
-  g_win = new FilesWindow(W, H, "Files");
+  g_win = new FilesWindow(W, H, _("Files"));
   // the close button and Ctrl+Q close the window; Escape (FLTK's default) does not
   g_win->callback([](Fl_Widget *w, void *) {
     if (Fl::event() == FL_SHORTCUT && Fl::event_key() == FL_Escape) return;
@@ -564,54 +565,54 @@ int main(int argc, char **argv) {
   g_menubar->hide();
   fld::Toolbar *bar = g_toolbar = new fld::Toolbar(0, 0, W, TB);
   bar->color(p.bg);
-  g_back = bar->add_button("go-previous", "Back (Alt+Left)", [](Fl_Widget *, void *) { go_back(); }, nullptr);
-  g_fwd = bar->add_button("go-next", "Forward (Alt+Right)", [](Fl_Widget *, void *) { go_forward(); }, nullptr);
-  g_up = bar->add_button("go-up", "Parent folder (Alt+Up)", [](Fl_Widget *, void *) { go_up(); }, nullptr);
-  bar->add_button("go-home", "Home (Alt+Home)", [](Fl_Widget *, void *) { navigate(fld::home_dir()); }, nullptr);
+  g_back = bar->add_button("go-previous", _("Back (Alt+Left)"), [](Fl_Widget *, void *) { go_back(); }, nullptr);
+  g_fwd = bar->add_button("go-next", _("Forward (Alt+Right)"), [](Fl_Widget *, void *) { go_forward(); }, nullptr);
+  g_up = bar->add_button("go-up", _("Parent folder (Alt+Up)"), [](Fl_Widget *, void *) { go_up(); }, nullptr);
+  bar->add_button("go-home", _("Home (Alt+Home)"), [](Fl_Widget *, void *) { navigate(fld::home_dir()); }, nullptr);
   bar->add_separator();
   int px = bar->next_x();
   g_path = new Fl_Input(px, 7, W - px - 280, 28);
   g_path->when(FL_WHEN_ENTER_KEY_ALWAYS);
   g_path->callback([](Fl_Widget *w, void *) {
     std::string v = fld::trim(((Fl_Input *)w)->value());
-    if (v == "Trash" || v == "trash:///" || v == "trash:") navigate(TRASH_URI);
-    else if (v == "Network" || v == "network:///" || v == "network:") navigate(NETWORK_URI);
+    if (v == "Trash" || v == _("Trash") || v == "trash:///" || v == "trash:") navigate(TRASH_URI);
+    else if (v == "Network" || v == _("Network") || v == "network:///" || v == "network:") navigate(NETWORK_URI);
 #ifdef FLD_HAVE_GVFS
     else if (gv::looks_like_uri(v)) mount_and_go(v);
 #endif
     else if (fld::starts_with(v, "file://")) navigate(fld::uri_decode(v.substr(7)));
     else navigate(fld::expand_tilde(v));
   });
-  g_path->tooltip("Location (Ctrl+L)");
+  g_path->tooltip(_("Location (Ctrl+L)"));
   bar->add(g_path);
-  g_filter = new fld::SearchInput(W - 270, 7, 112, 28, "Filter");
+  g_filter = new fld::SearchInput(W - 270, 7, 112, 28, _("Filter"));
   g_filter->when(FL_WHEN_CHANGED);
   g_filter->callback([](Fl_Widget *, void *) { g_view->apply_filter_sort(); update_status(); });
-  g_filter->tooltip("Filter by name (Ctrl+F)");
+  g_filter->tooltip(_("Filter by name (Ctrl+F)"));
   bar->add(g_filter);
   fld::FlatButton *find_btn = new fld::FlatButton(W - 154, 3, 36, 36);
   find_btn->color(p.bg);
   find_btn->icon_name("system-search", 20);
   if (!fld::icon("system-search", 20)) find_btn->icon_name("edit-find", 20);
-  find_btn->tooltip("Find files and folders in this folder (Ctrl+Shift+F)");
+  find_btn->tooltip(_("Find files and folders in this folder (Ctrl+Shift+F)"));
   find_btn->callback([](Fl_Widget *, void *) { show_search_bar(!g_sbar->visible()); });
   bar->add(find_btn);
   fld::FlatButton *refresh_btn = new fld::FlatButton(W - 114, 3, 36, 36);
   refresh_btn->color(p.bg);
   refresh_btn->icon_name("view-refresh", 20);
-  refresh_btn->tooltip("Reload (F5)");
+  refresh_btn->tooltip(_("Reload (F5)"));
   refresh_btn->callback([](Fl_Widget *, void *) { refresh(); });
   bar->add(refresh_btn);
   g_view_btn = new fld::FlatButton(W - 76, 3, 36, 36);
   g_view_btn->color(p.bg);
-  g_view_btn->tooltip("Switch between icons and details (Ctrl+1 icons, Ctrl+2 compact, Ctrl+3 details)");
+  g_view_btn->tooltip(_("Switch between icons and details (Ctrl+1 icons, Ctrl+2 compact, Ctrl+3 details)"));
   g_view_btn->callback([](Fl_Widget *, void *) { set_view(V.view == VIEW_DETAILS ? VIEW_ICONS : VIEW_DETAILS); });
   bar->add(g_view_btn);
   fld::FlatButton *menu_btn = new fld::FlatButton(W - 40, 3, 36, 36);
   menu_btn->color(p.bg);
   menu_btn->icon_name("open-menu", 20);
   if (!fld::icon("open-menu", 20)) menu_btn->icon_name("preferences-system", 20);
-  menu_btn->tooltip("Menu");
+  menu_btn->tooltip(_("Menu"));
   menu_btn->callback([](Fl_Widget *, void *) {
     fld::Menu m;
     build_menu(m, false);
@@ -650,11 +651,11 @@ int main(int argc, char **argv) {
     if (line > 0 && line <= (int)g_place_list.size()) open_place(g_place_list[line - 1]);
   });
   g_places->clear_visible_focus();
-  g_empty_trash = new fld::FlatButton(6, H - ST - 38, S.sidebar_w - 12, 32, "Empty Trash");
+  g_empty_trash = new fld::FlatButton(6, H - ST - 38, S.sidebar_w - 12, 32, _("Empty Trash"));
   g_empty_trash->color(p.bg);
   g_empty_trash->icon_name("user-trash", 18);
   g_empty_trash->callback([](Fl_Widget *, void *) {
-    if (fl_choice("Permanently delete all items in the Trash?", "Cancel", "Empty Trash", nullptr) == 1) {
+    if (fl_choice("%s", _("Permanently delete all items in the Trash?"), _("Cancel"), _("Empty Trash"), nullptr) == 1) {
       fld::trash_empty();
       refresh();
     }
@@ -683,7 +684,7 @@ int main(int argc, char **argv) {
   Fl_Box *zbg = new Fl_Box(W - ZW, H - ST, ZW, ST);
   zbg->box(FL_FLAT_BOX);
   fld::FlatButton *zout = new fld::FlatButton(W - ZW + 4, H - ST + 1, 22, ST - 2, "\u2212");
-  zout->tooltip("Zoom Out (Ctrl+-)");
+  zout->tooltip(_("Zoom Out (Ctrl+-)"));
   zout->callback([](Fl_Widget *, void *) { zoom(-1); });
   g_zoom_slider = new Fl_Slider(W - ZW + 30, H - ST + 6, ZW - 60, ST - 12);
   g_zoom_slider->type(FL_HOR_NICE_SLIDER);
@@ -695,7 +696,7 @@ int main(int argc, char **argv) {
   g_zoom_slider->clear_visible_focus();
   g_zoom_slider->callback([](Fl_Widget *w, void *) { set_zoom((int)((Fl_Slider *)w)->value()); });
   fld::FlatButton *zin = new fld::FlatButton(W - 26, H - ST + 1, 22, ST - 2, "+");
-  zin->tooltip("Zoom In (Ctrl+=)");
+  zin->tooltip(_("Zoom In (Ctrl+=)"));
   zin->callback([](Fl_Widget *, void *) { zoom(1); });
   status_bar->resizable(g_status);
   status_bar->end();

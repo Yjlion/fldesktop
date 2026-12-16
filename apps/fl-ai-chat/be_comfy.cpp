@@ -1,6 +1,7 @@
 // ComfyUI: a workflow (in ComfyUI's API format) with %placeholders% is
 // filled in, queued, and its outputs fetched when it is done. Pictures and
 // sound both come this way.
+#include "fld/i18n.h"
 #include <ctime>
 #include <random>
 #include <unistd.h>
@@ -101,11 +102,11 @@ Result comfy_generate(const Job &job, Http &http, const Events &ev) {
   std::string text;
   fld::Json w;
   if (!fld::read_file(file, text) || !fld::Json::parse(text, w) || !w.is_object()) {
-    res.error = "The ComfyUI workflow " + fld::tilde(file) + " could not be read. Save it with “Export (API)”.";
+    res.error = fld::format(_("The ComfyUI workflow %s could not be read. Save it with “Export (API)”."), {fld::tilde(file)});
     return res;
   }
   if (uses(w, "%model%") && job.model.empty()) {
-    res.error = "Choose a model first.";
+    res.error = _("Choose a model first.");
     return res;
   }
   ComfyValues v;
@@ -123,14 +124,14 @@ Result comfy_generate(const Job &job, Http &http, const Events &ev) {
   v.denoise = p.denoise;
 
   if (init && uses(w, "%image%")) {
-    if (ev.status) ev.status("Sending the picture…");
+    if (ev.status) ev.status(_("Sending the picture…"));
     HttpRequest u = comfy_req(c, "POST", "/upload/image");
     u.headers = auth_headers(c);
     u.form = {{"image", "@" + init->path + ";type=" + init->mime}, {"overwrite", "true"}};
     HttpResponse ur = http.run(u);
     fld::Json uj;
     if (!ur.ok() || !fld::Json::parse(ur.body, uj) || !uj["name"].is_string()) {
-      res.error = ur.ok() ? "The picture could not be sent." : error_message(ur);
+      res.error = ur.ok() ? _("The picture could not be sent.") : error_message(ur);
       return res;
     }
     v.image = uj["subfolder"].as_string().empty() ? uj["name"].as_string()
@@ -139,12 +140,12 @@ Result comfy_generate(const Job &job, Http &http, const Events &ev) {
 
   HttpRequest r = comfy_req(c, "POST", "/prompt");
   r.body = fld::Json::object().set("prompt", comfy_fill(w, v)).set("client_id", "fl-ai-chat").dump();
-  if (ev.status) ev.status("Queued in ComfyUI…");
+  if (ev.status) ev.status(_("Queued in ComfyUI…"));
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j) || !j["prompt_id"].is_string()) {
     res.error = error_message(resp);
-    if (resp.ok()) res.error = "ComfyUI did not take the workflow.";
+    if (resp.ok()) res.error = _("ComfyUI did not take the workflow.");
     return res;
   }
   std::string id = j["prompt_id"].as_string();
@@ -158,7 +159,7 @@ Result comfy_generate(const Job &job, Http &http, const Events &ev) {
       d.body = fld::Json::object().set("delete", fld::Json::array().push(id)).dump();
       h.run(d);
       h.run(comfy_req(c, "POST", "/interrupt"));
-      res.error = "Stopped.";
+      res.error = _("Stopped.");
       return res;
     }
     HttpResponse h = http.run(comfy_req(c, "GET", "/history/" + id));
@@ -172,7 +173,7 @@ Result comfy_generate(const Job &job, Http &http, const Events &ev) {
       entry = hj[id];
       const fld::Json &st = entry["status"];
       if (st["status_str"].as_string() == "error") {
-        res.error = "The workflow failed in ComfyUI.";
+        res.error = _("The workflow failed in ComfyUI.");
         for (auto &m : st["messages"].items())
           if (m.is_array() && m.items().size() > 1 && m.items()[0].as_string() == "execution_error") {
             const fld::Json &d = m.items()[1];
@@ -183,8 +184,8 @@ Result comfy_generate(const Job &job, Http &http, const Events &ev) {
       if (st["completed"].as_bool() || !entry["outputs"].members().empty()) break;
     }
     if (ev.status)
-      ev.status(std::string(audio ? "Making the sound" : "Drawing") + "… " +
-                std::to_string((int)(time(nullptr) - start)) + " s");
+      ev.status(fld::format(audio ? _("Making the sound… %s s") : _("Drawing… %s s"),
+                            {std::to_string((int)(time(nullptr) - start))}));
   }
   for (auto &o : comfy_outputs(entry)) {
     std::string url = join_url(c.url, "/view?filename=" + url_encode(o.filename) +
@@ -198,7 +199,7 @@ Result comfy_generate(const Job &job, Http &http, const Events &ev) {
       res.error = e;
   }
   res.ok = !res.files.empty();
-  if (!res.ok && res.error.empty()) res.error = "The workflow saved no files.";
+  if (!res.ok && res.error.empty()) res.error = _("The workflow saved no files.");
   return res;
 }
 
@@ -220,7 +221,7 @@ bool comfy_models(const BackendConfig &c, Http &http, std::vector<std::string> &
       for (auto &m : names.items()[0].items())
         if (m.is_string()) models.push_back(m.as_string());
   }
-  if (models.empty()) err = "ComfyUI has no checkpoints";
+  if (models.empty()) err = _("ComfyUI has no checkpoints");
   return !models.empty();
 }
 

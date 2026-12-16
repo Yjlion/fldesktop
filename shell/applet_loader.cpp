@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "applet_loader.h"
 
 #include <algorithm>
@@ -45,7 +46,7 @@ std::vector<Loaded> load(const std::vector<std::string> &dirs, const std::vector
       void *h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
       if (!h) {
         const char *e = dlerror();
-        problem(path + ": " + (e ? e : "cannot be loaded"));
+        problem(path + ": " + (e ? e : _("cannot be loaded")));
         continue;
       }
       auto entry = (fld_applet_entry_fn)dlsym(h, FLD_APPLET_ENTRY);

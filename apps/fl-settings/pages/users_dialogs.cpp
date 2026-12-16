@@ -67,7 +67,7 @@ public:
   void update(const std::string &pw, const std::string &again) {
     if (pw.empty()) label("");
     else if (!again.empty() && again != pw) {
-      label("The passwords are not the same");
+      label(_("The passwords are not the same"));
       labelcolor(palette().danger);
     } else {
       int s = password_strength(pw);
@@ -133,7 +133,7 @@ struct NewUserDialog {
     std::string n = name->value(), a = p1->value(), b = p2->value();
     bool good = valid_full_name(full->value(), err) && valid_user_name(n, err);
     if (good && find_account(*existing, n)) {
-      err = "There is already a user called " + n + ".";
+      err = fld::format(_("There is already a user called %s."), {n});
       good = false;
     }
     if (good && !valid_password(a, err)) good = false;
@@ -149,26 +149,26 @@ struct NewUserDialog {
 };
 
 bool ask_new_user(const std::vector<Account> &existing, NewUser &out) {
-  Fl_Double_Window w(460, 330, "Add User");
+  Fl_Double_Window w(460, 330, _("Add User"));
   auto label = [](int y, const char *t) {
     Fl_Box *b = new Fl_Box(20, y, 140, 28, t);
     b->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
   };
   NewUserDialog c;
   c.existing = &existing;
-  label(20, "Full name:");
+  label(20, _("Full name:"));
   c.full = new Fl_Input(170, 20, 270, 28);
-  label(56, "User name:");
+  label(56, _("User name:"));
   c.name = new Fl_Input(170, 56, 270, 28);
   c.name->tooltip(_("Lower case letters, digits, - and _. It cannot be changed later."));
-  label(92, "Account type:");
+  label(92, _("Account type:"));
   Fl_Choice *type = new Fl_Choice(170, 92, 180, 28);
   type->add(_("Standard"));
   type->add(_("Administrator"));
   type->value(0);
-  label(128, "Password:");
+  label(128, _("Password:"));
   c.p1 = new Fl_Secret_Input(170, 128, 270, 28);
-  label(164, "Again:");
+  label(164, _("Again:"));
   c.p2 = new Fl_Secret_Input(170, 164, 270, 28);
   c.st = new StrengthBox(170, 196, 270, 22);
   c.msg = new Fl_Box(20, 222, 420, 40);
@@ -210,14 +210,14 @@ bool ask_new_user(const std::vector<Account> &existing, NewUser &out) {
 // Confirms removing a user; *remove_home is whether to delete their files.
 bool ask_remove(const Account &a, bool &remove_home) {
   bool done = false, ok = false;
-  Fl_Double_Window w(460, 200, "Remove User");
+  Fl_Double_Window w(460, 200, _("Remove User"));
   std::string who = a.real_name.empty() ? a.name : a.real_name + " (" + a.name + ")";
-  std::string text = "Remove " + who + "?\n\nThey will no longer be able to log in.";
+  std::string text = fld::format(_("Remove %s?\n\nThey will no longer be able to log in."), {who});
   Fl_Box *b = new Fl_Box(20, 16, 420, 70);
   b->copy_label(escape_at(text).c_str());
   b->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
   Fl_Check_Button *home = new fld::CheckButton(20, 96, 420, 26, nullptr);
-  std::string hl = "Also delete the home folder " + a.home + " and all the files in it";
+  std::string hl = fld::format(_("Also delete the home folder %s and all the files in it"), {a.home});
   home->copy_label(escape_at(hl).c_str());
   home->value(0);
   Fl_Button *cancel = new Fl_Button(240, 150, 95, 30, _("Cancel"));
@@ -266,9 +266,9 @@ std::vector<std::string> stock_pictures() {
 
 std::string browse_picture() {
   FileDialogOptions o;
-  o.title = "User Picture";
+  o.title = _("User Picture");
   o.folder = user_dir("PICTURES");
-  o.filters.push_back({"Images", {"*.png", "*.jpg", "*.jpeg", "*.svg"}, {}});
+  o.filters.push_back({_("Images"), {"*.png", "*.jpg", "*.jpeg", "*.svg"}, {}});
   FileDialogResult r = run_file_dialog(o);
   return r.ok && !r.paths.empty() ? r.paths[0] : "";
 }
@@ -290,8 +290,8 @@ std::string pick_picture() {
   int rows = ((int)faces.size() + cols - 1) / cols, shown = std::min(rows, 4);
   int sb = rows > shown ? Fl::scrollbar_size() : 0;
   int W = 2 * pad + cols * cell + sb, H = pad + 28 + shown * cell + 12 + 28 + pad;
-  Fl_Double_Window w(W, H, "User Picture");
-  Fl_Box head(pad, pad, W - 2 * pad, 24, "Choose a picture, or a photo of your own:");
+  Fl_Double_Window w(W, H, _("User Picture"));
+  Fl_Box head(pad, pad, W - 2 * pad, 24, _("Choose a picture, or a photo of your own:"));
   head.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   Fl_Scroll sc(pad, pad + 28, cols * cell + sb, shown * cell);
   sc.type(Fl_Scroll::VERTICAL);
@@ -320,12 +320,12 @@ std::string pick_picture() {
     }, &slots[i]);
   }
   sc.end();
-  Fl_Button browse(pad, H - pad - 28, 120, 28, "Browse…");
+  Fl_Button browse(pad, H - pad - 28, 120, 28, _("Browse…"));
   browse.callback([](Fl_Widget *, void *d) {
     ((Ctx *)d)->browse = true;
     ((Ctx *)d)->done = true;
   }, &c);
-  Fl_Button cancel(W - pad - 100, H - pad - 28, 100, 28, "Cancel");
+  Fl_Button cancel(W - pad - 100, H - pad - 28, 100, 28, _("Cancel"));
   cancel.callback([](Fl_Widget *, void *d) { ((Ctx *)d)->done = true; }, &c);
   w.end();
   run_modal(&w, &c.done);
@@ -337,27 +337,27 @@ std::string pick_picture() {
 // Fingerprints of a user (fprintd): the enrolled fingers, enrolling one more
 // with the reader's stages, deleting them all.
 void fingerprint_dialog(const std::string &user) {
-  Fl_Double_Window d(440, 380, "Fingerprints");
+  Fl_Double_Window d(440, 380, _("Fingerprints"));
   d.set_modal();
-  Fl_Box head(16, 10, 408, 26, "Fingers that unlock the screen and log in:");
+  Fl_Box head(16, 10, 408, 26, _("Fingers that unlock the screen and log in:"));
   head.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   Fl_Hold_Browser list(16, 40, 408, 120);
-  Fl_Choice finger(110, 172, 200, 28, "New finger:");
+  Fl_Choice finger(110, 172, 200, 28, _("New finger:"));
   for (auto &f : fprint::all_fingers()) finger.add(fprint::finger_label(f).c_str());
   finger.value(0);
-  Fl_Button enroll(318, 172, 106, 28, "Enroll…");
+  Fl_Button enroll(318, 172, 106, 28, _("Enroll…"));
   Fl_Progress progress(16, 212, 408, 20);
   progress.minimum(0);
   progress.maximum(1);
   progress.selection_color(palette().accent);
   Fl_Box status(16, 238, 408, 44, "");
   status.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
-  Fl_Box note(16, 284, 408, 40, "Logging in with a finger needs pam_fprintd in the PAM setup of greetd and polkit.");
+  Fl_Box note(16, 284, 408, 40, _("Logging in with a finger needs pam_fprintd in the PAM setup of greetd and polkit."));
   note.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
   note.labelsize(11);
   note.labelcolor(palette().fg_dim);
-  Fl_Button del(16, 336, 120, 30, "Delete All…");
-  Fl_Button close(324, 336, 100, 30, "Close");
+  Fl_Button del(16, 336, 120, 30, _("Delete All…"));
+  Fl_Button close(324, 336, 100, 30, _("Close"));
   struct Ctx {
     std::string user;
     Fl_Hold_Browser *list;
@@ -383,7 +383,7 @@ void fingerprint_dialog(const std::string &user) {
     if (c->enroll) return;
     std::string f = fprint::all_fingers()[(size_t)std::max(0, c->finger->value())];
     c->progress->value(0);
-    c->say("Starting…");
+    c->say(_("Starting…"));
     c->enroll.reset(new fprint::Enroll(c->user, f, [c](int stage, int stages, const std::string &t, bool done, bool ok) {
       c->progress->value(stages > 0 ? (float)stage / stages : 0);
       c->say(t);

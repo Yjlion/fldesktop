@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "gst_player.h"
 #include "webhelpers.h"
 
@@ -36,12 +37,12 @@ bool Player::ensure_engine() {
   if (playbin_) return true;
   if (!init_error_.empty()) return false;
   if (!fgst::init(&init_error_)) {
-    if (init_error_.empty()) init_error_ = "GStreamer could not be initialized";
+    if (init_error_.empty()) init_error_ = _("GStreamer could not be initialized");
     return false;
   }
   playbin_ = gst_element_factory_make("playbin", "player");
   if (!playbin_) {
-    init_error_ = "The GStreamer \"playbin\" element is missing (install the GStreamer base plugins).";
+    init_error_ = _("The GStreamer \"playbin\" element is missing (install the GStreamer base plugins).");
     return false;
   }
   gst_object_ref_sink(playbin_);
@@ -292,7 +293,7 @@ bool Player::save_playlist(const std::string &path, std::string &err) const {
   }
   bool pls = fld::lower(fld::extension(path)) == "pls";
   if (!fld::write_file(path, pls ? media::write_pls(entries) : media::write_m3u(entries))) {
-    err = "Could not write " + path;
+    err = fld::format(_("Could not write %s"), {path});
     return false;
   }
   return true;
@@ -352,7 +353,7 @@ void Player::find_folder_cover() {
 
 void Player::start_item(int i, bool play) {
   if (!ensure_engine()) {
-    if (on_error) on_error("Could not start the GStreamer playback engine: " + init_error_);
+    if (on_error) on_error(fld::format(_("Could not start the GStreamer playback engine: %s"), {init_error_}));
     return;
   }
   const Item &item = list_[(size_t)i];
@@ -487,7 +488,7 @@ void Player::resolve_and_start(int i, bool play) {
       job->err = "yt-dlp is not available. It is downloaded when the player starts (Python 3 is needed), "
                  "or install it yourself.";
     } else {
-      job->err = !errors.empty() ? errors.back() : !lines.empty() ? lines.back() : "yt-dlp could not find a stream";
+      job->err = !errors.empty() ? errors.back() : !lines.empty() ? lines.back() : _("yt-dlp could not find a stream");
       // usually: the site changed and yt-dlp did not keep up
       if (webhelpers::load_state().manage) job->err += " (yt-dlp may be out of date: checking for a new one)";
     }
@@ -520,7 +521,7 @@ void Player::set_state_playing(bool playing) {
     gst_element_set_state(playbin_, GST_STATE_PAUSED);
   } else {
     GstStateChangeReturn r = gst_element_set_state(playbin_, playing ? GST_STATE_PLAYING : GST_STATE_PAUSED);
-    if (r == GST_STATE_CHANGE_FAILURE && on_error) on_error("The file could not be played.");
+    if (r == GST_STATE_CHANGE_FAILURE && on_error) on_error(_("The file could not be played."));
   }
   if (on_state) on_state();
 }
@@ -803,7 +804,7 @@ bool Player::screenshot(const std::string &dir, std::string &saved, std::string 
   gst_caps_unref(png);
   gst_sample_unref(sample);
   if (!out) {
-    err = e ? e->message : "Could not convert the frame";
+    err = e ? e->message : _("Could not convert the frame");
     if (e) g_error_free(e);
     return false;
   }
@@ -818,7 +819,7 @@ bool Player::screenshot(const std::string &dir, std::string &saved, std::string 
     saved = base + ".png";
     for (int n = 2; fld::file_exists(saved); n++) saved = base + "-" + std::to_string(n) + ".png";
     ok = fld::write_file(saved, std::string((const char *)map.data, map.size));
-    if (!ok) err = "Could not write " + saved;
+    if (!ok) err = fld::format(_("Could not write %s"), {saved});
     gst_buffer_unmap(buf, &map);
   }
   gst_sample_unref(out);

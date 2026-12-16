@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fw_ui.h"
 
 #include <FL/Fl.H>
@@ -21,39 +22,39 @@
 namespace fw {
 
 void FirewallView::done_cb(const std::string &err) {
-  if (!err.empty()) fl_alert("The firewall could not be changed.\n\n%s", err.c_str());
+  if (!err.empty()) fl_alert(_("The firewall could not be changed.\n\n%s"), err.c_str());
 }
 
 FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   status_ = new Fl_Box(X, Y, W - 330, 26);
   status_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   status_->labelfont(FL_HELVETICA_BOLD);
-  reload_ = new Fl_Button(X + W - 324, Y, 100, 28, "Reload");
-  reload_->tooltip("Load the permanent configuration again (drops changes made only for now)");
+  reload_ = new Fl_Button(X + W - 324, Y, 100, 28, _("Reload"));
+  reload_->tooltip(_("Load the permanent configuration again (drops changes made only for now)"));
   reload_->callback([](Fl_Widget *, void *) { Client::get().reload(done_cb); });
-  to_perm_ = new Fl_Button(X + W - 218, Y, 218, 28, "Keep Current Rules");
-  to_perm_->tooltip("Save the running configuration as the permanent one");
+  to_perm_ = new Fl_Button(X + W - 218, Y, 218, 28, _("Keep Current Rules"));
+  to_perm_->tooltip(_("Save the running configuration as the permanent one"));
   to_perm_->callback([](Fl_Widget *, void *) { Client::get().runtime_to_permanent(done_cb); });
-  default_zone_ = new Fl_Choice(X + 150, Y + 34, 200, 28, "Default zone:");
+  default_zone_ = new Fl_Choice(X + 150, Y + 34, 200, 28, _("Default zone:"));
   default_zone_->callback([](Fl_Widget *w, void *d) {
     FirewallView *v = (FirewallView *)d;
     int i = ((Fl_Choice *)w)->value();
     if (v->filling_ || i < 0 || i >= (int)v->zone_names_.size()) return;
     Client::get().set_default_zone(v->zone_names_[i], done_cb);
   }, this);
-  panic_ = new fld::CheckButton(X + 370, Y + 34, 330, 28, "Panic mode: block all network traffic");
+  panic_ = new fld::CheckButton(X + 370, Y + 34, 330, 28, _("Panic mode: block all network traffic"));
   panic_->callback([](Fl_Widget *w, void *d) {
     FirewallView *v = (FirewallView *)d;
     bool on = ((Fl_Check_Button *)w)->value();
-    if (on && fl_choice("Block all network traffic of this computer?\nOpen connections break at once.",
-                        "Cancel", "Block Everything", nullptr) != 1) {
+    if (on && fl_choice("%s", _("Block all network traffic of this computer?\nOpen connections break at once."),
+                        _("Cancel"), _("Block Everything"), nullptr) != 1) {
       ((Fl_Check_Button *)w)->value(0);
       return;
     }
     (void)v;
     Client::get().set_panic(on, done_cb);
   }, this);
-  permanent_ = new fld::CheckButton(X, Y + 66, 420, 26, "Save changes permanently (also after a restart)");
+  permanent_ = new fld::CheckButton(X, Y + 66, 420, 26, _("Save changes permanently (also after a restart)"));
   permanent_->value(1);
   zones_ = new Fl_Hold_Browser(X, Y + 100, 170, H - 100);
   zones_->textsize(fld::ui_size(14));
@@ -74,7 +75,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   tabs_ = new fld::Tabs(dx, Y + 158, dw, H - 158);
   int ty = Y + 188, th = H - 188;
   // services
-  Fl_Group *g1 = new Fl_Group(dx, ty, dw, th, "Services");
+  Fl_Group *g1 = new Fl_Group(dx, ty, dw, th, _("Services"));
   services_ = new Fl_Check_Browser(dx + 6, ty + 6, dw - 12, th - 12);
   services_->textsize(fld::ui_size(13));
   services_->when(FL_WHEN_CHANGED);
@@ -91,23 +92,23 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   g1->resizable(services_);
   g1->end();
   // ports
-  Fl_Group *g2 = new Fl_Group(dx, ty, dw, th, "Ports");
+  Fl_Group *g2 = new Fl_Group(dx, ty, dw, th, _("Ports"));
   ports_ = new Fl_Hold_Browser(dx + 6, ty + 6, dw - 130, th - 12);
   ports_->textsize(fld::ui_size(13));
-  Fl_Button *padd = new Fl_Button(dx + dw - 118, ty + 6, 112, 28, "Add…");
+  Fl_Button *padd = new Fl_Button(dx + dw - 118, ty + 6, 112, 28, _("Add…"));
   padd->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
     if (!v->zone()) return;
-    const char *t = fl_input("Port to open (for example 8080/tcp, 27000-27100/udp):", "");
+    const char *t = fl_input("%s", _("Port to open (for example 8080/tcp, 27000-27100/udp):"), "");
     if (!t || !*t) return;
     std::string port, proto;
     if (!parse_port(t, port, proto)) {
-      fl_alert("\"%s\" is not a port. Give a number or a range and tcp or udp, like 8080/tcp.", t);
+      fl_alert(_("\"%s\" is not a port. Give a number or a range and tcp or udp, like 8080/tcp."), t);
       return;
     }
     Client::get().port(v->zone_, port, proto, true, v->permanent(), done_cb);
   }, this);
-  Fl_Button *prm = new Fl_Button(dx + dw - 118, ty + 40, 112, 28, "Remove");
+  Fl_Button *prm = new Fl_Button(dx + dw - 118, ty + 40, 112, 28, _("Remove"));
   prm->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
     const Zone *z = v->zone();
@@ -118,14 +119,14 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   g2->resizable(ports_);
   g2->end();
   // interfaces and sources
-  Fl_Group *g3 = new Fl_Group(dx, ty, dw, th, "Interfaces && Sources");
+  Fl_Group *g3 = new Fl_Group(dx, ty, dw, th, _("Interfaces && Sources"));
   int half = (th - 12) / 2;
-  Fl_Box *il = new Fl_Box(dx + 6, ty + 6, 300, 22, "Network interfaces in this zone");
+  Fl_Box *il = new Fl_Box(dx + 6, ty + 6, 300, 22, _("Network interfaces in this zone"));
   il->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   ifaces_ = new Fl_Hold_Browser(dx + 6, ty + 30, dw - 250, half - 30);
   ifaces_->textsize(fld::ui_size(13));
   iface_zone_ = new Fl_Choice(dx + dw - 238, ty + 30, 232, 28);
-  iface_zone_->tooltip("Move an interface of the computer to this zone");
+  iface_zone_->tooltip(_("Move an interface of the computer to this zone"));
   iface_zone_->callback([](Fl_Widget *w, void *d) {
     FirewallView *v = (FirewallView *)d;
     int i = ((Fl_Choice *)w)->value();
@@ -133,7 +134,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
     if (v->filling_ || i <= 0 || i > (int)st.interfaces.size() || !v->zone()) return;
     Client::get().interface_zone(st.interfaces[i - 1], v->zone_, v->permanent(), done_cb);
   }, this);
-  Fl_Button *irm = new Fl_Button(dx + dw - 238, ty + 64, 232, 28, "Remove from Zone");
+  Fl_Button *irm = new Fl_Button(dx + dw - 238, ty + 64, 232, 28, _("Remove from Zone"));
   irm->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
     const Zone *z = v->zone();
@@ -141,19 +142,19 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
     if (!z || i < 0 || i >= (int)z->interfaces.size()) return;
     Client::get().interface_zone(z->interfaces[i], "", v->permanent(), done_cb);
   }, this);
-  Fl_Box *sl = new Fl_Box(dx + 6, ty + half + 6, 400, 22, "Source addresses (IP or network, e.g. 192.168.1.0/24)");
+  Fl_Box *sl = new Fl_Box(dx + 6, ty + half + 6, 400, 22, _("Source addresses (IP or network, e.g. 192.168.1.0/24)"));
   sl->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   sources_ = new Fl_Hold_Browser(dx + 6, ty + half + 30, dw - 250, th - half - 36);
   sources_->textsize(fld::ui_size(13));
-  Fl_Button *sadd = new Fl_Button(dx + dw - 238, ty + half + 30, 232, 28, "Add Source…");
+  Fl_Button *sadd = new Fl_Button(dx + dw - 238, ty + half + 30, 232, 28, _("Add Source…"));
   sadd->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
     if (!v->zone()) return;
-    const char *t = fl_input("Address or network whose traffic belongs to this zone:", "192.168.1.0/24");
+    const char *t = fl_input("%s", _("Address or network whose traffic belongs to this zone:"), "192.168.1.0/24");
     if (!t || !*fld::trim(t).c_str()) return;
     Client::get().source(v->zone_, fld::trim(t), true, v->permanent(), done_cb);
   }, this);
-  Fl_Button *srm = new Fl_Button(dx + dw - 238, ty + half + 64, 232, 28, "Remove Source");
+  Fl_Button *srm = new Fl_Button(dx + dw - 238, ty + half + 64, 232, 28, _("Remove Source"));
   srm->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
     const Zone *z = v->zone();
@@ -163,30 +164,30 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   }, this);
   g3->end();
   // masquerading and port forwarding
-  Fl_Group *g4 = new Fl_Group(dx, ty, dw, th, "Forwarding");
-  masq_ = new fld::CheckButton(dx + 6, ty + 6, dw - 12, 26, "Masquerading (share this computer's connection, NAT)");
+  Fl_Group *g4 = new Fl_Group(dx, ty, dw, th, _("Forwarding"));
+  masq_ = new fld::CheckButton(dx + 6, ty + 6, dw - 12, 26, _("Masquerading (share this computer's connection, NAT)"));
   masq_->callback([](Fl_Widget *w, void *d) {
     FirewallView *v = (FirewallView *)d;
     if (v->filling_ || !v->zone()) return;
     Client::get().masquerade(v->zone_, ((Fl_Check_Button *)w)->value(), v->permanent(), done_cb);
   }, this);
-  Fl_Box *fl = new Fl_Box(dx + 6, ty + 40, 300, 22, "Port forwarding");
+  Fl_Box *fl = new Fl_Box(dx + 6, ty + 40, 300, 22, _("Port forwarding"));
   fl->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   forwards_ = new Fl_Hold_Browser(dx + 6, ty + 64, dw - 130, th - 70);
   forwards_->textsize(fld::ui_size(13));
   forwards_->format_char(0);
-  Fl_Button *fadd = new Fl_Button(dx + dw - 118, ty + 64, 112, 28, "Add…");
+  Fl_Button *fadd = new Fl_Button(dx + dw - 118, ty + 64, 112, 28, _("Add…"));
   fadd->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
     if (!v->zone()) return;
-    const char *t = fl_input("Incoming port (e.g. 8080/tcp):", "");
+    const char *t = fl_input("%s", _("Incoming port (e.g. 8080/tcp):"), "");
     if (!t || !*t) return;
     ForwardPort f;
     if (!parse_port(t, f.port, f.protocol)) {
-      fl_alert("\"%s\" is not a port.", t);
+      fl_alert(_("\"%s\" is not a port."), t);
       return;
     }
-    const char *to = fl_input("Forward to (port, or address:port):", "80");
+    const char *to = fl_input("%s", _("Forward to (port, or address:port):"), "80");
     if (!to || !*to) return;
     std::string dest = fld::trim(to);
     size_t c = dest.rfind(':');
@@ -198,7 +199,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
     }
     Client::get().forward_port(v->zone_, f, true, v->permanent(), done_cb);
   }, this);
-  Fl_Button *frm = new Fl_Button(dx + dw - 118, ty + 98, 112, 28, "Remove");
+  Fl_Button *frm = new Fl_Button(dx + dw - 118, ty + 98, 112, 28, _("Remove"));
   frm->callback([](Fl_Widget *, void *d) {
     FirewallView *v = (FirewallView *)d;
     const Zone *z = v->zone();
@@ -222,7 +223,7 @@ FirewallView::FirewallView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   empty_->align(FL_ALIGN_INSIDE | FL_ALIGN_CENTER | FL_ALIGN_WRAP);
   empty_->labelcolor(fld::palette().fg_dim);
   empty_->hide();
-  unlock_ = new Fl_Button(X + W / 2 - 70, Y + H / 2 + 60, 140, 30, "Unlock...");
+  unlock_ = new Fl_Button(X + W / 2 - 70, Y + H / 2 + 60, 140, 30, _("Unlock..."));
   unlock_->callback([](Fl_Widget *, void *) { Client::get().unlock(); });
   unlock_->hide();
   end();
@@ -248,23 +249,23 @@ void FirewallView::refresh() {
     status_->labelcolor(fld::palette().fg);
     switch (st.status) {
     case Status::Connecting:
-      status_->label("Firewall");
-      empty_->label("Connecting to the firewall service...");
+      status_->label(_("Firewall"));
+      empty_->label(_("Connecting to the firewall service..."));
       break;
     case Status::NotAuthorized:
-      status_->label("The firewall is on");
-      empty_->label("The firewall is running, but the system's policy needs an administrator\n"
-                    "password to show its settings.");
+      status_->label(_("The firewall is on"));
+      empty_->label(_("The firewall is running, but the system's policy needs an administrator\n"
+                    "password to show its settings."));
       break;
     default:
-      status_->label("The firewall is not running");
-      empty_->label("firewalld is not running.\n\nInstall firewalld and start firewalld.service to use the firewall.");
+      status_->label(_("The firewall is not running"));
+      empty_->label(_("firewalld is not running.\n\nInstall firewalld and start firewalld.service to use the firewall."));
     }
     redraw();
     return;
   }
   filling_ = true;
-  status_s_ = std::string(st.panic ? "Panic mode: all traffic is blocked" : "The firewall is on") +
+  status_s_ = std::string(st.panic ? _("Panic mode: all traffic is blocked") : _("The firewall is on")) +
               (st.version.empty() ? "" : "  (firewalld " + st.version + ")");
   status_->copy_label(status_s_.c_str());
   status_->labelcolor(st.panic ? fld::palette().danger : fld::palette().fg);
@@ -337,7 +338,7 @@ void FirewallView::fill_zone() {
   sources_->clear();
   for (auto &s : z->sources) sources_->add(s.c_str());
   iface_zone_->clear();
-  iface_zone_->add("Add an interface…");
+  iface_zone_->add(_("Add an interface…"));
   for (auto &i : st.interfaces) {
     std::string in;
     for (auto &oz : st.zones)

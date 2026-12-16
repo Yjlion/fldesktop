@@ -27,15 +27,15 @@ struct Kind {
 
 const std::vector<Kind> &kinds() {
   static const std::vector<Kind> k = {
-      {"Web browser:", {"x-scheme-handler/https", "x-scheme-handler/http", "text/html"}, "WebBrowser"},
-      {"Mail:", {"x-scheme-handler/mailto"}, "Email"},
-      {"Files:", {"inode/directory"}, "FileManager"},
-      {"Text editor:", {"text/plain"}, "TextEditor"},
-      {"Images:", {"image/png", "image/jpeg", "image/gif", "image/svg+xml", "image/bmp", "image/webp"}, "Viewer"},
-      {"Music:", {"audio/mpeg", "audio/ogg", "audio/flac", "audio/x-wav"}, "Audio"},
-      {"Video:", {"video/mp4", "video/x-matroska", "video/webm"}, "Video"},
-      {"PDF documents:", {"application/pdf"}, "Viewer"},
-      {"E-books and comics:", {"application/epub+zip", "application/vnd.comicbook+zip"}, "Viewer"},
+      {N_("Web browser:"), {"x-scheme-handler/https", "x-scheme-handler/http", "text/html"}, "WebBrowser"},
+      {N_("Mail:"), {"x-scheme-handler/mailto"}, "Email"},
+      {N_("Files:"), {"inode/directory"}, "FileManager"},
+      {N_("Text editor:"), {"text/plain"}, "TextEditor"},
+      {N_("Images:"), {"image/png", "image/jpeg", "image/gif", "image/svg+xml", "image/bmp", "image/webp"}, "Viewer"},
+      {N_("Music:"), {"audio/mpeg", "audio/ogg", "audio/flac", "audio/x-wav"}, "Audio"},
+      {N_("Video:"), {"video/mp4", "video/x-matroska", "video/webm"}, "Video"},
+      {N_("PDF documents:"), {"application/pdf"}, "Viewer"},
+      {N_("E-books and comics:"), {"application/epub+zip", "application/vnd.comicbook+zip"}, "Viewer"},
   };
   return k;
 }
@@ -64,7 +64,7 @@ public:
           apps.push_back(a);
           ids.insert(a.id);
         }
-      f.row(kind.label, 28, wx, wy, ww);
+      f.row(_(kind.label), 28, wx, wy, ww);
       Fl_Choice *c = new Fl_Choice(wx, wy, ww, 28);
       DesktopEntry def;
       bool have_def = default_app_for_mime(kind.mimes[0], def);

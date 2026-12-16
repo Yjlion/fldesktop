@@ -23,6 +23,7 @@
 #include <xkbcommon/xkbcommon.h>
 
 #include "compat.h"
+#include "round_geom.h"
 #include "snap.h"
 #include "rules.h"
 #include "session.h"
@@ -157,6 +158,7 @@ struct flwm_config {
 	uint32_t active_title, inactive_title, active_text, inactive_text, border_color;
 	bool accent_border; /* the focused window's border in the accent colour */
 	bool shadows;       /* soft shadows under windows */
+	int corner_radius;  /* rounded window corners; -1: only the title bar's (7) */
 	bool animations;    /* windows fade in (anim.h); off: reduce motion */
 	char *font; /* pango font description, e.g. "Sans Bold 10" */
 	bool panel_top;
@@ -435,16 +437,34 @@ struct flwm_decor {
 	struct wlr_scene_tree *tree;
 	struct wlr_scene_buffer *title;     /* rendered title bar */
 	struct wlr_scene_rect *border[4];   /* visible 1px border: top/bottom/left/right */
+	struct wlr_scene_buffer *bottom;    /* the bottom border with rounded corners (corner_radius) */
 	struct wlr_scene_rect *handle[8];   /* invisible resize handles */
-	struct wlr_scene_rect *shadow[3];   /* soft drop shadow, below everything */
+	struct wlr_scene_rect *shadow[3][3]; /* soft drop shadow, below everything: [ring][left, right, bottom] */
 	struct flwm_node_desc title_desc;
 	struct flwm_node_desc handle_desc[8];
 	int width, height;                  /* content size the decor was built for */
 	bool active;
 	bool shadowed;                      /* shadow shown (not maximized or snapped) */
+	int radius;                         /* the bottom corners' radius it was built for */
 	char *title_text;
 	float scale;
 	int hover_button; /* enum flwm_decor_part under the pointer */
+};
+
+/* round.c: the client's buffer shown through strips with the corners cut */
+struct flwm_round {
+	struct wlr_scene_tree *tree;      /* the strips, below the surfaces */
+	struct wlr_scene_buffer *main;    /* the client's own buffer node, drawn with opacity 0 */
+	struct wl_listener main_destroy;
+	struct wlr_scene_buffer **strips;
+	struct round_strip shape[ROUND_MAX_STRIPS];
+	int nstrips;
+	struct wlr_buffer *buffer;        /* what the strips show */
+	struct wlr_fbox src;
+	int r, w, h, x, y;
+	bool opaque;
+	bool stale;                       /* the client's node went: start again */
+	float opacity;                    /* the window's opacity (rules, fading in) */
 };
 
 struct flwm_view {
@@ -457,6 +477,7 @@ struct flwm_view {
 	struct wlr_scene_tree *surface_tree;
 	struct flwm_node_desc desc;
 	struct flwm_decor decor;
+	struct flwm_round round;
 	bool ssd;          /* we draw decorations */
 	bool mapped;
 	bool minimized, maximized, fullscreen;
@@ -703,6 +724,16 @@ void view_set_above(struct flwm_view *view, bool above);
 /* decor.c */
 void decor_create(struct flwm_view *view);
 void decor_update(struct flwm_view *view);
+
+/* round.c: rounded window corners ([appearance] corner_radius) */
+/* the radius the window gets now (0: square: maximized, snapped...) */
+int view_corner_radius(struct flwm_view *view);
+void view_round_update(struct flwm_view *view);
+/* all windows, before each frame: follows the clients' new buffers */
+void views_round_update(struct flwm_server *server);
+/* the window's opacity (fading in, rules) for the strips that show it */
+void view_round_set_opacity(struct flwm_view *view, float opacity);
+void view_round_finish(struct flwm_view *view);
 void decor_destroy(struct flwm_view *view);
 void decor_set_hover(struct flwm_view *view, enum flwm_decor_part part);
 enum flwm_decor_part decor_part_at(struct flwm_view *view, double lx, double ly);

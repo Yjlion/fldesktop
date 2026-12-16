@@ -2,6 +2,7 @@
 // colour, a wallpaper, the panel at the top or bottom, the keyboard layout,
 // and Flathub for more applications. Every choice is saved at once (the same
 // settings as in fl-settings) and can be changed there later.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -80,7 +81,7 @@ void update_buttons() {
   for (; i < g_pages.size(); i++)
     if (g_wiz->value() == g_pages[i]) break;
   i == 0 ? g_back->deactivate() : g_back->activate();
-  g_next->label(i + 1 == g_pages.size() ? "Done" : "Next");
+  g_next->label(i + 1 == g_pages.size() ? _("Done") : _("Next"));
 }
 
 void finish() {
@@ -91,7 +92,7 @@ void finish() {
 // ---- the pages ----------------------------------------------------------------------------
 
 void look_page() {
-  Fl_Group *g = page("How should it look?", "Light or dark, and a colour for buttons and selections.");
+  Fl_Group *g = page(_("How should it look?"), _("Light or dark, and a colour for buttons and selections."));
   fld::Ini ini;
   ini.load(desktop_ini());
   bool dark = fld::lower(ini.get("Appearance", "Theme", "light")) == "dark";
@@ -112,7 +113,7 @@ void look_page() {
       fl_rectf(x() + 20, y() + h() - 44, 70, 24);
       fl_color(fg);
       fl_font(FL_HELVETICA_BOLD, 16);
-      fl_draw(dark ? "Dark" : "Light", x() + 20, y() + 40, 100, 30, FL_ALIGN_LEFT);
+      fl_draw(dark ? _("Dark") : _("Light"), x() + 20, y() + 40, 100, 30, FL_ALIGN_LEFT);
     }
   };
   ThemeBtn *l = new ThemeBtn(40, 130, false), *d = new ThemeBtn(290, 130, true);
@@ -122,7 +123,7 @@ void look_page() {
   };
   l->callback(cb);
   d->callback(cb);
-  Fl_Box *al = new Fl_Box(40, 300, 200, 26, "Accent colour:");
+  Fl_Box *al = new Fl_Box(40, 300, 200, 26, _("Accent colour:"));
   al->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   int x = 40;
   std::string cur = ini.get("Appearance", "Accent", "#3584e4");
@@ -144,7 +145,7 @@ void look_page() {
 }
 
 void wallpaper_page() {
-  Fl_Group *g = page("A wallpaper", "Pick a picture for the desktop. Settings > Appearance has more choices.");
+  Fl_Group *g = page(_("A wallpaper"), _("Pick a picture for the desktop. Settings > Appearance has more choices."));
   Fl_Scroll *sc = new Fl_Scroll(40, 130, W - 80, H - 60 - 150);
   sc->type(Fl_Scroll::VERTICAL);
   std::vector<std::string> dirs = {fld::fld_data_dir() + "/backgrounds", "/usr/share/backgrounds"};
@@ -175,14 +176,14 @@ void wallpaper_page() {
       y += th + 8;
     }
   }
-  if (pics.empty()) new Fl_Box(40, 130, W - 80, 40, "No pictures found in the backgrounds folders.");
+  if (pics.empty()) new Fl_Box(40, 130, W - 80, 40, _("No pictures found in the backgrounds folders."));
   sc->end();
   g->end();
 }
 
 void panel_page() {
-  Fl_Group *g = page("Where should the panel be?",
-                     "The panel holds the applications button, the open windows, the clock and the status icons.");
+  Fl_Group *g = page(_("Where should the panel be?"),
+                     _("The panel holds the applications button, the open windows, the clock and the status icons."));
   fld::Ini ini;
   ini.load(wm_ini());
   bool top = fld::lower(ini.get("behaviour", "panel_position", "bottom")) == "top";
@@ -198,7 +199,7 @@ void panel_page() {
       fl_rectf(x() + 4, top ? y() + 4 : y() + h() - 22, w() - 8, 18);
       fl_color(FL_WHITE);
       fl_font(FL_HELVETICA_BOLD, 16);
-      fl_draw(top ? "At the top" : "At the bottom", x(), y(), w(), h(), FL_ALIGN_CENTER);
+      fl_draw(top ? _("At the top") : _("At the bottom"), x(), y(), w(), h(), FL_ALIGN_CENTER);
     }
   };
   PanelBtn *b = new PanelBtn(40, 140, false), *t = new PanelBtn(290, 140, true);
@@ -212,9 +213,9 @@ void panel_page() {
 }
 
 void keyboard_page() {
-  Fl_Group *g = page("Your keyboard", "The layout of the keys. More layouts and a key to switch between them are in "
-                                      "Settings > Input > Keyboard.");
-  Fl_Choice *c = new Fl_Choice(160, 140, 400, 30, "Layout:");
+  Fl_Group *g = page(_("Your keyboard"), _("The layout of the keys. More layouts and a key to switch between them are in "
+                                      "Settings > Input > Keyboard."));
+  Fl_Choice *c = new Fl_Choice(160, 140, 400, 30, _("Layout:"));
   static std::vector<std::string> codes;
   codes.clear();
   fld::Ini ini;
@@ -253,18 +254,18 @@ void keyboard_page() {
     ini.save(wm_ini());
     fld::reload_wm();
   });
-  Fl_Input *t = new Fl_Input(160, 190, 400, 30, "Try it:");
-  t->tooltip("Type here to see the layout");
+  Fl_Input *t = new Fl_Input(160, 190, 400, 30, _("Try it:"));
+  t->tooltip(_("Type here to see the layout"));
   g->end();
 }
 
 void apps_page() {
-  Fl_Group *g = page("More applications", "fldesktop comes with its own small applications. More come from your "
-                                          "distribution's packages and from Flathub.");
+  Fl_Group *g = page(_("More applications"), _("fldesktop comes with its own small applications. More come from your "
+                                          "distribution's packages and from Flathub."));
   bool have_flatpak = !fld::which("flatpak").empty();
-  Fl_Check_Button *fh = new fld::CheckButton(40, 140, W - 80, 28, "Add Flathub, the app store for Linux (flatpak)");
+  Fl_Check_Button *fh = new fld::CheckButton(40, 140, W - 80, 28, _("Add Flathub, the app store for Linux (flatpak)"));
   if (!have_flatpak) {
-    fh->label("Flathub: install flatpak to use it");
+    fh->label(_("Flathub: install flatpak to use it"));
     fh->deactivate();
   }
   fh->callback([](Fl_Widget *w, void *) {
@@ -273,9 +274,9 @@ void apps_page() {
     int rc = fld::run_capture(welcome::flathub_command(), out);
     if (rc != 0) {
       ((Fl_Check_Button *)w)->value(0);
-      fl_alert("Flathub could not be added: %s", fld::trim(out).c_str());
+      fl_alert(_("Flathub could not be added: %s"), fld::trim(out).c_str());
     } else {
-      w->label("Flathub is added");
+      w->label(_("Flathub is added"));
       w->deactivate();
     }
   });
@@ -290,11 +291,11 @@ void apps_page() {
   launch("Packages", "fl-packages");
   launch("Settings", "fl-settings");
   Fl_Box *tips = new Fl_Box(40, 250, W - 80, 160,
-                            "Tips:\n"
+                            _("Tips:\n"
                             "  Super+Space opens the applications.\n"
                             "  Super+arrows put a window in half or a quarter of the screen.\n"
                             "  Super+L locks the screen; Print takes a screenshot.\n"
-                            "  Right-click almost anything for more.");
+                            "  Right-click almost anything for more."));
   tips->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP);
   g->end();
 }
@@ -313,25 +314,25 @@ int main(int argc, char **argv) {
   if (first_run && fld::file_exists(welcome::done_marker(fld::fld_config_dir()))) return 0;
   fld::init_app("fl-welcome", argc, argv);
   fl_register_images();
-  g_win = new Fl_Double_Window(W, H, "Welcome");
+  g_win = new Fl_Double_Window(W, H, _("Welcome"));
   g_wiz = new Fl_Wizard(0, 0, W, H - 60);
   {
-    Fl_Group *g = page("Welcome to fldesktop", nullptr);
+    Fl_Group *g = page(_("Welcome to fldesktop"), nullptr);
     Fl_Box *logo = new Fl_Box(40, 90, 128, 128);
     logo->image(fld::icon_first({"fldesktop", "start-here"}, 128));
     Fl_Box *t = new Fl_Box(190, 90, W - 230, 200,
-                           "A light desktop built with FLTK.\n\nThis short tour sets the look, a wallpaper, "
+                           _("A light desktop built with FLTK.\n\nThis short tour sets the look, a wallpaper, "
                            "the panel and the keyboard. It takes a minute, and you can change everything "
-                           "later in Settings.");
+                           "later in Settings."));
     t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
     // the live system (live-boot mounts its medium at /run/live) can be
     // installed from here; the live image ships the installer
     if (fld::is_dir("/run/live") && !fld::which("fldesktop-install").empty()) {
       Fl_Box *live = new Fl_Box(190, 300, W - 230, 50,
-                                "You are trying fldesktop from the live system: nothing is saved. "
-                                "Install it to keep it.");
+                                _("You are trying fldesktop from the live system: nothing is saved. "
+                                "Install it to keep it."));
       live->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
-      Fl_Button *inst = new fld::ReturnButton(190, 356, 220, 34, "Install to Disk…");
+      Fl_Button *inst = new fld::ReturnButton(190, 356, 220, 34, _("Install to Disk…"));
       inst->shortcut(0);
       inst->callback([](Fl_Widget *, void *) { fld::spawn({"fldesktop-install"}); });
     }
@@ -343,20 +344,20 @@ int main(int argc, char **argv) {
   keyboard_page();
   apps_page();
   {
-    Fl_Group *g = page("All set", "Enjoy fldesktop. Settings has everything this tour did, and much more.");
-    Fl_Button *s = new Fl_Button(40, 140, 180, 34, "Open Settings");
+    Fl_Group *g = page(_("All set"), _("Enjoy fldesktop. Settings has everything this tour did, and much more."));
+    Fl_Button *s = new Fl_Button(40, 140, 180, 34, _("Open Settings"));
     s->callback([](Fl_Widget *, void *) { fld::spawn({"fl-settings"}); });
     g->end();
   }
   g_wiz->end();
-  Fl_Button *skip = new Fl_Button(20, H - 46, 120, 32, "Skip the Tour");
+  Fl_Button *skip = new Fl_Button(20, H - 46, 120, 32, _("Skip the Tour"));
   skip->callback([](Fl_Widget *, void *) { finish(); });
-  g_back = new Fl_Button(W - 250, H - 46, 110, 32, "Back");
+  g_back = new Fl_Button(W - 250, H - 46, 110, 32, _("Back"));
   g_back->callback([](Fl_Widget *, void *) {
     g_wiz->prev();
     update_buttons();
   });
-  g_next = new fld::ReturnButton(W - 130, H - 46, 110, 32, "Next");
+  g_next = new fld::ReturnButton(W - 130, H - 46, 110, 32, _("Next"));
   g_next->callback([](Fl_Widget *, void *) {
     if (g_wiz->value() == g_pages.back()) {
       finish();

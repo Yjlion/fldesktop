@@ -1,3 +1,5 @@
+# fl-panel runs the notification server itself (fld/notify_server.h); this is
+# the same server for when no panel runs, started by D-Bus activation
 if(TARGET fld-glib)
   add_executable(fl-notifyd main.cpp)
   target_link_libraries(fl-notifyd PRIVATE fld-glib)
@@ -6,8 +8,6 @@ if(TARGET fld-glib)
                  ${CMAKE_CURRENT_BINARY_DIR}/org.fldesktop.Notifyd.service @ONLY)
   install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.fldesktop.Notifyd.service
           DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
-  install(FILES ${CMAKE_SOURCE_DIR}/data/autostart/fl-notifyd.desktop
-          DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/xdg/autostart)
 else()
   message(STATUS "glib/gio not found: not building fl-notifyd")
 endif()

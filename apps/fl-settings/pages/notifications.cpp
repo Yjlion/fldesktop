@@ -48,7 +48,7 @@ public:
     timeout->step(1);
     timeout->value(cfg.ini.get_int("Notifications", "Timeout", 6));
     timeout->callback([](Fl_Widget *, void *d) { ((NotificationsPage *)d)->save(); }, this);
-    Fl_Box *sec = new Fl_Box(wx + 86, wy, 120, 28, "seconds");
+    Fl_Box *sec = new Fl_Box(wx + 86, wy, 120, 28, _("seconds"));
     sec->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
     f.note(_("Programs may ask for another time. Critical notifications stay until closed."));
     Fl_Button *test = nullptr;
@@ -56,9 +56,9 @@ public:
     test = new Fl_Button(wx, wy, 180, 28, _("Send a Test Notification"));
     test->callback([](Fl_Widget *, void *) {
       Notification n;
-      n.app_name = "Settings";
-      n.summary = "Test notification";
-      n.body = "Notifications are working.";
+      n.app_name = _("Settings");
+      n.summary = _("Test notification");
+      n.body = _("Notifications are working.");
       n.icon = "fl-settings";
       n.transient = true;
       notify(n);
@@ -71,7 +71,7 @@ public:
     history->step(10);
     history->value(cfg.ini.get_int("Notifications", "HistorySize", 100));
     history->callback([](Fl_Widget *, void *d) { ((NotificationsPage *)d)->save(); }, this);
-    Fl_Box *nn = new Fl_Box(wx + 86, wy, 160, 28, "notifications");
+    Fl_Box *nn = new Fl_Box(wx + 86, wy, 160, 28, _("notifications"));
     nn->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
     f.row("", 28, wx, wy, ww);
     Fl_Button *clear = new Fl_Button(wx, wy, 140, 28, _("Clear History"));
@@ -97,6 +97,8 @@ public:
       p->save();
     }, this);
     fill();
+    f.space(8);
+    reset_page_button(f.widget_x(), f.y(), {{notify_ini_path(), {{"Notifications", "DoNotDisturb"}, {"Notifications", "Timeout"}, {"Notifications", "HistorySize"}, {"Notifications", "Muted"}}}});
     g->end();
     end();
   }
@@ -114,9 +116,9 @@ public:
         if (!e.app.empty() && std::find(apps.begin(), apps.end(), e.app) == apps.end() &&
             std::find(muted_apps.begin(), muted_apps.end(), e.app) == muted_apps.end())
           apps.push_back(e.app);
-      std::string hint = apps.empty() ? "" : "Recent: " + join(apps, ", ");
+      std::string hint = apps.empty() ? "" : "\n" + format(_("Recent: %s"), {join(apps, ", ")});
       const char *name = fl_input("%s", apps.empty() ? "" : apps[0].c_str(),
-                                  ("Application name as it appears in notifications.\n" + hint).c_str());
+                                  (std::string(_("Application name as it appears in notifications.")) + hint).c_str());
       if (!name || !*trim(name).c_str()) return;
       muted_apps.push_back(trim(name));
       fill();

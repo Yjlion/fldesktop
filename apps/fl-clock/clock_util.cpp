@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "clock_util.h"
 
 #include <map>
@@ -88,15 +89,15 @@ time_t next_ring(const Alarm &a, time_t now) {
 }
 
 std::string days_text(int days) {
-  if (days == 0) return "Once";
-  if (days == 0x7f) return "Every day";
-  if (days == 0x3e) return "Weekdays";
-  if (days == 0x41) return "Weekends";
-  static const char *n[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+  if (days == 0) return _("Once");
+  if (days == 0x7f) return _("Every day");
+  if (days == 0x3e) return _("Weekdays");
+  if (days == 0x41) return _("Weekends");
+  static const char *n[] = {N_("Sun"), N_("Mon"), N_("Tue"), N_("Wed"), N_("Thu"), N_("Fri"), N_("Sat")};
   std::string o;
   // Monday first
   for (int i : {1, 2, 3, 4, 5, 6, 0})
-    if (days & (1 << i)) o += (o.empty() ? "" : " ") + std::string(n[i]);
+    if (days & (1 << i)) o += (o.empty() ? "" : " ") + std::string(_(n[i]));
   return o;
 }
 

@@ -46,6 +46,12 @@
 #include "desktop/searchweb.h"
 #include "desktop/search.h"
 #include "desktop/textinput.h"
+#include "netsurf/core_window.h"
+#include "desktop/global_history.h"
+#include "desktop/hotlist.h"
+#include "desktop/cookie_manager.h"
+#include "desktop/local_history.h"
+#include "desktop/page-info.h"
 
 #ifndef NETSURF_HOMEPAGE
 #define NETSURF_HOMEPAGE "about:welcome"
@@ -68,6 +74,7 @@ _Static_assert((int)NSFL_POINTER_PROGRESS == (int)GUI_POINTER_PROGRESS && (int)N
 static char **respaths;
 static char *config_dir_s;
 static char *urls_path; /* the visited addresses (url_file is not an option of every front end) */
+static char *hotlist_path; /* the bookmarks */
 
 /* ------------------------------------------------------------------ */
 /* misc                                                                */
@@ -86,10 +93,17 @@ static nserror nsfl_launch(struct nsurl *url)
 	return NSERROR_OK;
 }
 
+static nserror nsfl_present_cookies(const char *search)
+{
+	nsfl_cookies_show(search);
+	return NSERROR_OK;
+}
+
 static struct gui_misc_table misc_table = {
 	.schedule = nsfl_schedule,
 	.quit = nsfl_quit,
 	.launch_url = nsfl_launch,
+	.present_cookies = nsfl_present_cookies,
 };
 
 /* ------------------------------------------------------------------ */
@@ -598,6 +612,9 @@ int nsfl_core_init(const char *resources, const char *config_dir, const char *ca
 		free(engines);
 	}
 	search_web_select_provider(nsoption_int(search_provider));
+	/* the bookmarks: kept in the Hotlist file, saved as they change */
+	if (netsurf_mkpath(&hotlist_path, NULL, 2, config_dir, "Hotlist") == NSERROR_OK)
+		hotlist_init(hotlist_path, hotlist_path);
 	return 0;
 }
 
@@ -617,6 +634,8 @@ int nsfl_core_poll(void (*watch)(int fd, int read, int write))
 
 void nsfl_core_finish(void)
 {
+	if (hotlist_path != NULL)
+		hotlist_fini();
 	netsurf_exit();
 	nsoption_finalise(nsoptions, nsoptions_default);
 	nsfl_fetch_filetype_fin();
@@ -817,4 +836,210 @@ char *nsfl_bw_url(struct browser_window *bw)
 {
 	nsurl *u = browser_window_access_url(bw);
 	return strdup(u ? nsurl_access(u) : "");
+}
+
+/* ------------------------------------------------------------------ */
+/* core windows: the lists and panels the core draws itself            */
+
+static nserror cw_invalidate(struct core_window *cw, const struct rect *r)
+{
+	if (r == NULL)
+		nsfl_cw_invalidate(cw, 1, 0, 0, 0, 0);
+	else
+		nsfl_cw_invalidate(cw, 0, r->x0, r->y0, r->x1, r->y1);
+	return NSERROR_OK;
+}
+
+static nserror cw_update_size(struct core_window *cw, int w, int h)
+{
+	nsfl_cw_update_size(cw, w, h);
+	return NSERROR_OK;
+}
+
+static nserror cw_set_scroll(struct core_window *cw, int x, int y)
+{
+	nsfl_cw_set_scroll(cw, x, y);
+	return NSERROR_OK;
+}
+
+static nserror cw_get_scroll(const struct core_window *cw, int *x, int *y)
+{
+	nsfl_cw_get_scroll((void *)cw, x, y);
+	return NSERROR_OK;
+}
+
+static nserror cw_get_dimensions(const struct core_window *cw, int *w, int *h)
+{
+	nsfl_cw_get_dimensions((void *)cw, w, h);
+	return NSERROR_OK;
+}
+
+static nserror cw_drag_status(struct core_window *cw, core_window_drag_status ds)
+{
+	(void)cw;
+	(void)ds;
+	return NSERROR_OK;
+}
+
+static struct core_window_callback_table cw_table = {
+	.invalidate = cw_invalidate,
+	.update_size = cw_update_size,
+	.set_scroll = cw_set_scroll,
+	.get_scroll = cw_get_scroll,
+	.get_window_dimensions = cw_get_dimensions,
+	.drag_status = cw_drag_status,
+};
+
+void *nsfl_cw_open(int kind, void *cw, struct browser_window *bw)
+{
+	static int one; /* the session of the windows the core keeps only once */
+	nserror err = NSERROR_BAD_PARAMETER;
+	void *session = &one;
+	switch (kind) {
+	case NSFL_CW_HISTORY:
+		err = global_history_init(&cw_table, cw);
+		break;
+	case NSFL_CW_BOOKMARKS:
+		err = hotlist_manager_init(&cw_table, cw);
+		break;
+	case NSFL_CW_COOKIES:
+		err = cookie_manager_init(&cw_table, cw);
+		break;
+	case NSFL_CW_LOCAL_HISTORY: {
+		struct local_history_session *s = NULL;
+		err = local_history_init(&cw_table, cw, bw, &s);
+		session = s;
+		break;
+	}
+	case NSFL_CW_PAGE_INFO: {
+		struct page_info *pi = NULL;
+		err = page_info_create(&cw_table, cw, bw, &pi);
+		session = pi;
+		break;
+	}
+	}
+	return err == NSERROR_OK ? session : NULL;
+}
+
+void nsfl_cw_close(int kind, void *s)
+{
+	switch (kind) {
+	case NSFL_CW_HISTORY: global_history_fini(); break;
+	case NSFL_CW_BOOKMARKS: hotlist_manager_fini(); break;
+	case NSFL_CW_COOKIES: cookie_manager_fini(); break;
+	case NSFL_CW_LOCAL_HISTORY: local_history_fini(s); break;
+	case NSFL_CW_PAGE_INFO: page_info_destroy(s); break;
+	}
+}
+
+void nsfl_cw_redraw(int kind, void *s, int x, int y, int cx0, int cy0, int cx1, int cy1)
+{
+	struct rect clip = {.x0 = cx0, .y0 = cy0, .x1 = cx1, .y1 = cy1};
+	struct redraw_context ctx = {.interactive = true, .background_images = true, .plot = &plotters};
+	switch (kind) {
+	case NSFL_CW_HISTORY: global_history_redraw(x, y, &clip, &ctx); break;
+	case NSFL_CW_BOOKMARKS: hotlist_redraw(x, y, &clip, &ctx); break;
+	case NSFL_CW_COOKIES: cookie_manager_redraw(x, y, &clip, &ctx); break;
+	case NSFL_CW_LOCAL_HISTORY: local_history_redraw(s, x, y, &clip, &ctx); break;
+	case NSFL_CW_PAGE_INFO: page_info_redraw(s, x, y, &clip, &ctx); break;
+	}
+}
+
+bool nsfl_cw_mouse(int kind, void *s, int state, int x, int y)
+{
+	bool did = false;
+	switch (kind) {
+	case NSFL_CW_HISTORY: global_history_mouse_action(state, x, y); break;
+	case NSFL_CW_BOOKMARKS: hotlist_mouse_action(state, x, y); break;
+	case NSFL_CW_COOKIES: cookie_manager_mouse_action(state, x, y); break;
+	case NSFL_CW_LOCAL_HISTORY:
+		/* a click on an entry goes there */
+		local_history_mouse_action(s, state, x, y);
+		did = (state & (BROWSER_MOUSE_CLICK_1 | BROWSER_MOUSE_CLICK_2)) != 0;
+		break;
+	case NSFL_CW_PAGE_INFO: page_info_mouse_action(s, state, x, y, &did); break;
+	}
+	return did;
+}
+
+bool nsfl_cw_key(int kind, void *s, uint32_t key)
+{
+	switch (kind) {
+	case NSFL_CW_HISTORY: return global_history_keypress(key);
+	case NSFL_CW_BOOKMARKS: return hotlist_keypress(key);
+	case NSFL_CW_COOKIES: return cookie_manager_keypress(key);
+	case NSFL_CW_LOCAL_HISTORY: return local_history_keypress(s, key);
+	case NSFL_CW_PAGE_INFO: return page_info_keypress(s, (int32_t)key);
+	}
+	return false;
+}
+
+bool nsfl_cw_size(int kind, void *s, int *w, int *h)
+{
+	switch (kind) {
+	case NSFL_CW_LOCAL_HISTORY: return local_history_get_size(s, w, h) == NSERROR_OK;
+	case NSFL_CW_PAGE_INFO: return page_info_get_size(s, w, h) == NSERROR_OK;
+	}
+	return false;
+}
+
+void nsfl_cw_tree(int kind, int expand, int only_folders)
+{
+	nserror (*ex)(bool) = NULL, (*co)(bool) = NULL;
+	switch (kind) {
+	case NSFL_CW_HISTORY: ex = global_history_expand, co = global_history_contract; break;
+	case NSFL_CW_BOOKMARKS: ex = hotlist_expand, co = hotlist_contract; break;
+	case NSFL_CW_COOKIES: ex = cookie_manager_expand, co = cookie_manager_contract; break;
+	default: return;
+	}
+	if (expand)
+		ex(only_folders != 0);
+	else
+		co(only_folders == 0); /* contract(all) */
+}
+
+void nsfl_cookies_search(const char *text)
+{
+	cookie_manager_set_search_string(text);
+}
+
+void nsfl_bookmarks_add_folder(void)
+{
+	hotlist_add_folder(NULL, false, 0);
+}
+
+void nsfl_bookmarks_edit(void)
+{
+	hotlist_edit_selection();
+}
+
+int nsfl_bw_bookmarked(struct browser_window *bw)
+{
+	nsurl *url = browser_window_access_url(bw);
+	return url != NULL && hotlist_has_url(url);
+}
+
+int nsfl_bw_bookmark(struct browser_window *bw, int add)
+{
+	nsurl *url = browser_window_access_url(bw);
+	if (url == NULL)
+		return -1;
+	if (!add) {
+		hotlist_remove_url(url);
+		return 0;
+	}
+	return hotlist_add_url(url) == NSERROR_OK ? 0 : -1;
+}
+
+int nsfl_bw_page_state(struct browser_window *bw)
+{
+	switch (browser_window_get_page_info_state(bw)) {
+	case PAGE_STATE_INTERNAL: return NSFL_PAGE_INTERNAL;
+	case PAGE_STATE_LOCAL: return NSFL_PAGE_LOCAL;
+	case PAGE_STATE_INSECURE: return NSFL_PAGE_INSECURE;
+	case PAGE_STATE_SECURE_OVERRIDE:
+	case PAGE_STATE_SECURE_ISSUES: return NSFL_PAGE_WARNING;
+	case PAGE_STATE_SECURE: return NSFL_PAGE_SECURE;
+	default: return NSFL_PAGE_INTERNAL;
+	}
 }

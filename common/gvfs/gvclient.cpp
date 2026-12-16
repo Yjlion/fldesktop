@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "gvclient.h"
 
 #include <gio/gio.h>
@@ -257,7 +258,7 @@ void volume_mounted(GObject *src, GAsyncResult *res, gpointer data) {
       g_object_unref(root);
       g_object_unref(m);
     }
-    if (path.empty()) err = "The device is mounted, but it cannot be opened as a folder: gvfs-fuse is not running.";
+    if (path.empty()) err = _("The device is mounted, but it cannot be opened as a folder: gvfs-fuse is not running.");
   }
   report(*done, err, path);
   schedule_rebuild();
@@ -362,7 +363,7 @@ void Client::mount_volume(const std::string &id, DoneValue done) {
   fld::glib_call([id, done] {
     auto it = g_volumes.find(id);
     if (it == g_volumes.end()) {
-      report(done, "The device is gone.", "");
+      report(done, _("The device is gone."), "");
       return;
     }
     GMountOperation *op = new_operation();

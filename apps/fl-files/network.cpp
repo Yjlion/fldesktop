@@ -1,4 +1,5 @@
 // fl-files: network locations (GVfs)
+#include "fld/i18n.h"
 #include "files_app.h"
 
 // ---------------------------------------------------------------------------
@@ -19,12 +20,12 @@ void mount_and_go(const std::string &uri, int where) {
     return;
   }
   std::string name = gv::display_name_for_uri(uri);
-  g_status->copy_label(fld::escape_at("Connecting to " + name + "…").c_str());
+  g_status->copy_label(fld::escape_at(fld::format(_("Connecting to %s…"), {name})).c_str());
   gv::Client::get().mount_uri(uri, [uri, name, where](const std::string &err, const std::string &path) {
     update_status();
     if (err == gv::kCancelled) return;
     if (!err.empty()) {
-      fl_alert("Could not open %s:\n%s", fld::escape_at(uri).c_str(), fld::escape_at(err).c_str());
+      fl_alert(_("Could not open %s:\n%s"), fld::escape_at(uri).c_str(), fld::escape_at(err).c_str());
       return;
     }
     gv::Client::get().refresh();
@@ -33,7 +34,7 @@ void mount_and_go(const std::string &uri, int where) {
   });
 #else
   (void)where;
-  fl_alert("fl-files was built without GVfs: it cannot open %s.", fld::escape_at(uri).c_str());
+  fl_alert(_("fl-files was built without GVfs: it cannot open %s."), fld::escape_at(uri).c_str());
 #endif
 }
 
@@ -49,7 +50,7 @@ void connect_to_server() {
   bool bookmark = false;
   std::string uri = connect_dialog(recent, bookmark);
   if (!uri.empty() && !gv::looks_like_uri(uri)) {
-    fl_alert("\"%s\" is not a server address.\nIt starts with the kind of server, for example smb://, sftp:// or ftp://.",
+    fl_alert(_("\"%s\" is not a server address.\nIt starts with the kind of server, for example smb://, sftp:// or ftp://."),
              fld::escape_at(uri).c_str());
     uri.clear();
   }
@@ -64,7 +65,7 @@ void connect_to_server() {
   if (bookmark) add_bookmark_uri(uri, gv::display_name_for_uri(uri));
   mount_and_go(uri);
 #else
-  fl_alert("fl-files was built without GVfs support.");
+  fl_alert("%s", _("fl-files was built without GVfs support."));
 #endif
 }
 

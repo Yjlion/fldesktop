@@ -1,4 +1,5 @@
 // fl-edit: language server commands (completion, definition, format, rename, problems)
+#include "fld/i18n.h"
 #include "edit_app.h"
 
 // ---- language server commands ----------------------------------------------------------
@@ -13,12 +14,12 @@ static void status_note(const std::string &msg) {
 
 static bool need_server(Doc *d) {
   if (d && d->lsp && !lspc::name(d->lsp).empty()) return true;
-  if (!S.lsp) status_note("Language servers are turned off (Options menu)");
-  else if (d && d->path.empty()) status_note("Save the file first: language servers work on files");
+  if (!S.lsp) status_note(_("Language servers are turned off (Options menu)"));
+  else if (d && d->path.empty()) status_note(_("Save the file first: language servers work on files"));
   else {
     std::vector<std::string> cmd = lsp::default_server(d ? d->lsp_lang() : "");
-    status_note(cmd.empty() ? "No language server is known for this language"
-                            : "No language server running (is " + cmd[0] + " installed?)");
+    status_note(cmd.empty() ? std::string(_("No language server is known for this language"))
+                            : fld::format(_("No language server running (is %s installed?)"), {cmd[0]}));
   }
   return false;
 }
@@ -43,7 +44,7 @@ static void show_completion(Doc *d, int pos, const std::vector<lsp::CompletionIt
     if (shown.size() >= 40) break;
   }
   if (shown.empty()) {
-    status_note("No completions");
+    status_note(_("No completions"));
     return;
   }
   std::vector<std::string> labels;
@@ -103,7 +104,7 @@ void go_to_definition() {
   d->lsp_position(d->ed->insert_position(), line, col);
   lspc::definition(d->lsp, d->path, line, col, [](const std::vector<lsp::Location> &locs) {
     if (locs.empty()) {
-      status_note("No definition found");
+      status_note(_("No definition found"));
       return;
     }
     const lsp::Location &l = locs[0];
@@ -136,9 +137,9 @@ void format_document() {
   d->lsp_flush();
   lspc::format(d->lsp, d->path, S.tab_width, S.spaces, [d](const std::vector<lsp::TextEdit> &edits) {
     if (doc_index(d) < 0) return;
-    if (edits.empty()) status_note("Nothing to change (or the server cannot format this file)");
-    else if (!apply_lsp_edits(d, edits)) status_note("The server's changes did not fit the text");
-    else status_note("Formatted");
+    if (edits.empty()) status_note(_("Nothing to change (or the server cannot format this file)"));
+    else if (!apply_lsp_edits(d, edits)) status_note(_("The server's changes did not fit the text"));
+    else status_note(_("Formatted"));
   });
 }
 
@@ -152,7 +153,7 @@ void rename_symbol() {
   char *w = d->buf->text_range(a, b);
   std::string word = w;
   free(w);
-  const char *nn = fl_input("Rename %s to:", word.c_str(), word.empty() ? "the symbol" : word.c_str());
+  const char *nn = fl_input(_("Rename %s to:"), word.c_str(), word.empty() ? "the symbol" : word.c_str());
   if (!nn || !*nn || word == nn) return;
   std::string new_name = nn;
   d->lsp_position(pos, line, col);
@@ -169,7 +170,7 @@ void rename_symbol() {
       Doc *t = current();
       if (t && t->path == fld::abs_path(f.first) && apply_lsp_edits(t, f.second)) changed++;
     }
-    status_note("Renamed in " + std::to_string(changed) + (changed == 1 ? " file" : " files") + " (not saved yet)");
+    status_note(fld::format(P_("Renamed in %s file (not saved yet)", "Renamed in %s files (not saved yet)", changed), {std::to_string(changed)}));
   });
 }
 
@@ -177,7 +178,7 @@ void rename_symbol() {
 void next_problem(bool back) {
   Doc *d = current();
   if (!d || d->diags.empty()) {
-    status_note("No problems");
+    status_note(_("No problems"));
     return;
   }
   int pos = d->ed->insert_position();

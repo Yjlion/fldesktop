@@ -1,5 +1,6 @@
 // fl-fonts: the installed fonts. Preview them with any text and size,
 // install font files for yourself and remove the ones you installed.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -65,7 +66,7 @@ std::vector<fonts::Face> list_faces() {
     FcPatternGetInteger(fs->fonts[i], FC_WEIGHT, 0, &weight);
     FcPatternGetInteger(fs->fonts[i], FC_SLANT, 0, &slant);
     if (!fam || !file) continue;
-    out.push_back({(const char *)fam, style ? (const char *)style : "Regular", (const char *)file, weight, slant});
+    out.push_back({(const char *)fam, style ? (const char *)style : _("Regular"), (const char *)file, weight, slant});
   }
   if (fs) FcFontSetDestroy(fs);
   FcObjectSetDestroy(os);
@@ -109,7 +110,7 @@ public:
       yy += 18;
       fl_font(fi, sz);
       fl_color(p.fg);
-      std::string sample = *g_sample->value() ? g_sample->value() : "The quick brown fox jumps over the lazy dog";
+      std::string sample = *g_sample->value() ? g_sample->value() : _("The quick brown fox jumps over the lazy dog");
       fl_push_clip(x(), yy, w(), sz + 14);
       fl_draw(sample.c_str(), x() + 16, yy + sz);
       fl_pop_clip();
@@ -171,7 +172,7 @@ void refresh_cache() {
 
 void install() {
   Fl_Native_File_Chooser fc;
-  fc.title("Install Fonts");
+  fc.title(_("Install Fonts"));
   fc.type(Fl_Native_File_Chooser::BROWSE_MULTI_FILE);
   fc.filter("Fonts\t*.{ttf,otf,ttc,otc,woff,woff2,pfb,TTF,OTF}");
   std::string dl = fld::user_dir("DOWNLOAD");
@@ -186,21 +187,21 @@ void install() {
     if (!fld::read_file(src, data, 64u << 20)) continue;
     if (fld::write_file(fonts::install_path(user_dir(), src), data)) n++;
   }
-  status("Installed " + std::to_string(n) + " font file(s); updating the font list…");
+  status(fld::format(P_("Installed %s font file; updating the font list…", "Installed %s font files; updating the font list…", n), {std::to_string(n)}));
   refresh_cache();
 }
 
 void remove_family() {
   const fonts::Family *f = selected();
   if (!f || !f->user) return;
-  if (fl_choice("Remove the font \"%s\" (%d file(s))? Programs that use it will pick another font.", "Cancel",
-                "Remove", nullptr, f->name.c_str(), (int)f->faces.size()) != 1)
+  if (fl_choice(_("Remove the font \"%s\" (%d file(s))? Programs that use it will pick another font."), _("Cancel"),
+                _("Remove"), nullptr, f->name.c_str(), (int)f->faces.size()) != 1)
     return;
   // every file of the family (also the styles merged away as duplicates)
   for (const fonts::Face &face : list_faces())
     if (fld::trim(face.family.substr(0, face.family.find(','))) == f->name && fonts::is_user_font(face.file, home()))
       unlink(face.file.c_str());
-  status("Removed " + f->name + "; updating the font list…");
+  status(fld::format(_("Removed %s; updating the font list…"), {f->name}));
   refresh_cache();
 }
 
@@ -220,15 +221,15 @@ int main(int argc, char **argv) {
     if (a[0] != '-') to_install.push_back(fld::abs_path(a));
   }
   const int W = 1000, H = 640, LW = 300;
-  g_win = new Fl_Double_Window(W, H, "Fonts");
-  g_search = new Fl_Input(60, 8, LW - 68, 28, "Find:");
+  g_win = new Fl_Double_Window(W, H, _("Fonts"));
+  g_search = new Fl_Input(60, 8, LW - 68, 28, _("Find:"));
   g_search->when(FL_WHEN_CHANGED);
   g_search->callback([](Fl_Widget *, void *) { fill(); });
-  g_mono_only = new fld::CheckButton(8, 40, 130, 24, "Monospace");
+  g_mono_only = new fld::CheckButton(8, 40, 130, 24, _("Monospace"));
   g_mono_only->callback([](Fl_Widget *, void *) { fill(); });
-  g_mine_only = new fld::CheckButton(140, 40, 150, 24, "Installed by me");
+  g_mine_only = new fld::CheckButton(140, 40, 150, 24, _("Installed by me"));
   g_mine_only->callback([](Fl_Widget *, void *) { fill(); });
-  g_sample = new Fl_Input(LW + 70, 8, W - LW - 300, 28, "Sample:");
+  g_sample = new Fl_Input(LW + 70, 8, W - LW - 300, 28, _("Sample:"));
   g_sample->value("The quick brown fox jumps over the lazy dog");
   g_sample->when(FL_WHEN_CHANGED);
   g_sample->callback([](Fl_Widget *, void *) { g_preview->redraw(); });
@@ -237,7 +238,7 @@ int main(int argc, char **argv) {
   g_size->bounds(8, 96);
   g_size->step(1);
   g_size->value(28);
-  g_size->tooltip("Size");
+  g_size->tooltip(_("Size"));
   g_size->callback([](Fl_Widget *, void *) { relayout_preview(); });
   Fl_Tile *tile = new Fl_Tile(0, 70, W, H - 70 - 66);
   g_list = new Fl_Hold_Browser(0, 70, LW, H - 70 - 66);
@@ -253,13 +254,13 @@ int main(int argc, char **argv) {
   g_preview = new Preview(LW, 70, W - LW - 16, H - 70 - 66);
   g_pscroll->end();
   tile->end();
-  Fl_Button *inst = new Fl_Button(8, H - 62, 130, 30, "Install Fonts…");
-  inst->tooltip("Copy font files to " "~/.local/share/fonts (for you only)");
+  Fl_Button *inst = new Fl_Button(8, H - 62, 130, 30, _("Install Fonts…"));
+  inst->tooltip(_("Copy font files to " "~/.local/share/fonts (for you only)"));
   inst->callback([](Fl_Widget *, void *) { install(); });
-  g_remove = new Fl_Button(144, H - 62, 100, 30, "Remove…");
-  g_remove->tooltip("Remove a font you installed");
+  g_remove = new Fl_Button(144, H - 62, 100, 30, _("Remove…"));
+  g_remove->tooltip(_("Remove a font you installed"));
   g_remove->callback([](Fl_Widget *, void *) { remove_family(); });
-  Fl_Button *open = new Fl_Button(250, H - 62, 130, 30, "Open My Fonts");
+  Fl_Button *open = new Fl_Button(250, H - 62, 130, 30, _("Open My Fonts"));
   open->callback([](Fl_Widget *, void *) {
     fld::mkdir_p(user_dir());
     fld::open_path(user_dir());
@@ -278,7 +279,7 @@ int main(int argc, char **argv) {
   if (!to_install.empty()) {
     std::string names;
     for (auto &f : to_install) names += "\n" + fld::basename(f);
-    if (fl_choice("Install these fonts for you?%s", "Cancel", "Install", nullptr, names.c_str()) == 1) {
+    if (fl_choice(_("Install these fonts for you?%s"), _("Cancel"), _("Install"), nullptr, names.c_str()) == 1) {
       fld::mkdir_p(user_dir());
       for (auto &f : to_install) {
         std::string data;

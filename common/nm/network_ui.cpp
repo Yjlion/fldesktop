@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "network_ui.h"
 #include "nmclient.h"
 
@@ -43,7 +44,7 @@ static const char *device_icon(const Device &d) {
 }
 
 static std::string device_title(const Device &d) {
-  std::string t = d.type == "wifi" ? "Wi-Fi" : d.type == "ethernet" ? "Wired" : d.type_description;
+  std::string t = d.type == "wifi" ? _("Wi-Fi") : d.type == "ethernet" ? _("Wired") : d.type_description;
   if (t.empty()) t = d.type;
   t[0] = (char)toupper((unsigned char)t[0]);
   return t + " (" + d.iface + ")";
@@ -95,7 +96,7 @@ public:
     if (aps.empty()) {
       fl_font(FL_HELVETICA, 13);
       fl_color(p.fg_dim);
-      fl_draw("No networks found", x(), y(), w() - 14, h(), FL_ALIGN_CENTER);
+      fl_draw(_("No networks found"), x(), y(), w() - 14, h(), FL_ALIGN_CENTER);
     }
     for (int i = top; i < (int)aps.size() && (i - top) * ROW < h(); i++) {
       const AccessPoint &a = aps[i];
@@ -111,7 +112,7 @@ public:
       fl_draw(fld::escape_at(a.ssid).c_str(), x() + 44, ry, w() - 260, ROW, FL_ALIGN_LEFT | FL_ALIGN_CLIP);
       fl_font(FL_HELVETICA, 12);
       fl_color(i == sel ? p.accent_fg : p.fg_dim);
-      std::string right = std::string(a.active ? "Connected   " : "") + (a.secure ? (a.security.empty() ? std::string("Secured") : a.security) : std::string("Open")) +
+      std::string right = (a.active ? std::string(_("Connected")) + "   " : std::string()) + (a.secure ? (a.security.empty() ? std::string(_("Secured")) : a.security) : std::string(_("Open"))) +
                           "   " + std::to_string(a.strength) + "%";
       fl_draw(right.c_str(), x(), ry, w() - 24, ROW, FL_ALIGN_RIGHT);
       fl_color(p.border);
@@ -150,20 +151,20 @@ std::string ask_wifi_password(const std::string &ssid, bool retry) {
   w.xclass("fl-network");
   Fl_Box *ic = new Fl_Box(16, 16, 40, 40);
   ic->image(fld::icon_first({"network-wireless-encrypted", "network-wireless", "dialog-password"}, 40));
-  std::string msg = (retry ? "The password was not accepted.\n" : "") +
-                    std::string("Enter the password for \"") + ssid + "\":";
+  std::string msg = (retry ? std::string(_("The password was not accepted.")) + "\n" : std::string()) +
+                    fld::format(_("Enter the password for \"%s\":"), {ssid});
   Fl_Box *m = new Fl_Box(68, 14, 316, 48);
   m->copy_label(fld::escape_at(msg).c_str());
   m->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   Fl_Secret_Input *pw = new Fl_Secret_Input(68, 70, 316, 30);
-  Fl_Check_Button *show = new fld::CheckButton(68, 102, 160, 24, "Show password");
+  Fl_Check_Button *show = new fld::CheckButton(68, 102, 160, 24, _("Show password"));
   show->callback([](Fl_Widget *b, void *d) {
     Fl_Secret_Input *in = (Fl_Secret_Input *)d;
     in->input_type(((Fl_Check_Button *)b)->value() ? FL_NORMAL_INPUT : FL_SECRET_INPUT);
     in->redraw();
   }, pw);
-  Fl_Button *cancel = new Fl_Button(176, 130, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new fld::ReturnButton(284, 130, 100, 30, "Connect");
+  Fl_Button *cancel = new Fl_Button(176, 130, 100, 30, _("Cancel"));
+  Fl_Return_Button *ok = new fld::ReturnButton(284, 130, 100, 30, _("Connect"));
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
@@ -220,25 +221,25 @@ static void fill_peers(Editor *e) {
 
 // edits one peer; false when cancelled
 static bool peer_dialog(WgPeer &p, bool add) {
-  Fl_Double_Window w(500, 290, add ? "Add Peer" : "Edit Peer");
+  Fl_Double_Window w(500, 290, add ? _("Add Peer") : _("Edit Peer"));
   w.xclass("fl-network");
   const int LX = 150, FW = 330;
-  Fl_Input *key = new Fl_Input(LX, 16, FW, 28, "Public key:");
+  Fl_Input *key = new Fl_Input(LX, 16, FW, 28, _("Public key:"));
   key->value(p.public_key.c_str());
-  Fl_Input *ep = new Fl_Input(LX, 52, FW, 28, "Endpoint:");
+  Fl_Input *ep = new Fl_Input(LX, 52, FW, 28, _("Endpoint:"));
   ep->value(p.endpoint.c_str());
-  ep->tooltip("host:port of the peer, e.g. vpn.example.com:51820 (empty: it connects to you)");
-  Fl_Input *ips = new Fl_Input(LX, 88, FW, 28, "Allowed IPs:");
+  ep->tooltip(_("host:port of the peer, e.g. vpn.example.com:51820 (empty: it connects to you)"));
+  Fl_Input *ips = new Fl_Input(LX, 88, FW, 28, _("Allowed IPs:"));
   ips->value(p.allowed_ips.c_str());
-  ips->tooltip("Addresses routed to this peer, separated by commas; 0.0.0.0/0, ::/0 sends all traffic through it");
-  Fl_Secret_Input *psk = new Fl_Secret_Input(LX, 124, FW, 28, "Pre-shared key:");
+  ips->tooltip(_("Addresses routed to this peer, separated by commas; 0.0.0.0/0, ::/0 sends all traffic through it"));
+  Fl_Secret_Input *psk = new Fl_Secret_Input(LX, 124, FW, 28, _("Pre-shared key:"));
   psk->value(p.preshared_key.c_str());
-  psk->tooltip("Optional extra key, the same on both sides");
-  Fl_Int_Input *ka = new Fl_Int_Input(LX, 160, 90, 28, "Keepalive (s):");
+  psk->tooltip(_("Optional extra key, the same on both sides"));
+  Fl_Int_Input *ka = new Fl_Int_Input(LX, 160, 90, 28, _("Keepalive (s):"));
   if (p.keepalive) ka->value(std::to_string(p.keepalive).c_str());
-  ka->tooltip("Send a packet every N seconds to keep NAT mappings open (25 is common; empty = off)");
-  Fl_Button *cancel = new Fl_Button(500 - 228, 244, 104, 30, "Cancel");
-  Fl_Return_Button *ok = new fld::ReturnButton(500 - 116, 244, 104, 30, "OK");
+  ka->tooltip(_("Send a packet every N seconds to keep NAT mappings open (25 is common; empty = off)"));
+  Fl_Button *cancel = new Fl_Button(500 - 228, 244, 104, 30, _("Cancel"));
+  Fl_Return_Button *ok = new fld::ReturnButton(500 - 116, 244, 104, 30, _("OK"));
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
@@ -251,9 +252,9 @@ static bool peer_dialog(WgPeer &p, bool add) {
     if (!result) return false;
     std::string k = fld::trim(key->value()), sk = fld::trim(psk->value());
     if (!valid_wg_key(k)) {
-      fl_alert("The public key is not a WireGuard key (44 characters of base64).");
+      fl_alert("%s", _("The public key is not a WireGuard key (44 characters of base64)."));
     } else if (!sk.empty() && !valid_wg_key(sk)) {
-      fl_alert("The pre-shared key is not a WireGuard key.");
+      fl_alert("%s", _("The pre-shared key is not a WireGuard key."));
     } else {
       p.public_key = k;
       p.preshared_key = sk;
@@ -276,10 +277,10 @@ static void update_public_key(Editor *e) {
 }
 
 static const char *k4methods[] = {"auto", "manual", "link-local", "shared", "disabled"};
-static const char *k4labels[] = {"Automatic (DHCP)", "Manual", "Link-local only", "Shared to other computers", "Disabled"};
+static const char *k4labels[] = {N_("Automatic (DHCP)"), N_("Manual"), N_("Link-local only"), N_("Shared to other computers"), N_("Disabled")};
 static const char *k6methods[] = {"auto", "dhcp", "manual", "link-local", "shared", "ignore", "disabled"};
-static const char *k6labels[] = {"Automatic", "Automatic, DHCP only", "Manual", "Link-local only",
-                                 "Shared to other computers", "Ignore", "Disabled"};
+static const char *k6labels[] = {N_("Automatic"), N_("Automatic, DHCP only"), N_("Manual"), N_("Link-local only"),
+                                 N_("Shared to other computers"), N_("Ignore"), N_("Disabled")};
 
 static void update_ip_fields(Editor *e) {
   bool man4 = std::string(k4methods[std::max(0, e->m4->value())]) == "manual";
@@ -328,7 +329,7 @@ static void editor_save(Fl_Widget *, void *data) {
   Client::get().save_settings(s, [e](const std::string &err) {
     e->win->activate();
     if (!err.empty()) {
-      show_error("The connection could not be saved", err);
+      show_error(_("The connection could not be saved"), err);
       return;
     }
     e->saved = true;
@@ -339,44 +340,44 @@ static void editor_save(Fl_Widget *, void *data) {
 static void build_editor(Editor *e) {
   const Settings &s = e->s;
   const int W = 520, H = 470;
-  std::string title = s.uuid.empty() ? "New Connection" : "Edit " + s.id;
+  std::string title = s.uuid.empty() ? std::string(_("New Connection")) : fld::format(_("Edit %s"), {s.id});
   e->win = new Fl_Double_Window(W, H);
   e->win->copy_label(title.c_str());
   Fl_Tabs *tabs = new fld::Tabs(10, 10, W - 20, H - 70);
   const int TY = 44, LX = 160, FW = W - 190;
 
-  Fl_Group *gen = new Fl_Group(10, 40, W - 20, H - 100, "General");
-  e->name = new Fl_Input(LX, TY + 10, FW, 28, "Name:");
+  Fl_Group *gen = new Fl_Group(10, 40, W - 20, H - 100, _("General"));
+  e->name = new Fl_Input(LX, TY + 10, FW, 28, _("Name:"));
   e->name->value(s.id.c_str());
-  e->iface = new Fl_Input(LX, TY + 46, FW, 28, "Device:");
+  e->iface = new Fl_Input(LX, TY + 46, FW, 28, _("Device:"));
   e->iface->value(s.iface.c_str());
-  e->iface->tooltip("Restrict to an interface name, e.g. eth0 (empty = any)");
-  e->autoconnect = new fld::CheckButton(LX, TY + 84, FW, 26, "Connect automatically");
+  e->iface->tooltip(_("Restrict to an interface name, e.g. eth0 (empty = any)"));
+  e->autoconnect = new fld::CheckButton(LX, TY + 84, FW, 26, _("Connect automatically"));
   e->autoconnect->value(s.autoconnect);
-  e->all_users = new fld::CheckButton(LX, TY + 112, FW, 26, "Available to all users");
+  e->all_users = new fld::CheckButton(LX, TY + 112, FW, 26, _("Available to all users"));
   e->all_users->value(s.all_users);
   gen->end();
 
   if (s.type == "802-11-wireless") {
-    Fl_Group *wifi = new Fl_Group(10, 40, W - 20, H - 100, "Wi-Fi");
-    e->ssid = new Fl_Input(LX, TY + 10, FW, 28, "Network name (SSID):");
+    Fl_Group *wifi = new Fl_Group(10, 40, W - 20, H - 100, _("Wi-Fi"));
+    e->ssid = new Fl_Input(LX, TY + 10, FW, 28, _("Network name (SSID):"));
     e->ssid->value(s.ssid.c_str());
-    e->hidden = new fld::CheckButton(LX, TY + 44, FW, 26, "Hidden network");
+    e->hidden = new fld::CheckButton(LX, TY + 44, FW, 26, _("Hidden network"));
     e->hidden->value(s.hidden);
-    e->security = new Fl_Choice(LX, TY + 78, FW, 28, "Security:");
-    e->security->add("None");
-    e->security->add("WPA/WPA2 Personal");
-    e->security->add("WPA3 Personal");
+    e->security = new Fl_Choice(LX, TY + 78, FW, 28, _("Security:"));
+    e->security->add(_("None"));
+    e->security->add(_("WPA/WPA2 Personal"));
+    e->security->add(_("WPA3 Personal"));
     e->security->value(s.security == "wpa-psk" ? 1 : s.security == "sae" ? 2 : 0);
-    e->psk = new Fl_Secret_Input(LX, TY + 114, FW, 28, "Password:");
-    e->psk->tooltip(s.uuid.empty() ? "" : "Leave empty to keep the saved password");
+    e->psk = new Fl_Secret_Input(LX, TY + 114, FW, 28, _("Password:"));
+    e->psk->tooltip(s.uuid.empty() ? "" : _("Leave empty to keep the saved password"));
     Fl_Box *note = new Fl_Box(LX, TY + 146, FW, 40);
-    if (!s.uuid.empty()) note->label("Leave the password empty to keep the saved one.");
+    if (!s.uuid.empty()) note->label(_("Leave the password empty to keep the saved one."));
     note->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP | FL_ALIGN_TOP);
     note->labelsize(12);
     note->labelcolor(fld::palette().fg_dim);
     if (s.security != "none" && s.security != "wpa-psk" && s.security != "sae") {
-      note->label("This network uses a security type the editor cannot change (e.g. 802.1X).");
+      note->label(_("This network uses a security type the editor cannot change (e.g. 802.1X)."));
       e->security->deactivate();
       e->psk->deactivate();
     }
@@ -389,32 +390,32 @@ static void build_editor(Editor *e) {
   }
 
   if (s.type == "wireguard") {
-    Fl_Group *wg = new Fl_Group(10, 40, W - 20, H - 100, "WireGuard");
-    e->wg_key = new Fl_Secret_Input(LX, TY + 10, FW - 96, 28, "Private key:");
+    Fl_Group *wg = new Fl_Group(10, 40, W - 20, H - 100, _("WireGuard"));
+    e->wg_key = new Fl_Secret_Input(LX, TY + 10, FW - 96, 28, _("Private key:"));
     e->wg_key->value(s.wg_private_key.c_str());
     e->wg_key->when(FL_WHEN_CHANGED);
     e->wg_key->callback([](Fl_Widget *, void *d) { update_public_key((Editor *)d); }, e);
-    Fl_Button *gen = new Fl_Button(LX + FW - 90, TY + 10, 90, 28, "Generate");
-    gen->tooltip("Make a new key pair; give the public key to the other side");
+    Fl_Button *gen = new Fl_Button(LX + FW - 90, TY + 10, 90, 28, _("Generate"));
+    gen->tooltip(_("Make a new key pair; give the public key to the other side"));
     gen->callback([](Fl_Widget *, void *d) {
       Editor *ed = (Editor *)d;
       if (!fld::trim(ed->wg_key->value()).empty() &&
-          fl_choice("Replace the private key? The other side then needs the new public key.", "Cancel", "Replace",
+          fl_choice("%s", _("Replace the private key? The other side then needs the new public key."), _("Cancel"), _("Replace"),
                     nullptr) != 1)
         return;
       ed->wg_key->value(wg_generate_private_key().c_str());
       update_public_key(ed);
     }, e);
     if (!wg_keys_supported()) gen->deactivate();
-    e->wg_pub = new Fl_Output(LX, TY + 44, FW, 28, "Public key:");
-    e->wg_pub->tooltip("Give this to the other side (it is computed from the private key)");
-    e->wg_port = new Fl_Int_Input(LX, TY + 78, 90, 28, "Listen port:");
+    e->wg_pub = new Fl_Output(LX, TY + 44, FW, 28, _("Public key:"));
+    e->wg_pub->tooltip(_("Give this to the other side (it is computed from the private key)"));
+    e->wg_port = new Fl_Int_Input(LX, TY + 78, 90, 28, _("Listen port:"));
     if (s.wg_listen_port) e->wg_port->value(std::to_string(s.wg_listen_port).c_str());
-    e->wg_port->tooltip("Empty: a random port");
-    e->wg_mtu = new Fl_Int_Input(LX + FW - 90, TY + 78, 90, 28, "MTU:");
+    e->wg_port->tooltip(_("Empty: a random port"));
+    e->wg_mtu = new Fl_Int_Input(LX + FW - 90, TY + 78, 90, 28, _("MTU:"));
     if (s.wg_mtu) e->wg_mtu->value(std::to_string(s.wg_mtu).c_str());
-    e->wg_mtu->tooltip("Empty: automatic");
-    e->wg_peers = new Fl_Hold_Browser(LX, TY + 116, FW, H - 100 - 116 - 50, "Peers:");
+    e->wg_mtu->tooltip(_("Empty: automatic"));
+    e->wg_peers = new Fl_Hold_Browser(LX, TY + 116, FW, H - 100 - 116 - 50, _("Peers:"));
     e->wg_peers->align(FL_ALIGN_LEFT_TOP);
     static int pw[] = {110, 150, 0};
     e->wg_peers->column_widths(pw);
@@ -426,7 +427,7 @@ static void build_editor(Editor *e) {
       if (Fl::event_clicks() && i >= 0 && peer_dialog(ed->peers[(size_t)i], false)) fill_peers(ed);
     }, e);
     int by = TY + 116 + (H - 100 - 116 - 50) + 6;
-    Fl_Button *add = new Fl_Button(LX, by, 90, 28, "Add…");
+    Fl_Button *add = new Fl_Button(LX, by, 90, 28, _("Add…"));
     add->callback([](Fl_Widget *, void *d) {
       Editor *ed = (Editor *)d;
       WgPeer p;
@@ -436,13 +437,13 @@ static void build_editor(Editor *e) {
         fill_peers(ed);
       }
     }, e);
-    Fl_Button *edit = new Fl_Button(LX + 96, by, 90, 28, "Edit…");
+    Fl_Button *edit = new Fl_Button(LX + 96, by, 90, 28, _("Edit…"));
     edit->callback([](Fl_Widget *, void *d) {
       Editor *ed = (Editor *)d;
       int i = ed->wg_peers->value() - 1;
       if (i >= 0 && peer_dialog(ed->peers[(size_t)i], false)) fill_peers(ed);
     }, e);
-    Fl_Button *rm = new Fl_Button(LX + 192, by, 90, 28, "Remove");
+    Fl_Button *rm = new Fl_Button(LX + 192, by, 90, 28, _("Remove"));
     rm->callback([](Fl_Widget *, void *d) {
       Editor *ed = (Editor *)d;
       int i = ed->wg_peers->value() - 1;
@@ -455,25 +456,25 @@ static void build_editor(Editor *e) {
     fill_peers(e);
     update_public_key(e);
   } else if (s.type == "vpn") {
-    Fl_Group *vg = new Fl_Group(10, 40, W - 20, H - 100, "VPN");
+    Fl_Group *vg = new Fl_Group(10, 40, W - 20, H - 100, _("VPN"));
     Fl_Box *kind = new Fl_Box(LX, TY + 10, FW, 28);
     kind->copy_label(fld::escape_at(vpn_name(s.vpn_service)).c_str());
     kind->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     kind->labelfont(FL_HELVETICA_BOLD);
-    Fl_Box *kl = new Fl_Box(10, TY + 10, LX - 14, 28, "Type:");
+    Fl_Box *kl = new Fl_Box(10, TY + 10, LX - 14, 28, _("Type:"));
     kl->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
-    e->vpn_user = new Fl_Input(LX, TY + 44, FW, 28, "User name:");
+    e->vpn_user = new Fl_Input(LX, TY + 44, FW, 28, _("User name:"));
     e->vpn_user->value(s.vpn_user.c_str());
-    e->vpn_pw = new Fl_Secret_Input(LX, TY + 78, FW, 28, "Password:");
+    e->vpn_pw = new Fl_Secret_Input(LX, TY + 78, FW, 28, _("Password:"));
     e->vpn_pw->value(s.vpn_password.c_str());
-    e->vpn_pw->tooltip("Stored by NetworkManager; empty: asked when connecting");
-    e->vpn_data = new Fl_Multiline_Input(LX, TY + 116, FW, H - 100 - 116 - 46, "Settings:");
+    e->vpn_pw->tooltip(_("Stored by NetworkManager; empty: asked when connecting"));
+    e->vpn_data = new Fl_Multiline_Input(LX, TY + 116, FW, H - 100 - 116 - 46, _("Settings:"));
     e->vpn_data->value(format_kv(s.vpn_data).c_str());
     e->vpn_data->textfont(FL_COURIER);
     e->vpn_data->textsize(fld::ui_size(12));
-    e->vpn_data->tooltip("The plugin's settings, one \"key = value\" per line (e.g. remote = vpn.example.com)");
+    e->vpn_data->tooltip(_("The plugin's settings, one \"key = value\" per line (e.g. remote = vpn.example.com)"));
     Fl_Box *note = new Fl_Box(LX, H - 100 + 40 - 40, FW, 36,
-                              "The keys depend on the VPN type; importing the provider's file fills them in.");
+                              _("The keys depend on the VPN type; importing the provider's file fills them in."));
     note->labelsize(11);
     note->labelcolor(fld::palette().fg_dim);
     note->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
@@ -482,26 +483,26 @@ static void build_editor(Editor *e) {
 
   auto ip_tab = [&](bool v6) {
     Fl_Group *g = new Fl_Group(10, 40, W - 20, H - 100, v6 ? "IPv6" : "IPv4");
-    Fl_Choice *m = new Fl_Choice(LX, TY + 10, FW, 28, "Method:");
+    Fl_Choice *m = new Fl_Choice(LX, TY + 10, FW, 28, _("Method:"));
     const char **labels = v6 ? k6labels : k4labels;
     const char **methods = v6 ? k6methods : k4methods;
     int n = v6 ? 7 : 5, sel = 0;
     const std::string &cur = v6 ? s.ip6_method : s.ip4_method;
     for (int i = 0; i < n; i++) {
-      m->add(labels[i]);
+      m->add(_(labels[i]));
       if (cur == methods[i]) sel = i;
     }
     m->value(sel);
     m->callback([](Fl_Widget *, void *d) { update_ip_fields((Editor *)d); }, e);
-    Fl_Multiline_Input *addr = new Fl_Multiline_Input(LX, TY + 46, FW, 70, "Addresses:");
-    addr->tooltip(v6 ? "One per line, e.g. 2001:db8::5/64" : "One per line, e.g. 192.168.1.10/24");
+    Fl_Multiline_Input *addr = new Fl_Multiline_Input(LX, TY + 46, FW, 70, _("Addresses:"));
+    addr->tooltip(v6 ? _("One per line, e.g. 2001:db8::5/64") : _("One per line, e.g. 192.168.1.10/24"));
     addr->value((v6 ? s.ip6_addresses : s.ip4_addresses).c_str());
-    Fl_Input *gw = new Fl_Input(LX, TY + 124, FW, 28, "Gateway:");
+    Fl_Input *gw = new Fl_Input(LX, TY + 124, FW, 28, _("Gateway:"));
     gw->value((v6 ? s.ip6_gateway : s.ip4_gateway).c_str());
-    Fl_Input *dns = new Fl_Input(LX, TY + 160, FW, 28, "DNS servers:");
-    dns->tooltip("Separated by spaces or commas");
+    Fl_Input *dns = new Fl_Input(LX, TY + 160, FW, 28, _("DNS servers:"));
+    dns->tooltip(_("Separated by spaces or commas"));
     dns->value((v6 ? s.ip6_dns : s.ip4_dns).c_str());
-    Fl_Check_Button *ign = new fld::CheckButton(LX, TY + 194, FW, 26, "Use only these DNS servers");
+    Fl_Check_Button *ign = new fld::CheckButton(LX, TY + 194, FW, 26, _("Use only these DNS servers"));
     ign->value(v6 ? s.ip6_ignore_auto_dns : s.ip4_ignore_auto_dns);
     g->end();
     if (v6) { e->m6 = m; e->addr6 = addr; e->gw6 = gw; e->dns6 = dns; e->ignore6 = ign; }
@@ -510,9 +511,9 @@ static void build_editor(Editor *e) {
   ip_tab(false);
   ip_tab(true);
   tabs->end();
-  Fl_Button *cancel = new Fl_Button(W - 230, H - 48, 104, 32, "Cancel");
+  Fl_Button *cancel = new Fl_Button(W - 230, H - 48, 104, 32, _("Cancel"));
   cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
-  Fl_Return_Button *save = new fld::ReturnButton(W - 118, H - 48, 104, 32, "Save");
+  Fl_Return_Button *save = new fld::ReturnButton(W - 118, H - 48, 104, 32, _("Save"));
   save->callback(editor_save, e);
   e->win->end();
   e->win->set_modal();
@@ -532,7 +533,7 @@ void edit_connection(const std::string &uuid, const std::string &type) {
   if (uuid.empty()) {
     Settings s;
     s.type = type.empty() ? "802-3-ethernet" : type;
-    s.id = s.type == "802-11-wireless" ? "" : "Wired connection";
+    s.id = s.type == "802-11-wireless" ? "" : _("Wired connection");
     if (s.type == "wireguard") {
       s.id = "WireGuard";
       s.iface = "wg0";
@@ -550,7 +551,7 @@ void edit_connection(const std::string &uuid, const std::string &type) {
     return;
   }
   Client::get().get_settings(uuid, [open](const Settings &s, const std::string &err) {
-    if (!err.empty()) { show_error("Cannot read the connection", err); return; }
+    if (!err.empty()) { show_error(_("Cannot read the connection"), err); return; }
     open(s);
   });
 }
@@ -561,15 +562,15 @@ NetworkView::NetworkView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   const fld::Palette &p = fld::palette();
   box(FL_FLAT_BOX);
   color(p.bg);
-  networking_ = new fld::CheckButton(X + 10, Y + 8, 130, 26, "Networking");
+  networking_ = new fld::CheckButton(X + 10, Y + 8, 130, 26, _("Networking"));
   networking_->callback([](Fl_Widget *w, void *) {
     Client::get().set_networking(((Fl_Check_Button *)w)->value(),
-                                 [](const std::string &e) { show_error("Could not change networking", e); });
+                                 [](const std::string &e) { show_error(_("Could not change networking"), e); });
   });
-  wireless_ = new fld::CheckButton(X + 146, Y + 8, 90, 26, "Wi-Fi");
+  wireless_ = new fld::CheckButton(X + 146, Y + 8, 90, 26, _("Wi-Fi"));
   wireless_->callback([](Fl_Widget *w, void *) {
     Client::get().set_wireless(((Fl_Check_Button *)w)->value(),
-                               [](const std::string &e) { show_error("Could not change Wi-Fi", e); });
+                               [](const std::string &e) { show_error(_("Could not change Wi-Fi"), e); });
   });
   summary_ = new Fl_Box(X + 240, Y + 8, W - 250, 26);
   summary_->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT | FL_ALIGN_CLIP);
@@ -592,9 +593,9 @@ NetworkView::NetworkView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   dev_state_ = new Fl_Box(0, 0, 10, 20);
   dev_state_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   dev_state_->labelcolor(p.fg_dim);
-  dev_toggle_ = new Fl_Button(0, 0, 120, 30, "Disconnect");
+  dev_toggle_ = new Fl_Button(0, 0, 120, 30, _("Disconnect"));
   dev_toggle_->callback(toggle_device_cb, this);
-  dev_edit_ = new Fl_Button(0, 0, 120, 30, "Settings…");
+  dev_edit_ = new Fl_Button(0, 0, 120, 30, _("Settings…"));
   dev_edit_->callback(edit_device_cb, this);
   dev_info_ = new Fl_Box(0, 0, 10, 10);
   dev_info_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP);
@@ -602,11 +603,11 @@ NetworkView::NetworkView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   dev_info_->labelsize(fld::ui_size(13));
   aps_ = new ApList(0, 0, 10, 10);
   aps_->on_activate = [this](const AccessPoint &) { wifi_connect_cb(nullptr, this); };
-  wifi_connect_ = new Fl_Button(0, 0, 110, 30, "Connect");
+  wifi_connect_ = new Fl_Button(0, 0, 110, 30, _("Connect"));
   wifi_connect_->callback(wifi_connect_cb, this);
-  wifi_hidden_ = new Fl_Button(0, 0, 150, 30, "Hidden Network…");
+  wifi_hidden_ = new Fl_Button(0, 0, 150, 30, _("Hidden Network…"));
   wifi_hidden_->callback(wifi_hidden_cb, this);
-  wifi_scan_ = new Fl_Button(0, 0, 90, 30, "Scan");
+  wifi_scan_ = new Fl_Button(0, 0, 90, 30, _("Scan"));
   wifi_scan_->callback([](Fl_Widget *, void *d) { Client::get().scan(((NetworkView *)d)->page_); }, this);
   dev_page_->end();
 
@@ -624,14 +625,14 @@ NetworkView::NetworkView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   static int col_widths[] = {230, 130, 0};
   conns_->column_widths(col_widths);
   conns_->column_char('\t');
-  c_toggle_ = new Fl_Button(0, 0, 110, 30, "Connect");
+  c_toggle_ = new Fl_Button(0, 0, 110, 30, _("Connect"));
   c_toggle_->callback(conn_toggle_cb, this);
-  c_edit_ = new Fl_Button(0, 0, 90, 30, "Edit…");
+  c_edit_ = new Fl_Button(0, 0, 90, 30, _("Edit…"));
   c_edit_->callback(conn_edit_cb, this);
-  c_delete_ = new Fl_Button(0, 0, 90, 30, "Delete");
+  c_delete_ = new Fl_Button(0, 0, 90, 30, _("Delete"));
   c_delete_->callback(conn_delete_cb, this);
   // one "Add" button with a menu: wired, Wi-Fi, WireGuard, VPN plugins, import
-  c_add_ = new Fl_Button(0, 0, 120, 30, "Add…");
+  c_add_ = new Fl_Button(0, 0, 120, 30, _("Add…"));
   c_add_->callback(conn_add_vpn_cb, this);
   conn_page_->end();
   conn_page_->hide();
@@ -703,10 +704,10 @@ void NetworkView::refresh() {
   bool have_wifi = false;
   for (auto &d : st.devices) if (d.type == "wifi") have_wifi = true;
   if (have_wifi && st.wireless_hw) wireless_->show(); else wireless_->hide();
-  if (!st.running) summary_s_ = "NetworkManager is not running";
-  else if (st.primary_id.empty()) summary_s_ = "Not connected";
-  else summary_s_ = "Connected: " + st.primary_id + (st.connectivity == "full" || st.connectivity == "unknown" ? "" :
-                                                     st.connectivity == "portal" ? " (sign-in needed)" : " (limited)");
+  if (!st.running) summary_s_ = _("NetworkManager is not running");
+  else if (st.primary_id.empty()) summary_s_ = _("Not connected");
+  else summary_s_ = fld::format(_("Connected: %s"), {st.primary_id}) + (st.connectivity == "full" || st.connectivity == "unknown" ? "" :
+                                                     st.connectivity == "portal" ? _(" (sign-in needed)") : _(" (limited)"));
   summary_s_ = fld::escape_at(summary_s_);
   summary_->label(summary_s_.c_str());
 
@@ -721,7 +722,7 @@ void NetworkView::refresh() {
     sidebar_->icon(sidebar_->size(), fld::icon_first({device_icon(d), "network-wired", "fl-network"}, 20));
   }
   keys.push_back("*");
-  sidebar_->add("  All Connections");
+  sidebar_->add(_("  All Connections"));
   sidebar_->icon(sidebar_->size(), fld::icon_first({"network-workgroup", "preferences-system-network"}, 20));
   sidebar_keys_ = keys;
   if (!user_chose_ || std::find(keys.begin(), keys.end(), keep) == keys.end()) keep = keys.empty() ? "*" : keys[0];
@@ -766,19 +767,19 @@ void NetworkView::fill_device_page() {
     for (size_t i = 0; i < vs.size(); i++) line(i ? "" : k, vs[i]);
   };
   lines("IPv4", d->ip4);
-  line("Gateway", d->gateway4);
+  line(_("Gateway"), d->gateway4);
   lines("IPv6", d->ip6);
   lines("DNS", d->dns);
-  line("Hardware", d->hwaddr);
-  if (d->speed) line("Speed", std::to_string(d->speed) + " Mb/s");
-  line("Driver", d->driver);
-  if (!d->managed) info += "\nThis device is not managed by NetworkManager.";
+  line(_("Hardware"), d->hwaddr);
+  if (d->speed) line(_("Speed"), std::to_string(d->speed) + " Mb/s");
+  line(_("Driver"), d->driver);
+  if (!d->managed) info += "\n" + std::string(_("This device is not managed by NetworkManager."));
   info_s_ = fld::escape_at(info);
   dev_info_->label(info_s_.c_str());
   layout_children(); // the text's height places the list of networks
   redraw();
   bool wifi = d->type == "wifi";
-  dev_toggle_->label(d->connected || d->connecting ? "Disconnect" : "Connect");
+  dev_toggle_->label(d->connected || d->connecting ? _("Disconnect") : _("Connect"));
   if (!d->managed || !d->available) dev_toggle_->deactivate(); else dev_toggle_->activate();
   if (d->active_uuid.empty()) dev_edit_->deactivate(); else dev_edit_->activate();
   for (Fl_Widget *w : {(Fl_Widget *)aps_, (Fl_Widget *)wifi_connect_, (Fl_Widget *)wifi_hidden_, (Fl_Widget *)wifi_scan_})
@@ -798,13 +799,13 @@ std::string NetworkView::selected_uuid() const {
 }
 
 static std::string type_label(const std::string &t) {
-  if (t == "802-3-ethernet") return "Wired";
-  if (t == "802-11-wireless") return "Wi-Fi";
+  if (t == "802-3-ethernet") return _("Wired");
+  if (t == "802-11-wireless") return _("Wi-Fi");
   if (t == "vpn") return "VPN";
   if (t == "wireguard") return "WireGuard";
-  if (t == "bridge") return "Bridge";
-  if (t == "bond") return "Bond";
-  if (t == "gsm" || t == "cdma") return "Mobile";
+  if (t == "bridge") return _("Bridge");
+  if (t == "bond") return _("Bond");
+  if (t == "gsm" || t == "cdma") return _("Mobile");
   return t;
 }
 
@@ -817,7 +818,7 @@ void NetworkView::fill_connections_page() {
   int sel = 0;
   for (auto &c : st.connections) {
     std::string line = (c.active ? "@b" : "") + fld::escape_at(c.id) + "\t" + type_label(c.type) + "\t" +
-                       (c.active ? "Active" : "");
+                       (c.active ? _("Active") : "");
     conns_->add(line.c_str());
     conn_uuids_.push_back(c.uuid);
     if (c.uuid == keep) sel = (int)conn_uuids_.size();
@@ -827,7 +828,7 @@ void NetworkView::fill_connections_page() {
   const Connection *c = sel ? st.connection(conn_uuids_[sel - 1]) : nullptr;
   for (Fl_Widget *w : {(Fl_Widget *)c_edit_, (Fl_Widget *)c_delete_, (Fl_Widget *)c_toggle_})
     c ? w->activate() : w->deactivate();
-  c_toggle_->label(c && c->active ? "Disconnect" : "Connect");
+  c_toggle_->label(c && c->active ? _("Disconnect") : _("Connect"));
   if (c && c->type != "802-3-ethernet" && c->type != "802-11-wireless" && c->type != "wireguard" && c->type != "vpn")
     c_edit_->deactivate();
 }
@@ -848,7 +849,7 @@ void NetworkView::toggle_device_cb(Fl_Widget *, void *data) {
   const State &st = Client::get().state();
   const Device *d = st.device(v->page_);
   if (!d) return;
-  auto err = [](const std::string &e) { show_error("The connection could not be changed", e); };
+  auto err = [](const std::string &e) { show_error(_("The connection could not be changed"), e); };
   if (d->connected || d->connecting) {
     Client::get().disconnect_device(d->path, err);
     return;
@@ -861,7 +862,7 @@ void NetworkView::toggle_device_cb(Fl_Widget *, void *data) {
     return;
   }
   if (want == "802-3-ethernet") {
-    if (fl_choice("There is no wired connection yet. Create one?", "Cancel", "Create", nullptr) == 1)
+    if (fl_choice("%s", _("There is no wired connection yet. Create one?"), _("Cancel"), _("Create"), nullptr) == 1)
       edit_connection("", "802-3-ethernet");
   }
 }
@@ -875,11 +876,11 @@ void NetworkView::edit_device_cb(Fl_Widget *, void *data) {
 void NetworkView::wifi_connect_cb(Fl_Widget *, void *data) {
   NetworkView *v = (NetworkView *)data;
   const AccessPoint *ap = v->aps_->selected();
-  if (!ap) { fl_message("Choose a network first."); return; }
+  if (!ap) { fl_message("%s", _("Choose a network first.")); return; }
   if (ap->active) return;
   if (ap->enterprise) {
-    fl_alert("\"%s\" uses enterprise (802.1X) security, which this dialog cannot set up yet.\n"
-             "Use nmcli or nm-connection-editor for it.", ap->ssid.c_str());
+    fl_alert(_("\"%s\" uses enterprise (802.1X) security, which this dialog cannot set up yet.\n"
+             "Use nmcli or nm-connection-editor for it."), ap->ssid.c_str());
     return;
   }
   std::string password;
@@ -889,28 +890,28 @@ void NetworkView::wifi_connect_cb(Fl_Widget *, void *data) {
   }
   std::string dev = v->page_, ssid = ap->ssid;
   Client::get().connect_wifi(dev, ssid, password, false,
-                             [](const std::string &e) { show_error("Could not connect", e); });
+                             [](const std::string &e) { show_error(_("Could not connect"), e); });
 }
 
 void NetworkView::wifi_hidden_cb(Fl_Widget *, void *data) {
   NetworkView *v = (NetworkView *)data;
-  const char *ssid = fl_input("Name (SSID) of the hidden network:");
+  const char *ssid = fl_input("%s", _("Name (SSID) of the hidden network:"));
   if (!ssid || !*ssid) return;
   std::string s = ssid;
   std::string pw = ask_wifi_password(s);
-  Client::get().connect_wifi(v->page_, s, pw, true, [](const std::string &e) { show_error("Could not connect", e); });
+  Client::get().connect_wifi(v->page_, s, pw, true, [](const std::string &e) { show_error(_("Could not connect"), e); });
 }
 
 void NetworkView::conn_add_cb(Fl_Widget *, void *type) { edit_connection("", (const char *)type); }
 
 void import_vpn_dialog() {
   fld::FileDialogOptions o;
-  o.title = "Import a VPN Configuration";
+  o.title = _("Import a VPN Configuration");
   fld::FileFilter f;
-  f.name = "VPN configurations";
+  f.name = _("VPN configurations");
   f.globs = {"*.conf", "*.ovpn", "*.pcf", "*.vpnc", "*.cfg", "*.pbk"};
   fld::FileFilter all;
-  all.name = "All files";
+  all.name = _("All files");
   all.globs = {"*"};
   o.filters = {f, all};
   auto r = fld::run_file_dialog(o);
@@ -918,7 +919,7 @@ void import_vpn_dialog() {
   std::string path = r.paths[0];
   Client::get().import_vpn(path, [path](const std::string &err, const std::string &uuid) {
     if (!err.empty()) {
-      show_error("Could not import " + fld::basename(path), err);
+      show_error(fld::format(_("Could not import %s"), {fld::basename(path)}), err);
       return;
     }
     // show what was imported (the connection list updates a moment later)
@@ -939,9 +940,9 @@ void NetworkView::conn_add_vpn_cb(Fl_Widget *w, void *) {
   labels.reserve(plugins.size());
   types.reserve(plugins.size());
   std::vector<Fl_Menu_Item> m = {
-      {"Wired Connection…", 0, nullptr, (void *)3},
-      {"Wi-Fi Connection…", 0, nullptr, (void *)4, FL_MENU_DIVIDER},
-      {"WireGuard VPN…", 0, nullptr, (void *)1},
+      {_("Wired Connection…"), 0, nullptr, (void *)3},
+      {_("Wi-Fi Connection…"), 0, nullptr, (void *)4, FL_MENU_DIVIDER},
+      {_("WireGuard VPN…"), 0, nullptr, (void *)1},
   };
   for (size_t i = 0; i < plugins.size(); i++) {
     labels.push_back(fld::escape_at(plugins[i].name) + " VPN…");
@@ -949,7 +950,7 @@ void NetworkView::conn_add_vpn_cb(Fl_Widget *w, void *) {
     m.push_back({labels.back().c_str(), 0, nullptr, (void *)(long)(100 + i)});
   }
   m.back().flags |= FL_MENU_DIVIDER;
-  m.push_back({"Import VPN from File…", 0, nullptr, (void *)2});
+  m.push_back({_("Import VPN from File…"), 0, nullptr, (void *)2});
   m.push_back({nullptr});
   const Fl_Menu_Item *r = m[0].popup(w->x(), w->y() + w->h());
   if (!r) return;
@@ -971,15 +972,15 @@ void NetworkView::conn_delete_cb(Fl_Widget *, void *data) {
   std::string uuid = ((NetworkView *)data)->selected_uuid();
   const Connection *c = Client::get().state().connection(uuid);
   if (!c) return;
-  if (fl_choice("Delete the connection \"%s\"?", "Cancel", "Delete", nullptr, c->id.c_str()) != 1) return;
-  Client::get().delete_connection(uuid, [](const std::string &e) { show_error("Could not delete", e); });
+  if (fl_choice(_("Delete the connection \"%s\"?"), _("Cancel"), _("Delete"), nullptr, c->id.c_str()) != 1) return;
+  Client::get().delete_connection(uuid, [](const std::string &e) { show_error(_("Could not delete"), e); });
 }
 
 void NetworkView::conn_toggle_cb(Fl_Widget *, void *data) {
   std::string uuid = ((NetworkView *)data)->selected_uuid();
   const Connection *c = Client::get().state().connection(uuid);
   if (!c) return;
-  auto err = [](const std::string &e) { show_error("The connection could not be changed", e); };
+  auto err = [](const std::string &e) { show_error(_("The connection could not be changed"), e); };
   if (c->active) Client::get().deactivate(uuid, err);
   else Client::get().activate(uuid, "", err);
 }

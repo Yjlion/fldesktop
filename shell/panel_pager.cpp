@@ -50,8 +50,8 @@ class Pager : public Fl_Widget {
 public:
   int hover = -1;
   Pager() : Fl_Widget(0, 0, kCell, PANEL_H - 4) {
-    tooltip("Workspaces");
-    fld::atspi_describe(this, 0, "Workspaces");
+    tooltip(_("Workspaces"));
+    fld::atspi_describe(this, 0, _("Workspaces"));
   }
   int index_at(int ex) const {
     int i = (ex - x() - 2) / kCell;

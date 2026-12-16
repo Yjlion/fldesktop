@@ -1,4 +1,5 @@
 // OpenAI's API, and the many services and local servers that speak it
+#include "fld/i18n.h"
 #include <algorithm>
 #include <unistd.h>
 
@@ -163,15 +164,15 @@ bool openai_delta(const std::string &data, std::string &text, std::string &reaso
 }
 
 static std::string finish_note(const std::string &finish) {
-  if (finish == "length") return "The reply reached the length limit.";
-  if (finish == "content_filter") return "The service's filter stopped the reply.";
+  if (finish == "length") return _("The reply reached the length limit.");
+  if (finish == "content_filter") return _("The service's filter stopped the reply.");
   return "";
 }
 
 Result openai_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, const Events &ev) {
   Result res;
   if (job.model.empty()) {
-    res.error = "Choose a model first.";
+    res.error = _("Choose a model first.");
     return res;
   }
   HttpRequest r;
@@ -204,7 +205,7 @@ Result openai_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, 
       if (ev.text) ev.text(t);
     }
   };
-  if (ev.status) ev.status("Waiting for " + job.cfg.name + "…");
+  if (ev.status) ev.status(fld::format(_("Waiting for %s…"), {job.cfg.name}));
   HttpResponse resp = http.run(r, [&](const std::string &line) {
     if (sse.feed(line)) handle(sse.data);
   });
@@ -229,7 +230,7 @@ Result openai_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, 
     if (res.text.empty()) return res;
   }
   res.ok = true;
-  res.note = resp.cancelled ? "Stopped." : finish_note(finish);
+  res.note = resp.cancelled ? _("Stopped.") : finish_note(finish);
   return res;
 }
 
@@ -265,7 +266,7 @@ Result openai_image(const Job &job, Http &http, const Events &ev) {
     if (!size_of(job.params).empty()) b.set("size", size_of(job.params));
     r.body = b.dump();
   }
-  if (ev.status) ev.status("Drawing…");
+  if (ev.status) ev.status(_("Drawing…"));
   HttpResponse resp = http.run(r);
   if (!resp.ok()) {
     res.error = error_message(resp);
@@ -273,7 +274,7 @@ Result openai_image(const Job &job, Http &http, const Events &ev) {
   }
   fld::Json j;
   if (!fld::Json::parse(resp.body, j)) {
-    res.error = "The reply could not be read.";
+    res.error = _("The reply could not be read.");
     return res;
   }
   for (auto &d : j["data"].items()) {
@@ -292,7 +293,7 @@ Result openai_image(const Job &job, Http &http, const Events &ev) {
     if (d["revised_prompt"].is_string()) res.text = d["revised_prompt"].as_string();
   }
   res.ok = !res.files.empty();
-  if (!res.ok && res.error.empty()) res.error = "The service sent no picture.";
+  if (!res.ok && res.error.empty()) res.error = _("The service sent no picture.");
   return res;
 }
 
@@ -315,7 +316,7 @@ Result openai_speech(const Job &job, Http &http, const Events &ev) {
   b.set("voice", voice);
   b.set("response_format", "mp3");
   r.body = b.dump();
-  if (ev.status) ev.status("Reading it aloud…");
+  if (ev.status) ev.status(_("Reading it aloud…"));
   HttpResponse resp = http.run(r);
   if (!resp.ok()) {
     fld::read_file(path, resp.body, 1u << 20);
@@ -340,7 +341,7 @@ bool openai_transcribe(const BackendConfig &c, Http &http, const std::string &pa
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j) || !j["text"].is_string()) {
-    err = resp.ok() ? "the reply could not be read" : error_message(resp);
+    err = resp.ok() ? _("the reply could not be read") : error_message(resp);
     return false;
   }
   text = j["text"].as_string();
@@ -356,7 +357,7 @@ bool openai_models(const BackendConfig &c, Http &http, std::vector<std::string> 
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j)) {
-    err = resp.ok() ? "the list of models could not be read" : error_message(resp);
+    err = resp.ok() ? _("the list of models could not be read") : error_message(resp);
     return false;
   }
   const fld::Json &list = j["data"].is_array() ? j["data"] : j["models"];
@@ -366,7 +367,7 @@ bool openai_models(const BackendConfig &c, Http &http, std::vector<std::string> 
     if (!id.empty()) models.push_back(id);
   }
   std::sort(models.begin(), models.end());
-  if (models.empty()) err = "the service lists no models";
+  if (models.empty()) err = _("the service lists no models");
   return !models.empty();
 }
 

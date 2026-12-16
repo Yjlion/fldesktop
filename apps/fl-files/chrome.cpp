@@ -1,4 +1,5 @@
 // fl-files: navigation, places and drives
+#include "fld/i18n.h"
 #include "files_app.h"
 
 // ---------------------------------------------------------------------------
@@ -11,14 +12,14 @@ void fill_places() {
   auto add = [](const std::string &l, const std::string &p, const std::string &i) {
     if (p == TRASH_URI || fld::is_dir(p)) g_place_list.push_back({l, p, i});
   };
-  add("Home", fld::home_dir(), "user-home");
-  add("Desktop", fld::user_dir("DESKTOP"), "user-desktop");
-  add("Documents", fld::user_dir("DOCUMENTS"), "folder-documents");
-  add("Downloads", fld::user_dir("DOWNLOAD"), "folder-download");
-  add("Pictures", fld::user_dir("PICTURES"), "folder-pictures");
-  add("Music", fld::user_dir("MUSIC"), "folder-music");
-  add("Videos", fld::user_dir("VIDEOS"), "folder-videos");
-  add("Trash", TRASH_URI, fld::trash_list().empty() ? "user-trash" : "user-trash-full");
+  add(_("Home"), fld::home_dir(), "user-home");
+  add(_("Desktop"), fld::user_dir("DESKTOP"), "user-desktop");
+  add(_("Documents"), fld::user_dir("DOCUMENTS"), "folder-documents");
+  add(_("Downloads"), fld::user_dir("DOWNLOAD"), "folder-download");
+  add(_("Pictures"), fld::user_dir("PICTURES"), "folder-pictures");
+  add(_("Music"), fld::user_dir("MUSIC"), "folder-music");
+  add(_("Videos"), fld::user_dir("VIDEOS"), "folder-videos");
+  add(_("Trash"), TRASH_URI, fld::trash_list().empty() ? "user-trash" : "user-trash-full");
   // GTK bookmarks
   std::string bm;
   if (fld::read_file(fld::config_home() + "/gtk-3.0/bookmarks", bm)) {
@@ -49,7 +50,7 @@ void fill_places() {
       if (!g_place_list.empty() && g_place_list.back().path == p) g_place_list.back().bookmark = true;
     }
   }
-  add("File System", "/", "drive-harddisk");
+  add(_("File System"), "/", "drive-harddisk");
   // drives: from UDisks2 (also unmounted ones), else the mounted file systems
   bool have_volumes = false;
 #ifdef FLD_HAVE_UDISKS
@@ -69,7 +70,7 @@ void fill_places() {
   {
     const gv::State &gs = gv::Client::get().state();
     if (gs.running) {
-      Place net{"Network", NETWORK_URI, "network-workgroup"};
+      Place net{_("Network"), NETWORK_URI, "network-workgroup"};
       g_place_list.push_back(net);
     }
     for (auto &m : gs.mounts) {
@@ -126,7 +127,7 @@ void add_bookmark_uri(const std::string &uri, const std::string &label) {
   if (!bm.empty() && bm.back() != '\n') bm += '\n';
   bm += uri + (label.empty() ? "" : " " + label) + "\n";
   fld::mkdir_p(fld::dirname(bookmarks_path()));
-  if (!fld::write_file(bookmarks_path(), bm)) fl_alert("Could not save %s", bookmarks_path().c_str());
+  if (!fld::write_file(bookmarks_path(), bm)) fl_alert(_("Could not save %s"), bookmarks_path().c_str());
   fill_places();
   select_place_for(g_cwd);
 }
@@ -150,7 +151,7 @@ void remove_bookmark(const std::string &uri) {
 
 void rename_bookmark(const std::string &uri, const std::string &old_label) {
   std::string label = old_label;
-  if (!fld::ask_text("Rename Bookmark", "Bookmark name:", label, -1, "Rename")) return;
+  if (!fld::ask_text(_("Rename Bookmark"), _("Bookmark name:"), label, -1, _("Rename"))) return;
   const char *n = label.c_str();
   std::string bm, out;
   if (!fld::read_file(bookmarks_path(), bm)) return;
@@ -176,12 +177,12 @@ void open_place(const Place &p, PlaceWhere where) {
 #ifdef FLD_HAVE_GVFS
   if (!p.gvfs_volume.empty()) { // a phone or camera
     std::string label = p.label;
-    g_status->copy_label("Mounting…");
+    g_status->copy_label(_("Mounting…"));
     gv::Client::get().mount_volume(p.gvfs_volume, [go, label](const std::string &err, const std::string &path) {
       update_status();
       if (err == gv::kCancelled) return;
       if (!err.empty()) {
-        fl_alert("Could not open \"%s\":\n%s", fld::escape_at(label).c_str(), fld::escape_at(err).c_str());
+        fl_alert(_("Could not open \"%s\":\n%s"), fld::escape_at(label).c_str(), fld::escape_at(err).c_str());
         return;
       }
       go(path);
@@ -200,19 +201,19 @@ void open_place(const Place &p, PlaceWhere where) {
   if (!v) return;
   std::string vol = v->path;
   auto mount = [go](const std::string &vol) {
-    g_status->copy_label("Mounting…");
+    g_status->copy_label(_("Mounting…"));
     ud::Client::get().mount(vol, [go](const std::string &err, const std::string &mp) {
       update_status();
-      if (!err.empty()) { fl_alert("Could not mount the volume:\n%s", fld::escape_at(err).c_str()); return; }
+      if (!err.empty()) { fl_alert(_("Could not mount the volume:\n%s"), fld::escape_at(err).c_str()); return; }
       go(mp);
     });
   };
   if (v->encrypted && v->cleartext.empty()) {
-    std::string q = "Passphrase for " + v->label + ":";
+    std::string q = fld::format(_("Passphrase for %s:"), {v->label});
     const char *pw = fl_password("%s", "", fld::escape_at(q).c_str());
     if (!pw) return;
     ud::Client::get().unlock(vol, pw, [mount](const std::string &err, const std::string &clear) {
-      if (!err.empty()) { fl_alert("Could not unlock the volume:\n%s", fld::escape_at(err).c_str()); return; }
+      if (!err.empty()) { fl_alert(_("Could not unlock the volume:\n%s"), fld::escape_at(err).c_str()); return; }
       mount(clear);
     });
     return;
@@ -228,11 +229,11 @@ void unmount_place(const Place &p, bool eject) {
   if (!p.gvfs_mount.empty()) {
     if (!p.path.empty()) leave_folder(p.path);
     std::string label = p.label;
-    g_status->copy_label("Disconnecting…");
+    g_status->copy_label(_("Disconnecting…"));
     gv::Client::get().unmount(p.gvfs_mount, eject, [label](const std::string &err) {
       update_status();
       if (!err.empty() && err != gv::kCancelled)
-        fl_alert("Could not disconnect \"%s\":\n%s", fld::escape_at(label).c_str(), fld::escape_at(err).c_str());
+        fl_alert(_("Could not disconnect \"%s\":\n%s"), fld::escape_at(label).c_str(), fld::escape_at(err).c_str());
     });
     return;
   }
@@ -245,12 +246,12 @@ void unmount_place(const Place &p, bool eject) {
   auto done = [label, eject](const std::string &err) {
     update_status();
     if (!err.empty())
-      fl_alert("Could not %s \"%s\":\n%s", eject ? "eject" : "unmount", fld::escape_at(label).c_str(),
+      fl_alert(_("Could not %s \"%s\":\n%s"), eject ? "eject" : "unmount", fld::escape_at(label).c_str(),
                fld::escape_at(err).c_str());
     else if (eject)
       g_status->copy_label(fld::escape_at("\"" + label + "\" can be removed safely.").c_str());
   };
-  g_status->copy_label(eject ? "Ejecting…" : "Unmounting…");
+  g_status->copy_label(eject ? _("Ejecting…") : _("Unmounting…"));
   if (eject) ud::Client::get().eject(p.volume, done);
   else ud::Client::get().unmount(p.volume, done);
 #endif

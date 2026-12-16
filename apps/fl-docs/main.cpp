@@ -5,6 +5,7 @@
 // Zoom fits the width or the page or is set in steps; search finds text on
 // all pages and highlights it; printing goes to CUPS with copies, a page
 // range and two-sided options.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -63,7 +64,7 @@ bool load_document(const std::string &path, std::string &err, bool interactive =
   docs::PasswordFn ask;
   if (interactive)
     ask = [&path](std::string &pw) {
-      const char *p = fl_password("%s is protected. Password:", "", fld::basename(path).c_str());
+      const char *p = fl_password(_("%s is protected. Password:"), "", fld::basename(path).c_str());
       if (!p) return false;
       pw = p;
       return true;
@@ -248,7 +249,7 @@ public:
         ic->draw(x() + (view_w() - ic->w()) / 2, cy - ic->h() - 8);
       fl_color(p.fg_dim);
       fl_font(FL_HELVETICA, fld::ui_size(15));
-      fl_draw("Open a document or drop one here\n(click, or Ctrl+O)", x(), cy, view_w(), 50, FL_ALIGN_CENTER | FL_ALIGN_TOP);
+      fl_draw(_("Open a document or drop one here\n(click, or Ctrl+O)"), x(), cy, view_w(), 50, FL_ALIGN_CENTER | FL_ALIGN_TOP);
     }
     for (size_t i = 0; i < lay.y.size(); i++) {
       int py = lay.y[i] + oy;
@@ -361,13 +362,13 @@ struct ZoomItem {
   Fit fit;
   double zoom;
 };
-const ZoomItem kZooms[] = {{"Fit width", Fit::Width, 0}, {"Fit page", Fit::Page, 0}, {"50%", Fit::None, 0.5},
+const ZoomItem kZooms[] = {{N_("Fit width"), Fit::Width, 0}, {N_("Fit page"), Fit::Page, 0}, {"50%", Fit::None, 0.5},
                            {"75%", Fit::None, 0.75},     {"100%", Fit::None, 1.0},   {"125%", Fit::None, 1.25},
                            {"150%", Fit::None, 1.5},     {"200%", Fit::None, 2.0},   {"400%", Fit::None, 4.0}};
 
 void update_title() {
   std::string name = g_doc.path.empty() ? "" : (g_doc.title.empty() ? fld::basename(g_doc.path) : g_doc.title);
-  g_title_buf = name.empty() ? "Documents" : name + " – Documents";
+  g_title_buf = name.empty() ? std::string(_("Documents")) : fld::format(_("%s – Documents"), {name});
   g_win->label(g_title_buf.c_str());
 }
 
@@ -434,7 +435,7 @@ void search(int dir) {
     g_view->current_hit = -1;
     if (g_hits.empty()) {
       bool text = g_doc.backend && g_doc.backend->has_text();
-      g_found->copy_label(q.empty() ? "" : text ? "Not found" : "No text");
+      g_found->copy_label(q.empty() ? "" : text ? _("Not found") : _("No text"));
       g_view->redraw();
       return;
     }
@@ -503,7 +504,7 @@ bool open_file(const std::string &path) {
   bool ok = load_document(path, err);
   fl_cursor(FL_CURSOR_DEFAULT);
   if (!ok) {
-    if (!err.empty()) fl_alert("Cannot open %s.\n%s", fld::basename(path).c_str(), err.c_str());
+    if (!err.empty()) fl_alert(_("Cannot open %s.\n%s"), fld::basename(path).c_str(), err.c_str());
     return false;
   }
   g_last_dir = fld::dirname(path);
@@ -526,18 +527,18 @@ bool open_file(const std::string &path) {
 
 void open_dialog() {
   fld::FileDialogOptions o;
-  o.title = "Open Document";
+  o.title = _("Open Document");
   o.folder = g_last_dir.empty() ? fld::user_dir("DOCUMENTS") : g_last_dir;
   if (o.folder.empty() || !fld::is_dir(o.folder)) o.folder = fld::home_dir();
-  o.filters = {{"Documents", {"*.pdf", "*.epub", "*.odt", "*.ott", "*.md", "*.markdown", "*.cbz", "*.cbr", "*.cb7", "*.cbt"},
+  o.filters = {{_("Documents"), {"*.pdf", "*.epub", "*.odt", "*.ott", "*.md", "*.markdown", "*.cbz", "*.cbr", "*.cb7", "*.cbt"},
                 {"application/pdf", "application/epub+zip", "application/vnd.oasis.opendocument.text", "text/markdown",
                  "application/vnd.comicbook+zip", "application/x-cbz", "application/vnd.comicbook-rar"}},
                {"PDF documents", {"*.pdf"}, {"application/pdf"}},
                {"E-books", {"*.epub"}, {"application/epub+zip"}},
                {"OpenDocument text", {"*.odt", "*.ott"}, {"application/vnd.oasis.opendocument.text"}},
-               {"Markdown", {"*.md", "*.markdown"}, {"text/markdown"}},
-               {"Comic books", {"*.cbz", "*.cbr", "*.cb7", "*.cbt"}, {"application/vnd.comicbook+zip"}},
-               {"All files", {"*"}, {}}};
+               {_("Markdown"), {"*.md", "*.markdown"}, {"text/markdown"}},
+               {_("Comic books"), {"*.cbz", "*.cbr", "*.cb7", "*.cbt"}, {"application/vnd.comicbook+zip"}},
+               {_("All files"), {"*"}, {}}};
   fld::FileDialogResult r = fld::run_file_dialog(o);
   if (r.ok && !r.paths.empty()) open_file(r.paths[0]);
 }
@@ -548,13 +549,13 @@ void print_dialog() {
   finish_layout(); // the page ranges are of the whole book
   std::vector<prn::Printer> ps = prn::printers();
   if (ps.empty()) {
-    fl_alert("No printer is set up. Add one in Printers.");
+    fl_alert("%s", _("No printer is set up. Add one in Printers."));
     return;
   }
-  Fl_Double_Window d(420, 250, "Print");
+  Fl_Double_Window d(420, 250, _("Print"));
   d.set_modal();
   int y = 16;
-  Fl_Choice printer(130, y, 270, 28, "Printer:");
+  Fl_Choice printer(130, y, 270, 28, _("Printer:"));
   int def = 0;
   for (size_t i = 0; i < ps.size(); i++) {
     printer.add(fld::escape_at(ps[i].info.empty() ? ps[i].name : ps[i].info).c_str());
@@ -562,19 +563,19 @@ void print_dialog() {
   }
   printer.value(def);
   y += 38;
-  Fl_Spinner copies(130, y, 70, 28, "Copies:");
+  Fl_Spinner copies(130, y, 70, 28, _("Copies:"));
   copies.range(1, 99);
   copies.value(1);
   y += 38;
-  Fl_Input pages(130, y, 270, 28, "Pages:");
+  Fl_Input pages(130, y, 270, 28, _("Pages:"));
   pages.value("All");
-  pages.tooltip("For example 1-3, 5, 8-");
+  pages.tooltip(_("For example 1-3, 5, 8-"));
   y += 38;
-  Fl_Choice sides(130, y, 270, 28, "Sides:");
-  sides.add("One side|Both sides (long edge)|Both sides (short edge)");
+  Fl_Choice sides(130, y, 270, 28, _("Sides:"));
+  sides.add(_("One side|Both sides (long edge)|Both sides (short edge)"));
   sides.value(0);
-  Fl_Button cancel(170, 204, 110, 30, "Cancel");
-  Fl_Return_Button ok(290, 204, 110, 30, "Print");
+  Fl_Button cancel(170, 204, 110, 30, _("Cancel"));
+  Fl_Return_Button ok(290, 204, 110, 30, _("Print"));
   int result = 0;
   cancel.callback([](Fl_Widget *w, void *r) { *(int *)r = 2; }, &result);
   ok.callback([](Fl_Widget *w, void *r) { *(int *)r = 1; }, &result);
@@ -587,7 +588,7 @@ void print_dialog() {
     bool valid;
     std::string range = docs::page_ranges(pages.value(), (int)g_doc.sizes.size(), &valid);
     if (!valid) {
-      fl_alert("The pages are not valid. Use numbers and ranges such as 1-3, 5, 8-.");
+      fl_alert("%s", _("The pages are not valid. Use numbers and ranges such as 1-3, 5, 8-."));
       result = 0;
       continue;
     }
@@ -606,12 +607,12 @@ void print_dialog() {
     bool made = g_doc.backend->print_pdf(pdf, temporary, perr);
     fl_cursor(FL_CURSOR_DEFAULT);
     if (!made) {
-      fl_alert("Printing failed: %s", perr.c_str());
+      fl_alert(_("Printing failed: %s"), perr.c_str());
       if (temporary) unlink(pdf.c_str());
       return;
     }
     if (!prn::print_file(ps[printer.value()].name, pdf, title, opts, &err))
-      fl_alert("Printing failed: %s", err.c_str());
+      fl_alert(_("Printing failed: %s"), err.c_str());
     if (temporary) unlink(pdf.c_str());
     return;
   }
@@ -653,7 +654,7 @@ void command(Cmd c) {
     break;
   case FIND_PREV: search(-1); break;
   case FIND_NEXT: search(1); break;
-  case ABOUT: fld::about_dialog("Documents", "fl-docs", "A document viewer for fldesktop: PDF, EPUB, OpenDocument text, Markdown and comic books."); break;
+  case ABOUT: fld::about_dialog(_("Documents"), "fl-docs", _("A document viewer for fldesktop: PDF, EPUB, OpenDocument text, Markdown and comic books.")); break;
   }
 }
 
@@ -787,17 +788,17 @@ int main(int argc, char **argv) {
   const int TB = 40;
   const int W = sw > 0 ? std::max(600, std::min(1000, sw - 40)) : 1000;
   const int H = sh > 0 ? std::max(400, std::min(760, sh - 40)) : 760;
-  g_win = new DocWindow(W, H, "Documents");
+  g_win = new DocWindow(W, H, _("Documents"));
   g_bar = new fld::Toolbar(0, 0, W, TB);
   g_bar->color(fld::palette().bg);
-  g_bar->add_button("document-open", "Open (Ctrl+O)", cmd_cb, (void *)OPEN);
+  g_bar->add_button("document-open", _("Open (Ctrl+O)"), cmd_cb, (void *)OPEN);
 #ifdef FLD_HAVE_PRINTERS
-  g_bar->add_button("document-print", "Print (Ctrl+P)", cmd_cb, (void *)PRINT);
+  g_bar->add_button("document-print", _("Print (Ctrl+P)"), cmd_cb, (void *)PRINT);
 #endif
   g_bar->add_separator();
-  g_bar->add_button("view-grid", "Page thumbnails (F9)", cmd_cb, (void *)THUMBS);
-  g_bar->add_button("go-up", "Previous page (P)", cmd_cb, (void *)PREV);
-  g_bar->add_button("go-down", "Next page (N)", cmd_cb, (void *)NEXT);
+  g_bar->add_button("view-grid", _("Page thumbnails (F9)"), cmd_cb, (void *)THUMBS);
+  g_bar->add_button("go-up", _("Previous page (P)"), cmd_cb, (void *)PREV);
+  g_bar->add_button("go-down", _("Next page (N)"), cmd_cb, (void *)NEXT);
   g_page_in = new Fl_Int_Input(0, 6, 50, 28);
   g_page_in->when(FL_WHEN_ENTER_KEY);
   g_page_in->callback([](Fl_Widget *w, void *) {
@@ -809,23 +810,23 @@ int main(int argc, char **argv) {
   g_page_of->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_bar->add_widget(g_page_of);
   g_bar->add_separator();
-  g_bar->add_button("zoom-out", "Zoom out (Ctrl+−)", cmd_cb, (void *)ZOOM_OUT);
+  g_bar->add_button("zoom-out", _("Zoom out (Ctrl+−)"), cmd_cb, (void *)ZOOM_OUT);
   g_zoom = new Fl_Choice(0, 6, 110, 28);
-  for (const ZoomItem &z : kZooms) g_zoom->add(z.label);
+  for (const ZoomItem &z : kZooms) g_zoom->add(_(z.label));
   g_zoom->callback([](Fl_Widget *w, void *) {
     int i = ((Fl_Choice *)w)->value();
     if (i >= 0) set_zoom(kZooms[i].fit, kZooms[i].zoom);
   });
   g_bar->add_widget(g_zoom);
-  g_bar->add_button("zoom-in", "Zoom in (Ctrl++)", cmd_cb, (void *)ZOOM_IN);
+  g_bar->add_button("zoom-in", _("Zoom in (Ctrl++)"), cmd_cb, (void *)ZOOM_IN);
   g_bar->add_separator();
   g_search = new Fl_Input(0, 6, 200, 28);
   g_search->when(FL_WHEN_ENTER_KEY_ALWAYS);
-  g_search->tooltip("Find in the document (Ctrl+F, Enter, F3)");
+  g_search->tooltip(_("Find in the document (Ctrl+F, Enter, F3)"));
   g_search->callback([](Fl_Widget *, void *) { search((Fl::event_state() & FL_SHIFT) ? -1 : 1); });
   g_bar->add_widget(g_search);
-  g_bar->add_button("go-previous", "Previous match (Shift+F3)", cmd_cb, (void *)FIND_PREV);
-  g_bar->add_button("go-next", "Next match (F3)", cmd_cb, (void *)FIND_NEXT);
+  g_bar->add_button("go-previous", _("Previous match (Shift+F3)"), cmd_cb, (void *)FIND_PREV);
+  g_bar->add_button("go-next", _("Next match (F3)"), cmd_cb, (void *)FIND_NEXT);
   g_found = new Fl_Box(0, 6, 90, 28, "");
   g_found->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_found->labelsize(12);

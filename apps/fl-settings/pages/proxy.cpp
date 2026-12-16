@@ -64,8 +64,8 @@ public:
     m_inherit->type(FL_RADIO_BUTTON);
     std::string desc;
     for (auto &kv : inherited) desc += kv.first + "=" + kv.second + "\n";
-    if (desc.empty()) desc = "The session started without proxy variables (no proxy).";
-    else desc = "From the environment:\n" + desc;
+    if (desc.empty()) desc = _("The session started without proxy variables (no proxy).");
+    else desc = std::string(_("From the environment:")) + "\n" + desc;
     int lines = 1;
     for (char c : desc) lines += c == '\n';
     f.row("", 18 * std::min(lines, 8), wx, wy, ww);
@@ -110,7 +110,7 @@ public:
     ftp = field("FTP proxy:", p.ftp);
     socks = field("SOCKS host:", p.socks);
     socks->tooltip(_("host:port of a SOCKS 5 proxy (all_proxy)"));
-    ignore = field("Ignore hosts:", p.no_proxy);
+    ignore = field(_("Ignore hosts:"), p.no_proxy);
     ignore->tooltip(_("Comma separated hosts and domains that are reached directly (no_proxy)"));
     f.row("", 30, wx, wy, ww);
     apply = new Fl_Button(wx, wy, 120, 30, _("Apply"));

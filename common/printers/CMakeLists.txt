@@ -19,7 +19,7 @@ if(CUPS_FOUND)
   target_include_directories(fld-printers PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
   # the CUPS 2.x API is used on purpose (CUPS 3 / libcups3 is a separate library)
   target_compile_options(fld-printers PRIVATE -Wno-deprecated-declarations)
-  target_link_libraries(fld-printers PUBLIC ${FLD_CUPS_LIB})
+  target_link_libraries(fld-printers PUBLIC ${FLD_CUPS_LIB} fld)
   add_library(fld-printers-ui STATIC printers_ui.cpp)
   target_link_libraries(fld-printers-ui PUBLIC fld-printers fld)
   if(TARGET fld-mdns) # printers that announce themselves (IPP Everywhere) at once

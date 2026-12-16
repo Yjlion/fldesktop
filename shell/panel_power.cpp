@@ -66,17 +66,17 @@ void run_action(void *) {
 void warn(up::Level level, const up::State &st) {
   PowerSettings ps = settings();
   fld::Notification n;
-  n.app_name = "Power";
+  n.app_name = _("Power");
   n.category = "device";
   n.replaces_id = g_note_id;
   int pct = (int)std::lround(st.display.percentage);
   std::string left = up::format_time(st.display.time_to_empty);
   if (level == up::LEVEL_LOW) {
-    n.summary = "Battery low";
+    n.summary = _("Battery low");
     n.body = std::to_string(pct) + " % left" + (left.empty() ? "" : " (" + left + ")") + ". Plug in the charger soon.";
     n.icon = "battery-caution";
   } else if (level == up::LEVEL_CRITICAL) {
-    n.summary = "Battery critically low";
+    n.summary = _("Battery critically low");
     n.body = std::to_string(pct) + " % left. Plug in the charger now";
     n.body += ps.action == "nothing" ? "." : std::string(", or the computer will ") + action_verb(ps.action) + " at " +
                                                  std::to_string(ps.action_level) + " %.";
@@ -84,7 +84,7 @@ void warn(up::Level level, const up::State &st) {
     n.urgency = 2;
   } else {
     if (ps.action == "nothing") return;
-    n.summary = "Battery empty";
+    n.summary = _("Battery empty");
     n.body = std::string("The computer will ") + action_verb(ps.action) + " in 30 seconds unless it is plugged in.";
     n.icon = "battery-empty";
     n.urgency = 2;
@@ -107,10 +107,10 @@ void update() {
     snprintf(buf, sizeof buf, "%d%%", (int)std::lround(d.percentage));
     g_btn->copy_label(ps.show_percentage ? buf : nullptr);
     g_tip = up::summary(st);
-    if (st.profiles_available && !st.profile.empty()) g_tip += "\nPower mode: " + up::profile_label(st.profile);
+    if (st.profiles_available && !st.profile.empty()) g_tip += "\n" + fld::format(_("Power mode: %s"), {up::profile_label(st.profile)});
     g_btn->tooltip(g_tip.c_str());
     // a screen reader says what the button is, not only "100%"
-    fld::atspi_describe(g_btn, 0, "Battery: " + fld::join(fld::split(g_tip, '\n'), ", "));
+    fld::atspi_describe(g_btn, 0, fld::format(_("Battery: %s"), {fld::join(fld::split(g_tip, '\n'), ", ")}));
 
     // warnings, once per level while discharging
     up::Level lv = up::battery_level(d.percentage, d.state == up::DISCHARGING || st.on_battery, ps.low, ps.critical,
@@ -148,7 +148,7 @@ void battery_cb(Fl_Widget *, void *) {
           26 * (int)others.size() + 46;
   PanelPopup pop(W, H);
   static std::string head, sub;
-  head = "Battery " + std::to_string((int)std::lround(st.display.percentage)) + "%";
+  head = fld::format(_("Battery %s%%"), {std::to_string((int)std::lround(st.display.percentage))});
   Fl_Box *title = new Fl_Box(48, 8, W - 58, 24, head.c_str());
   title->labelfont(FL_HELVETICA_BOLD);
   title->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
@@ -198,7 +198,7 @@ void battery_cb(Fl_Widget *, void *) {
         up::Client::get().set_profile(*(std::string *)d, [](const std::string &e) {
           if (e.empty()) return;
           fld::Notification n;
-          n.summary = "Power mode";
+          n.summary = _("Power mode");
           n.body = e;
           n.transient = true;
           fld::notify(n);

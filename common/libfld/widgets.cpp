@@ -473,7 +473,7 @@ std::string escape_at(const std::string &s) {
 }
 
 void about_dialog(const char *app_name, const char *icon_n, const char *description) {
-  Fl_Window *w = new Fl_Window(360, 260, "About");
+  Fl_Window *w = new Fl_Window(360, 260, _("About"));
   w->set_modal();
   Fl_Box *ic = new Fl_Box(0, 16, 360, 72);
   if (Fl_Image *i = icon(icon_n, 64)) ic->image(i);

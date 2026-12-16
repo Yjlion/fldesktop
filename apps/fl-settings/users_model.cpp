@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "users_model.h"
 
 #include <algorithm>
@@ -129,21 +130,21 @@ int admin_count(const std::vector<Account> &accounts) {
 
 bool valid_user_name(const std::string &name, std::string &err) {
   if (name.empty()) {
-    err = "Enter a user name.";
+    err = _("Enter a user name.");
     return false;
   }
   if (name.size() > 32) {
-    err = "The user name is longer than 32 characters.";
+    err = _("The user name is longer than 32 characters.");
     return false;
   }
   unsigned char c0 = (unsigned char)name[0];
   if (!(islower(c0) || c0 == '_')) {
-    err = "The user name has to start with a lower case letter (a–z).";
+    err = _("The user name has to start with a lower case letter (a–z).");
     return false;
   }
   for (unsigned char c : name)
     if (!(islower(c) || isdigit(c) || c == '_' || c == '-') || c >= 0x80) {
-      err = "The user name can only have lower case letters (a–z), digits, - and _.";
+      err = _("The user name can only have lower case letters (a–z), digits, - and _.");
       return false;
     }
   for (const char *r : {"root", "nobody", "daemon", "bin", "sys"})
@@ -156,12 +157,12 @@ bool valid_user_name(const std::string &name, std::string &err) {
 
 bool valid_full_name(const std::string &name, std::string &err) {
   if (name.size() > 128) {
-    err = "The full name is too long.";
+    err = _("The full name is too long.");
     return false;
   }
   for (unsigned char c : name)
     if (c == ':' || c == ',' || c == '=' || c == '\\' || c < 0x20 || c == 0x7f) {
-      err = "The full name cannot have : , = \\ or control characters.";
+      err = _("The full name cannot have : , = \\ or control characters.");
       return false;
     }
   return true;
@@ -169,16 +170,16 @@ bool valid_full_name(const std::string &name, std::string &err) {
 
 bool valid_password(const std::string &pw, std::string &err) {
   if (pw.empty()) {
-    err = "Enter a password.";
+    err = _("Enter a password.");
     return false;
   }
   if (pw.size() > 512) {
-    err = "The password is too long.";
+    err = _("The password is too long.");
     return false;
   }
   for (unsigned char c : pw)
     if (c == '\n' || c == '\r' || c == 0) {
-      err = "The password cannot have line breaks.";
+      err = _("The password cannot have line breaks.");
       return false;
     }
   return true;
@@ -215,8 +216,8 @@ int password_strength(const std::string &pw) {
 }
 
 const char *strength_text(int s) {
-  static const char *t[] = {"Weak: use 8 or more characters", "Fair", "Good", "Strong"};
-  return t[std::max(0, std::min(3, s))];
+  static const char *t[] = {N_("Weak: use 8 or more characters"), N_("Fair"), N_("Good"), N_("Strong")};
+  return _(t[std::max(0, std::min(3, s))]);
 }
 
 std::string picture_path(const std::string &user) { return "/var/lib/AccountsService/icons/" + user; }

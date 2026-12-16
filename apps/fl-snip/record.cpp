@@ -4,6 +4,7 @@
 // (org.freedesktop.portal.ScreenCast; in fldesktop xdg-desktop-portal-fl
 // shows its picker), which hands over a PipeWire node; GStreamer records it
 // to WebM until Stop. A small window shows the time and the Stop button.
+#include "fld/i18n.h"
 #include "record.h"
 
 #include <FL/Fl.H>
@@ -108,7 +109,7 @@ bool portal_start(Portal &p, bool window_too, int *fd, uint32_t *node, std::stri
   GError *e = nullptr;
   p.conn = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &e);
   if (!p.conn) {
-    err = std::string("no session bus: ") + (e ? e->message : "?");
+    err = std::string(_("no session bus: ")) + (e ? e->message : "?");
     g_clear_error(&e);
     return false;
   }
@@ -122,7 +123,7 @@ bool portal_start(Portal &p, bool window_too, int *fd, uint32_t *node, std::stri
   g_variant_builder_add(&o, "{sv}", "session_handle_token", g_variant_new_string("flsnip"));
   GVariant *r = request(p, "CreateSession", nullptr, &o, &resp, err);
   if (!r || resp != 0) {
-    if (err.empty()) err = "the portal refused a screen cast session";
+    if (err.empty()) err = _("the portal refused a screen cast session");
     if (r) g_variant_unref(r);
     return false;
   }
@@ -130,7 +131,7 @@ bool portal_start(Portal &p, bool window_too, int *fd, uint32_t *node, std::stri
   if (g_variant_lookup(r, "session_handle", "&s", &s)) p.session = s;
   g_variant_unref(r);
   if (p.session.empty()) {
-    err = "no session from the portal";
+    err = _("no session from the portal");
     return false;
   }
   // SelectSources: a screen (or a window), the pointer drawn in
@@ -141,14 +142,14 @@ bool portal_start(Portal &p, bool window_too, int *fd, uint32_t *node, std::stri
   r = request(p, "SelectSources", g_variant_new("(o)", p.session.c_str()), &o, &resp, err);
   if (r) g_variant_unref(r);
   if (resp != 0) {
-    if (err.empty()) err = resp == 1 ? "" : "the portal refused the sources";
+    if (err.empty()) err = resp == 1 ? "" : _("the portal refused the sources");
     return false;
   }
   // Start: the user picks; the answer has the streams
   g_variant_builder_init(&o, G_VARIANT_TYPE_VARDICT);
   r = request(p, "Start", g_variant_new("(os)", p.session.c_str(), ""), &o, &resp, err);
   if (!r || resp != 0) {
-    if (err.empty() && resp != 1) err = "the screen cast did not start";
+    if (err.empty() && resp != 1) err = _("the screen cast did not start");
     if (r) g_variant_unref(r);
     return false;
   }
@@ -162,7 +163,7 @@ bool portal_start(Portal &p, bool window_too, int *fd, uint32_t *node, std::stri
   if (streams) g_variant_unref(streams);
   g_variant_unref(r);
   if (!have) {
-    err = "the portal sent no stream";
+    err = _("the portal sent no stream");
     return false;
   }
   // the PipeWire connection that may see the node
@@ -171,7 +172,7 @@ bool portal_start(Portal &p, bool window_too, int *fd, uint32_t *node, std::stri
       p.conn, kDest, kPath, kCast, "OpenPipeWireRemote", g_variant_new("(oa{sv})", p.session.c_str(), nullptr),
       G_VARIANT_TYPE("(h)"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr, &fds, nullptr, &e);
   if (!ret) {
-    err = std::string("OpenPipeWireRemote: ") + (e ? e->message : "?");
+    err = std::string(_("OpenPipeWireRemote: ")) + (e ? e->message : "?");
     g_clear_error(&e);
     return false;
   }
@@ -211,7 +212,7 @@ struct Recorder {
     g_object_set(sink, "location", path.c_str(), nullptr);
     gst_object_unref(sink);
     if (gst_element_set_state(pipe, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
-      error = "the recording did not start";
+      error = _("the recording did not start");
       return false;
     }
     return true;
@@ -225,7 +226,7 @@ struct Recorder {
     if (!m) return false;
     GError *e = nullptr;
     gst_message_parse_error(m, &e, nullptr);
-    error = e ? e->message : "recording error";
+    error = e ? e->message : _("recording error");
     g_clear_error(&e);
     gst_message_unref(m);
     return true;
@@ -275,7 +276,7 @@ int run(const Options &opt) {
       if (err.empty()) return 1; // cancelled in the picker
       fprintf(stderr, "fl-snip: %s\n", err.c_str());
       fld::Notification n;
-      n.summary = "Screen recording";
+      n.summary = _("Screen recording");
       n.body = err;
       n.icon = "dialog-error";
       n.transient = true;
@@ -298,14 +299,14 @@ int run(const Options &opt) {
   signal(SIGTERM, [](int) { g_stop = 1; });
   Status st;
   if (opt.window) {
-    st.win = new Fl_Double_Window(230, 56, "Recording");
+    st.win = new Fl_Double_Window(230, 56, _("Recording"));
     st.win->color(fld::palette().bg);
     Fl_Box *dot = new Fl_Box(12, 18, 20, 20, "@-2circle");
     dot->labelcolor(FL_RED);
     st.time_box = new Fl_Box(36, 14, 80, 28, "0:00");
     st.time_box->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     st.time_box->labelfont(FL_HELVETICA_BOLD);
-    Fl_Button *b = new Fl_Button(124, 12, 94, 32, "Stop");
+    Fl_Button *b = new Fl_Button(124, 12, 94, 32, _("Stop"));
     b->callback([](Fl_Widget *, void *d) { ((Status *)d)->stop = true; }, &st);
     st.win->callback([](Fl_Widget *, void *d) { ((Status *)d)->stop = true; }, &st);
     st.win->end();
@@ -340,7 +341,7 @@ int run(const Options &opt) {
   fflush(stdout);
   if (opt.notify) {
     fld::Notification n;
-    n.summary = "Screen recording saved";
+    n.summary = _("Screen recording saved");
     n.body = fld::basename(path);
     n.icon = "video-x-generic";
     n.transient = true;

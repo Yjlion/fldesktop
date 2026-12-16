@@ -130,7 +130,7 @@ public:
       for (size_t i = 0; i < kInputMethods.size(); i++) {
         const auto &m = kInputMethods[i];
         bool have = !m.binary || !which(m.binary).empty();
-        im_choice->add(m.label, 0, nullptr, nullptr, have ? 0 : FL_MENU_INACTIVE);
+        im_choice->add(_(m.label), 0, nullptr, nullptr, have ? 0 : FL_MENU_INACTIVE);
         if (cur == m.id) im_choice->value((int)i);
       }
       if (im_choice->value() < 0) im_choice->value(0);
@@ -157,7 +157,7 @@ public:
   }
 
   void add_layout() {
-    Fl_Double_Window w(460, 480, "Add Keyboard Layout");
+    Fl_Double_Window w(460, 480, _("Add Keyboard Layout"));
     Fl_Input *search = new Fl_Input(10, 10, 440, 28);
     search->when(FL_WHEN_CHANGED);
     Fl_Hold_Browser *lb = new Fl_Hold_Browser(10, 46, 440, 280);
@@ -218,7 +218,7 @@ public:
     const char *id, *label, *binary;
   };
   const std::vector<InputMethod> kInputMethods = {
-      {"", "None", nullptr}, {"fcitx5", "Fcitx 5", "fcitx5"}, {"ibus", "IBus", "ibus-daemon"}};
+      {"", N_("None"), nullptr}, {"fcitx5", "Fcitx 5", "fcitx5"}, {"ibus", "IBus", "ibus-daemon"}};
   Fl_Choice *im_choice = nullptr;
 
   static std::string env_path() { return fld_config_dir() + "/environment"; }

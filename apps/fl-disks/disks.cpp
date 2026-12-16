@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "disks.h"
 
 #include <algorithm>
@@ -47,7 +48,7 @@ std::string Disk::title() const { return model.empty() ? name : model; }
 std::string Disk::table_name() const {
   if (table == "gpt") return "GPT";
   if (table == "dos") return "MBR (DOS)";
-  if (table.empty()) return "None";
+  if (table.empty()) return _("None");
   return table;
 }
 
@@ -306,14 +307,14 @@ bool parse_parted(const std::string &text, PartedTable &out, std::string &err) {
 
 const std::vector<FsInfo> &filesystems() {
   static const std::vector<FsInfo> fs = {
-      {"ext4", "ext4 (Linux)", "mkfs.ext4", "ext4", 16, false, true, true, false, "resize2fs", "e2fsprogs"},
-      {"btrfs", "Btrfs (Linux)", "mkfs.btrfs", "btrfs", 255, false, true, true, true, "btrfs", "btrfs-progs"},
-      {"xfs", "XFS (Linux)", "mkfs.xfs", "xfs", 12, false, true, false, true, "xfs_growfs", "xfsprogs"},
-      {"vfat", "FAT32 (all systems)", "mkfs.fat", "fat32", 11, true, false, false, false, "", "dosfstools"},
-      {"exfat", "exFAT (all systems, large files)", "mkfs.exfat", "ntfs", 15, false, false, false, false, "",
+      {"ext4", _("ext4 (Linux)"), "mkfs.ext4", "ext4", 16, false, true, true, false, "resize2fs", "e2fsprogs"},
+      {"btrfs", _("Btrfs (Linux)"), "mkfs.btrfs", "btrfs", 255, false, true, true, true, "btrfs", "btrfs-progs"},
+      {"xfs", _("XFS (Linux)"), "mkfs.xfs", "xfs", 12, false, true, false, true, "xfs_growfs", "xfsprogs"},
+      {"vfat", _("FAT32 (all systems)"), "mkfs.fat", "fat32", 11, true, false, false, false, "", "dosfstools"},
+      {"exfat", _("exFAT (all systems, large files)"), "mkfs.exfat", "ntfs", 15, false, false, false, false, "",
        "exfatprogs"},
-      {"ntfs", "NTFS (Windows)", "mkfs.ntfs", "ntfs", 128, false, true, true, false, "ntfsresize", "ntfs-3g"},
-      {"swap", "Linux swap", "mkswap", "linux-swap", 15, false, false, false, false, "", "util-linux"},
+      {"ntfs", _("NTFS (Windows)"), "mkfs.ntfs", "ntfs", 128, false, true, true, false, "ntfsresize", "ntfs-3g"},
+      {"swap", _("Linux swap"), "mkswap", "linux-swap", 15, false, false, false, false, "", "util-linux"},
   };
   return fs;
 }
@@ -474,18 +475,18 @@ bool valid_flag(const std::string &table, const std::string &flag) {
 
 bool valid_partition_name(const std::string &name, std::string &err) {
   if (name.size() > 36 * 2) {  // 36 UTF-16 characters; keep UTF-8 bytes in check
-    err = "The name is too long (36 characters at most).";
+    err = _("The name is too long (36 characters at most).");
     return false;
   }
   for (unsigned char c : name)
     if (c < 0x20 || c == 0x7f || c == '"' || c == '\\') {
-      err = "The name cannot have quotes, backslashes or control characters.";
+      err = _("The name cannot have quotes, backslashes or control characters.");
       return false;
     }
   size_t chars = 0;
   for (unsigned char c : name) chars += (c & 0xC0) != 0x80;
   if (chars > 36) {
-    err = "The name is too long (36 characters at most).";
+    err = _("The name is too long (36 characters at most).");
     return false;
   }
   return true;
@@ -495,16 +496,16 @@ bool resize_plan(const std::string &disk, int number, const std::string &part_de
                  uint64_t start, uint64_t old_size, uint64_t new_size, std::vector<Step> &steps, std::string &err) {
   steps.clear();
   if (new_size == old_size) {
-    err = "The size is the same.";
+    err = _("The size is the same.");
     return false;
   }
   if (new_size < kMiB || new_size % kAlign) {
-    err = "The new size has to be a whole number of MiB.";
+    err = _("The new size has to be a whole number of MiB.");
     return false;
   }
   bool grow = new_size > old_size;
   uint64_t end = start + new_size;
-  Step part{Step::Run, parted_resizepart(disk, number, end), grow ? "Growing the partition" : "Shrinking the partition",
+  Step part{Step::Run, parted_resizepart(disk, number, end), grow ? _("Growing the partition") : _("Shrinking the partition"),
             grow ? "" : "Yes\n"};
   std::string id = fs_id_from_lsblk(fs);
   if (fs.empty()) {  // no file system: only the partition
@@ -514,41 +515,41 @@ bool resize_plan(const std::string &disk, int number, const std::string &part_de
   const FsInfo *f = fs_info(id);
   if (!f || (grow && !f->grow) || (!grow && !f->shrink)) {
     std::string name = f ? f->title : fs;
-    if (id == "swap") err = "Swap cannot be resized: delete it and create a new swap partition instead.";
+    if (id == "swap") err = _("Swap cannot be resized: delete it and create a new swap partition instead.");
     else if (f && grow && !f->shrink && !f->grow) err = name + " file systems cannot be resized.";
     else err = name + " file systems cannot be " + (grow ? "grown." : "shrunk.");
     return false;
   }
   std::string sz = std::to_string(new_size);
   if (id == "ext4") {
-    Step check{Step::Run, {"e2fsck", "-f", "-y", part_dev}, "Checking the file system"};
+    Step check{Step::Run, {"e2fsck", "-f", "-y", part_dev}, _("Checking the file system")};
     if (grow) {
-      steps = {part, check, {Step::Run, {"resize2fs", part_dev}, "Growing the file system"}};
+      steps = {part, check, {Step::Run, {"resize2fs", part_dev}, _("Growing the file system")}};
     } else {
-      steps = {check, {Step::Run, {"resize2fs", part_dev, std::to_string(new_size / 1024) + "K"}, "Shrinking the file system"},
+      steps = {check, {Step::Run, {"resize2fs", part_dev, std::to_string(new_size / 1024) + "K"}, _("Shrinking the file system")},
                part};
     }
   } else if (id == "ntfs") {
     if (grow) {
-      steps = {part, {Step::Run, {"ntfsresize", "-f", "-b", "-P", part_dev}, "Growing the file system"}};
+      steps = {part, {Step::Run, {"ntfsresize", "-f", "-b", "-P", part_dev}, _("Growing the file system")}};
     } else {
-      steps = {{Step::Run, {"ntfsresize", "-f", "-n", "-P", "-s", sz, part_dev}, "Checking the file system"},
-               {Step::Run, {"ntfsresize", "-f", "-P", "-s", sz, part_dev}, "Shrinking the file system"},
+      steps = {{Step::Run, {"ntfsresize", "-f", "-n", "-P", "-s", sz, part_dev}, _("Checking the file system")},
+               {Step::Run, {"ntfsresize", "-f", "-P", "-s", sz, part_dev}, _("Shrinking the file system")},
                part};
     }
   } else if (id == "btrfs") {
-    Step mount{Step::Mount, {"mount", "-t", "btrfs", part_dev, "@MP"}, "Mounting the file system"};
-    Step umount{Step::Unmount, {"umount", "@MP"}, "Unmounting the file system"};
+    Step mount{Step::Mount, {"mount", "-t", "btrfs", part_dev, "@MP"}, _("Mounting the file system")};
+    Step umount{Step::Unmount, {"umount", "@MP"}, _("Unmounting the file system")};
     if (grow) {
-      steps = {part, mount, {Step::Run, {"btrfs", "filesystem", "resize", "max", "@MP"}, "Growing the file system"}, umount};
+      steps = {part, mount, {Step::Run, {"btrfs", "filesystem", "resize", "max", "@MP"}, _("Growing the file system")}, umount};
     } else {
-      steps = {mount, {Step::Run, {"btrfs", "filesystem", "resize", sz, "@MP"}, "Shrinking the file system"}, umount, part};
+      steps = {mount, {Step::Run, {"btrfs", "filesystem", "resize", sz, "@MP"}, _("Shrinking the file system")}, umount, part};
     }
   } else if (id == "xfs") {
     steps = {part,
-             {Step::Mount, {"mount", "-t", "xfs", part_dev, "@MP"}, "Mounting the file system"},
-             {Step::Run, {"xfs_growfs", "@MP"}, "Growing the file system"},
-             {Step::Unmount, {"umount", "@MP"}, "Unmounting the file system"}};
+             {Step::Mount, {"mount", "-t", "xfs", part_dev, "@MP"}, _("Mounting the file system")},
+             {Step::Run, {"xfs_growfs", "@MP"}, _("Growing the file system")},
+             {Step::Unmount, {"umount", "@MP"}, _("Unmounting the file system")}};
   } else {
     err = std::string(f->title) + " file systems cannot be resized.";
     return false;

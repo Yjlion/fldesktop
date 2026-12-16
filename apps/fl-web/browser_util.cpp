@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "browser_util.h"
 #include <sstream>
 
@@ -395,7 +396,7 @@ std::vector<CsvLogin> parse_password_csv(const std::string &text, std::string *e
     else if (h == "password" || h == "login_password") ip = (int)i;
   }
   if (iu < 0 || ip < 0) {
-    if (err) *err = "This is not a password export (it needs url and password columns).";
+    if (err) *err = _("This is not a password export (it needs url and password columns).");
     return out;
   }
   while (pos < text.size()) {

@@ -20,7 +20,7 @@ NSFL_RESOURCES_DIR := $(FRONTEND_RESOURCES_DIR)
 MESSAGES_FILTER=gtk
 MESSAGES_TARGET=$(NSFL_RESOURCES_DIR)
 
-S_FRONTEND := gui.c schedule.c filetype.c view.cpp
+S_FRONTEND := gui.c schedule.c filetype.c view.cpp corewindow.cpp
 
 SOURCES = $(S_COMMON) $(S_IMAGE) $(S_BROWSER) $(S_FRONTEND)
 EXETARGET := libnsfl.so

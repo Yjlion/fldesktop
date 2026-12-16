@@ -1,4 +1,5 @@
 // fl-web: reader mode and saved logins
+#include "fld/i18n.h"
 #include "web_app.h"
 
 // ---- reader mode ------------------------------------------------------------
@@ -39,7 +40,7 @@ void Browser::toggle_reader() {
           if (!tab_alive(j.t) || j.t->uri != j.uri) return;
           reader::Article a = reader::extract(html, j.uri);
           if (!a.ok()) {
-            j.b->set_status("Reader mode: no article found on this page", 3);
+            j.b->set_status(_("Reader mode: no article found on this page"), 3);
             return;
           }
           if (a.title.empty()) a.title = fallback_title(j.uri);
@@ -105,8 +106,8 @@ void login_submitted(const std::string &json) {
   }
   later([b, origin, user, pass, existing] {
     std::string who = user.empty() ? origin : user + " on " + origin;
-    int c = fl_choice(existing.empty() ? "Save the password for %s in the keyring?" : "Update the saved password for %s?",
-                      "Not Now", existing.empty() ? "Save" : "Update", existing.empty() ? "Never for This Site" : nullptr,
+    int c = fl_choice(existing.empty() ? _("Save the password for %s in the keyring?") : _("Update the saved password for %s?"),
+                      _("Not Now"), existing.empty() ? _("Save") : _("Update"), existing.empty() ? _("Never for This Site") : nullptr,
                       fld::escape_at(who).c_str());
     std::string err;
     if (c == 1) {
@@ -116,11 +117,11 @@ void login_submitted(const std::string &json) {
         std::string coll = secret::default_collection();
         if (!coll.empty() && !secret::unlock(coll, err)) coll.clear();
         ok = !coll.empty() &&
-             secret::create_item(coll, "Web login for " + who,
+             secret::create_item(coll, fld::format(_("Web login for %s"), {who}),
                                  {{"xdg:schema", kLoginSchema}, {"origin", origin}, {"username", user}}, pass, err);
       }
-      if (!ok) fl_alert("The password could not be saved: %s", fld::escape_at(err.empty() ? "no keyring" : err).c_str());
-      else b->set_status("Password saved", 2);
+      if (!ok) fl_alert(_("The password could not be saved: %s"), fld::escape_at(err.empty() ? "no keyring" : err).c_str());
+      else b->set_status(_("Password saved"), 2);
     } else if (c == 2) {
       g_cfg.logins_never.push_back(origin);
       g_cfg.save();
@@ -140,7 +141,7 @@ void Browser::fill_login(bool choose) {
   if (origin.empty() || !secret_ready()) return;
   auto items = saved_logins(origin);
   if (items.empty()) {
-    if (choose) set_status("No saved login for " + origin, 3);
+    if (choose) set_status(fld::format(_("No saved login for %s"), {origin}), 3);
     return;
   }
   size_t pick = 0;
@@ -173,7 +174,7 @@ void Browser::fill_login(bool choose) {
 void show_passwords() {
 #ifdef FLD_HAVE_SECRET
   if (!secret_ready()) {
-    fl_alert("No password store (Secret Service) is running. Install GNOME Keyring or KeePassXC.");
+    fl_alert("%s", _("No password store (Secret Service) is running. Install GNOME Keyring or KeePassXC."));
     return;
   }
   struct Dlg {
@@ -183,9 +184,9 @@ void show_passwords() {
     Fl_Box *shown;
     std::vector<secret::Item> items, view;
   } d;
-  d.w = new Fl_Double_Window(560, 420, "Saved Passwords");
+  d.w = new Fl_Double_Window(560, 420, _("Saved Passwords"));
   d.filter = new Fl_Input(12, 12, 536, 28);
-  d.filter->tooltip("Search sites and user names");
+  d.filter->tooltip(_("Search sites and user names"));
   d.filter->when(FL_WHEN_CHANGED);
   d.list = new Fl_Hold_Browser(12, 48, 536, 260);
   static int cols[] = {300, 0};
@@ -194,13 +195,13 @@ void show_passwords() {
   d.list->format_char(0);
   d.shown = new Fl_Box(12, 314, 536, 26);
   d.shown->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
-  auto *show = new Fl_Button(12, 348, 90, 30, "Show");
-  auto *copy = new Fl_Button(108, 348, 90, 30, "Copy");
-  auto *open = new Fl_Button(204, 348, 90, 30, "Open Site");
-  auto *del = new Fl_Button(300, 348, 90, 30, "Remove");
-  auto *imp = new Fl_Button(396, 348, 152, 30, "Import from CSV…");
-  imp->tooltip("Passwords exported from Firefox or Chrome (a .csv file)");
-  auto *close = new fld::ReturnButton(448, 380, 100, 30, "Close");
+  auto *show = new Fl_Button(12, 348, 90, 30, _("Show"));
+  auto *copy = new Fl_Button(108, 348, 90, 30, _("Copy"));
+  auto *open = new Fl_Button(204, 348, 90, 30, _("Open Site"));
+  auto *del = new Fl_Button(300, 348, 90, 30, _("Remove"));
+  auto *imp = new Fl_Button(396, 348, 152, 30, _("Import from CSV…"));
+  imp->tooltip(_("Passwords exported from Firefox or Chrome (a .csv file)"));
+  auto *close = new fld::ReturnButton(448, 380, 100, 30, _("Close"));
   close->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   auto refill = [](Fl_Widget *, void *v) {
     Dlg &d = *(Dlg *)v;
@@ -213,7 +214,7 @@ void show_passwords() {
       d.view.push_back(it);
       d.list->add((site + "\t" + (user.empty() ? "(no user name)" : user) + (it.locked ? "  (locked)" : "")).c_str());
     }
-    d.shown->label(d.items.empty() ? "No saved passwords" : "");
+    d.shown->label(d.items.empty() ? _("No saved passwords") : "");
   };
   d.items = saved_logins("");
   d.filter->callback(refill, &d);
@@ -242,14 +243,14 @@ void show_passwords() {
   show->callback([](Fl_Widget *, void *) {
     const secret::Item *it = ctx.sel(*ctx.d);
     std::string pass;
-    if (it && getp(*ctx.d, *it, pass)) ctx.d->shown->copy_label(fld::escape_at("Password: " + pass).c_str());
+    if (it && getp(*ctx.d, *it, pass)) ctx.d->shown->copy_label(fld::escape_at(fld::format(_("Password: %s"), {pass})).c_str());
   });
   copy->callback([](Fl_Widget *, void *) {
     const secret::Item *it = ctx.sel(*ctx.d);
     std::string pass;
     if (it && getp(*ctx.d, *it, pass)) {
       Fl::copy(pass.c_str(), (int)pass.size(), 1);
-      ctx.d->shown->label("Copied to the clipboard");
+      ctx.d->shown->label(_("Copied to the clipboard"));
     }
   });
   open->callback([](Fl_Widget *, void *) {
@@ -261,7 +262,7 @@ void show_passwords() {
     const secret::Item *it = ctx.sel(d);
     if (!it) return;
     std::string what = item_attr(*it, "username") + " on " + item_attr(*it, "origin");
-    if (fl_choice("Remove the saved password for %s?", "Cancel", "Remove", nullptr, fld::escape_at(what).c_str()) != 1)
+    if (fl_choice(_("Remove the saved password for %s?"), _("Cancel"), _("Remove"), nullptr, fld::escape_at(what).c_str()) != 1)
       return;
     std::string err;
     if (!secret::delete_item(it->path, err)) fl_alert("%s", fld::escape_at(err).c_str());
@@ -271,22 +272,22 @@ void show_passwords() {
   imp->callback([](Fl_Widget *, void *v) {
     Dlg &d = *(Dlg *)v;
     Fl_Native_File_Chooser fc;
-    fc.title("Import Passwords");
-    fc.filter("Password exports\t*.csv");
+    fc.title(_("Import Passwords"));
+    fc.filter(_("Password exports\t*.csv"));
     if (fc.show() != 0 || !fc.filename()) return;
     std::string text, err;
     if (!fld::read_file(fc.filename(), text, 32u << 20)) {
-      fl_alert("Cannot read %s", fld::escape_at(fc.filename()).c_str());
+      fl_alert(_("Cannot read %s"), fld::escape_at(fc.filename()).c_str());
       return;
     }
     auto logins = web::parse_password_csv(text, &err);
     if (logins.empty()) {
-      fl_alert("%s", fld::escape_at(err.empty() ? "No passwords in this file." : err).c_str());
+      fl_alert("%s", fld::escape_at(err.empty() ? std::string(_("No passwords in this file.")) : err).c_str());
       return;
     }
     std::string coll = secret::default_collection();
     if (coll.empty() || !secret::unlock(coll, err)) {
-      fl_alert("The keyring could not be opened: %s", fld::escape_at(err).c_str());
+      fl_alert(_("The keyring could not be opened: %s"), fld::escape_at(err).c_str());
       return;
     }
     int added = 0, same = 0;
@@ -296,15 +297,16 @@ void show_passwords() {
       for (auto &it : d.items)
         if (item_attr(it, "origin") == l.origin && item_attr(it, "username") == l.user) have = true;
       if (have) { same++; continue; }
-      std::string who = l.user.empty() ? l.origin : l.user + " on " + l.origin;
-      if (secret::create_item(coll, "Web login for " + who,
+      std::string who = l.user.empty() ? l.origin : fld::format(_("%1 on %2"), {l.user, l.origin});
+      if (secret::create_item(coll, fld::format(_("Web login for %s"), {who}),
                               {{"xdg:schema", kLoginSchema}, {"origin", l.origin}, {"username", l.user}}, l.pass, err))
         added++;
     }
     d.items = saved_logins("");
     d.filter->do_callback();
-    d.shown->copy_label(("Imported " + std::to_string(added) + (same ? ", " + std::to_string(same) + " already saved" : "") +
-                         ". Delete the CSV file: it holds the passwords unencrypted.").c_str());
+    std::string msg = same ? fld::format(_("Imported %1, %2 already saved."), {std::to_string(added), std::to_string(same)})
+                           : fld::format(_("Imported %s."), {std::to_string(added)});
+    d.shown->copy_label((msg + " " + _("Delete the CSV file: it holds the passwords unencrypted.")).c_str());
   }, &d);
   d.list->callback([](Fl_Widget *, void *v) { ((Dlg *)v)->shown->label(""); }, &d);
   d.w->end();
@@ -320,7 +322,7 @@ void show_passwords() {
 void Browser::open_devtools() {
   if (!g_inspector_port) {
     // WebKit starts its inspector server only at startup
-    if (fl_choice("The developer tools are off. Turn them on and restart Web?", "Cancel", "Restart", nullptr) != 1)
+    if (fl_choice("%s", _("The developer tools are off. Turn them on and restart Web?"), _("Cancel"), _("Restart"), nullptr) != 1)
       return;
     g_cfg.devtools = true;
     g_cfg.save();
@@ -332,9 +334,9 @@ void Browser::open_devtools() {
     for (auto &a : args) argv.push_back((char *)a.c_str());
     argv.push_back(nullptr);
     fld::restart_self((int)args.size(), argv.data());
-    fl_alert("Web could not restart itself. Close it and open it again.");
+    fl_alert("%s", _("Web could not restart itself. Close it and open it again."));
     return;
   }
   Browser *b = new_window({"http://127.0.0.1:" + std::to_string(g_inspector_port) + "/"}, false);
-  b->win->copy_label("Developer Tools — Web");
+  b->win->copy_label(_("Developer Tools — Web"));
 }

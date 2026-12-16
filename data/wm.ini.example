@@ -16,6 +16,10 @@ font=Sans Bold 10
 accent_border=true
 # a soft shadow under windows that are not maximized or snapped
 shadows=true
+# rounded window corners, in pixels (0 to 24; 0: square). Unset, only the
+# title bar's top corners are rounded. Maximized, snapped and fullscreen
+# windows stay square.
+#corner_radius=10
 
 [behaviour]
 # bottom or top

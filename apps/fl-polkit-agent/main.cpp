@@ -4,6 +4,7 @@
 // dialogs run in the FLTK thread. Requests are identified by a number; all
 // polkit objects stay on the GLib side.
 #define POLKIT_AGENT_I_KNOW_API_IS_SUBJECT_TO_CHANGE 1
+#include "fld/i18n.h"
 #include <polkitagent/polkitagent.h>
 
 #include <FL/Fl.H>
@@ -284,7 +285,7 @@ static void dialog_ok(Fl_Widget *, void *data) {
   if (d->busy) return;
   int identity = d->who ? d->who->value() : d->info.default_identity;
   std::string pw = d->password->value();
-  d->status_text = "Authenticating…";
+  d->status_text = _("Authenticating…");
   d->status->label(d->status_text.c_str());
   d->status->labelcolor(fld::palette().fg_dim);
   set_busy(d, true);
@@ -304,11 +305,11 @@ static void dialog_details(Fl_Widget *, void *data) {
   if (d->details->visible()) {
     d->details->hide();
     d->win->size(d->win->w(), d->win->h() - extra);
-    d->details_btn->label("Details ▸");
+    d->details_btn->label(_("Details ▸"));
   } else {
     d->win->size(d->win->w(), d->win->h() + extra);
     d->details->show();
-    d->details_btn->label("Details ▾");
+    d->details_btn->label(_("Details ▾"));
   }
 }
 
@@ -319,34 +320,34 @@ static void ui_show_request(const RequestInfo &info) {
   const fld::Palette &p = fld::palette();
   const int W = 480;
   int y = 16;
-  d->win = new Fl_Double_Window(W, 260, "Authentication Required");
+  d->win = new Fl_Double_Window(W, 260, _("Authentication Required"));
   Fl_Box *icon = new Fl_Box(16, y, 48, 48);
   icon->image(fld::icon_first({info.icon_name, "dialog-password", "security-high", "system-lock-screen"}, 48));
-  Fl_Box *title = new Fl_Box(76, y, W - 92, 24, "Authentication Required");
+  Fl_Box *title = new Fl_Box(76, y, W - 92, 24, _("Authentication Required"));
   title->labelfont(FL_HELVETICA_BOLD);
   title->labelsize(16);
   title->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   Fl_Box *msg = new Fl_Box(76, y + 26, W - 92, 44);
-  msg->copy_label(fld::escape_at(info.message.empty() ? "An application wants to perform an action that needs privileges."
+  msg->copy_label(fld::escape_at(info.message.empty() ? std::string(_("An application wants to perform an action that needs privileges."))
                                                        : info.message).c_str());
   msg->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
   msg->labelsize(13);
   y += 82;
   if (info.user_names.size() > 1) {
-    d->who = new Fl_Choice(140, y, W - 156, 28, "Authenticate as:");
+    d->who = new Fl_Choice(140, y, W - 156, 28, _("Authenticate as:"));
     for (auto &n : info.user_names) d->who->add(fld::escape_at(n).c_str());
     d->who->value(info.default_identity);
     y += 36;
   } else {
     static std::string lbl;
     d->who_label = new Fl_Box(16, y, W - 32, 24);
-    d->who_label->copy_label(fld::escape_at("Password for " + info.user_names[0] + ":").c_str());
+    d->who_label->copy_label(fld::escape_at(fld::format(_("Password for %s:"), {info.user_names[0]})).c_str());
     d->who_label->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     y += 26;
   }
   d->password = new Fl_Secret_Input(info.user_names.size() > 1 ? 140 : 16, y,
                                     info.user_names.size() > 1 ? W - 156 : W - 32, 30,
-                                    info.user_names.size() > 1 ? "Password:" : nullptr);
+                                    info.user_names.size() > 1 ? _("Password:") : nullptr);
   d->password->when(FL_WHEN_ENTER_KEY_ALWAYS);
   d->password->callback(dialog_ok, d);
   y += 36;
@@ -354,18 +355,18 @@ static void ui_show_request(const RequestInfo &info) {
   d->status->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   d->status->labelsize(12);
   y += 28;
-  d->details_btn = new Fl_Button(16, y, 100, 30, "Details ▸");
+  d->details_btn = new Fl_Button(16, y, 100, 30, _("Details ▸"));
   d->details_btn->box(FL_FLAT_BOX);
   d->details_btn->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   d->details_btn->callback(dialog_details, d);
-  d->cancel = new Fl_Button(W - 256, y, 100, 30, "Cancel");
+  d->cancel = new Fl_Button(W - 256, y, 100, 30, _("Cancel"));
   d->cancel->callback(dialog_cancel, d);
-  d->ok = new fld::ReturnButton(W - 148, y, 132, 30, "Authenticate");
+  d->ok = new fld::ReturnButton(W - 148, y, 132, 30, _("Authenticate"));
   d->ok->callback(dialog_ok, d);
   d->ok->color(p.accent);
   d->ok->labelcolor(p.accent_fg);
   y += 40;
-  std::string det = "Action: " + info.action_id;
+  std::string det = fld::format(_("Action: %s"), {info.action_id});
   for (auto &kv : info.details) det += "\n" + kv.first + ": " + kv.second;
   d->details = new Fl_Multiline_Output(16, y, W - 32, 90);
   d->details->value(det.c_str());
@@ -403,7 +404,7 @@ static void ui_auth_failed(int id) {
   auto it = g_dialogs.find(id);
   if (it == g_dialogs.end()) return;
   Dialog *d = it->second;
-  ui_message(id, "Sorry, that did not work. Please try again.", true);
+  ui_message(id, _("Sorry, that did not work. Please try again."), true);
   d->password->value("");
   set_busy(d, false);
 }
@@ -446,7 +447,7 @@ int main(int argc, char **argv) {
     if (process > 0) subject = polkit_unix_process_new_for_owner(process, 0, getuid());
     else subject = polkit_unix_session_new_for_process_sync(getpid(), nullptr, &err);
     if (!subject) {
-      error = std::string("not running in a login session: ") + (err ? err->message : "unknown error");
+      error = std::string(_("not running in a login session: ")) + (err ? err->message : _("unknown error"));
       if (err) g_error_free(err);
       return;
     }
@@ -455,7 +456,7 @@ int main(int argc, char **argv) {
                                                      "/org/fldesktop/PolicyKit1/AuthenticationAgent", nullptr, &err);
     g_object_unref(subject);
     if (!handle) {
-      error = std::string("cannot register the authentication agent: ") + (err ? err->message : "unknown error");
+      error = std::string(_("cannot register the authentication agent: ")) + (err ? err->message : _("unknown error"));
       if (err) g_error_free(err);
       return;
     }

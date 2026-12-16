@@ -1,4 +1,5 @@
 // fl-firewall: firewalld settings for fldesktop
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Double_Window.H>
 
@@ -20,7 +21,7 @@ int main(int argc, char **argv) {
   }
   fld::init_app("fl-firewall", argc, argv);
   Fl::lock();
-  Fl_Double_Window *win = new Fl_Double_Window(900, 620, "Firewall");
+  Fl_Double_Window *win = new Fl_Double_Window(900, 620, _("Firewall"));
   fw::FirewallView *view = new fw::FirewallView(12, 12, 876, 596);
   win->resizable(view);
   win->end();
@@ -32,8 +33,8 @@ int main(int argc, char **argv) {
     const fw::State &st = fw::Client::get().state();
     if (known && st.running && st.panic && !was_panic) {
       fld::Notification n;
-      n.summary = "Panic mode is on";
-      n.body = "The firewall blocks all network traffic until panic mode is turned off.";
+      n.summary = _("Panic mode is on");
+      n.body = _("The firewall blocks all network traffic until panic mode is turned off.");
       n.icon = "fl-firewall";
       n.urgency = 2;
       fld::notify(n);

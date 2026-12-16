@@ -6,12 +6,12 @@ up on its own. What the first version of this list (v0.1.4) asked for and has si
 [Done](#done) at the end; move an item there when it lands.
 
 ### 1. Foundations
-1. **Translations.** gettext is in place (`po/`, `_()`/`N_()` through libfld), but only German has a catalog,
-   and most of its 953 strings are not translated yet.
-   - Mark the remaining labels for translation: roughly 490 string literals are still passed straight to
-     `new Fl_…(…, "Label")` constructors. Add a check to CI that finds new ones.
-   - More languages; see `doc/TRANSLATING.md`.
-   - Check RTL and long-string layouts.
+1. **Translations.** Every program is marked, and German, French and Spanish are complete.
+   - Application names and comments in the `.desktop` files (the launcher, Settings' "More" section) are
+     not translated: merge them from the catalogs at build time (`msgfmt --desktop`).
+   - Right-to-left languages: FLTK 1.4 has no bidirectional text and does not mirror layouts
+     (`doc/TRANSLATING.md`). This needs work in FLTK or in libfld's widgets first.
+   - More languages.
 2. **CI.**
    - Fuzz targets for the parsers that still have none: `libfld/mime.cpp`, the fl-docs EPUB and ODT readers
      and the `.ovpn` import.
@@ -19,35 +19,18 @@ up on its own. What the first version of this list (v0.1.4) asked for and has si
    - A coverage report and a clang-tidy job, not blocking at first.
    - A Fedora or Ubuntu leg (Arch and Debian trixie are built today).
    - Track startup time and memory (`tools/memstat.sh`) from run to run.
-3. **Large source files.** Split each into view, model and actions units, following the `fl-settings/pages/`
-   pattern: `compositor/view.c` (1.8k lines), `shell/panel.cpp` (1.5k), `fl-ai-chat/main.cpp` (1.5k),
-   `fl-term/main.cpp` (1.5k), `fl-media-player/main.cpp` (1.4k).
-4. **Clean-up.** `apps/fl-polkit/` holds only a `# TODO` CMakeLists.txt that is never built; the agent is
-   `apps/fl-polkit-agent/`. Delete the folder.
 
-### 2. fl-settings
-- Consider merging **Drives** into a "Removable Media" section of Power or Devices.
-- Add **Reset to defaults** to the remaining pages. Keyboard, Mouse, Panel and Power have it
-  (`reset_page_button()` in `settings_common.cpp`).
-- Make apply behavior consistent. Most pages apply at once, Displays reverts after a timeout, and Login
-  Screen saves through polkit. Show the same status bar and messages on every page.
-- Load the external "More" settings programs lazily, and show a hint when a page is left out at build time
-  because a library is missing.
-
-### 3. Compositor (fl-wm)
+### 2. Compositor (fl-wm)
 - `xdg-toplevel-drag-v1`.
 - A UI in Displays for color management and HDR. fl-wm already offers `color-management-v1` on wlroots 0.20.
-- Rounded corners as an option.
 
-### 4. Shell & session
+### 3. Shell & session
 - **Layer-shell for the rest of the shell.** fl-panel and fl-desktop are layer surfaces through `fld-layer`
   (`fld/layer_shell.h`). Move the launcher, OSD, notifications and on-screen keyboard too, so fl-wm's name
   roles can go and they also work under other compositors.
 - Notifications grouped by app (inline reply is done).
-- Running notifications inside fl-panel would save about 12 MB per session (see
-  `doc/evaluations-0.1.4.md`). A design decision, not a quick win.
 
-### 5. Per-app improvements
+### 4. Per-app improvements
 - **fl-files:** a duplicate finder and a search index.
 - **fl-edit:** a split editor, a folder sidebar, a terminal pane (reusing fl-term's widget), and LSP code
   actions (rename and formatting are done).
@@ -56,14 +39,10 @@ up on its own. What the first version of this list (v0.1.4) asked for and has si
   *Needs poppler-glib (November 2026):* fl-docs reads PDF through poppler-cpp, which has no API for
   annotations or form fields. poppler-glib has both (`poppler_page_add_annot`, `PopplerFormField`,
   `poppler_document_save`), so this means a second PDF dependency, or moving the PDF backend to it.
-- **Optional browsers** (`extras/`, packages `fldesktop-dillo` and `fldesktop-netsurf`, not installed by
-  default): fl-netsurf's front end still lacks history and bookmarks windows, page info (certificates),
-  the local history and a cookie manager, which NetSurf's core offers through its corewindow API; fl-dillo
-  could draw its toolbar with the desktop's icon theme.
 - **fl-ai-chat and fl-youtube** (optional packages): tests on recorded responses for each AI backend and
   for yt-dlp's output, so a change on the services' side shows up as a failing test, not a broken app.
 
-### 6. Live image and boot
+### 5. Live image and boot
 From `doc/evaluations-0.1.4.md`:
 - arm64 images.
 - Try a BIOS (legacy boot) install; only UEFI has been tried.
@@ -72,7 +51,7 @@ From `doc/evaluations-0.1.4.md`:
   placed in `config/packages.chroot/`.
 - The black second between the splash and the login screen while cage starts.
 
-### 7. Later (needs research or large infrastructure)
+### 6. Later (needs research or large infrastructure)
 - **Online accounts layer** (OAuth, credentials in the Secret Service) and its settings page. Design it
   separately before starting; the three apps below depend on it.
 - **fl-calendar + contacts (CalDAV/ICS).**
@@ -80,14 +59,30 @@ From `doc/evaluations-0.1.4.md`:
 - **fl-backup (rsync/restic, Btrfs/Snapper snapshots).** Needs research on which backends to support, how to
   schedule and restore, and how to handle root and user data.
 
-### 8. Suggested order
-1. Translations and the remaining CI work.
-2. Splitting the large files.
-3. Layer-shell for the rest of the shell.
-4. The per-app improvements and the live image items.
-5. The "Later" items, once the accounts layer and the backup research are done.
+### 7. Suggested order
+1. The remaining CI work.
+2. Layer-shell for the rest of the shell.
+3. The per-app improvements and the live image items.
+4. The "Later" items, once the accounts layer and the backup research are done.
 
 ### Done
+Done in December 2026:
+- **Translations:** every program marked, with a CI check for unmarked text (`translation-unmarked`,
+  `i18n-mark.py --check`); complete German, French and Spanish catalogs; fl-settings pages adapt to long
+  translations (wrapped labels, buttons that grow).
+- **Large source files split:** `compositor/view.c`, `shell/panel.cpp`, and the main files of fl-ai-chat,
+  fl-term and fl-media-player; the empty `apps/fl-polkit/` removed.
+- **fl-settings:** a Devices page with Removable Media (was Drives), Printers and Bluetooth as tabs; Reset to
+  Defaults on every page that holds user settings; one status bar under every page (`fld::status()`,
+  `status_busy()`, `status_error()`); "More" read on a thread, and pages this build left out listed with
+  what they need.
+- **Notifications in fl-panel:** the server is in libfld (`fld/notify_server.h`) and the panel runs it;
+  fl-notifyd is only started by D-Bus when no panel runs. The history survives a panel restart.
+- **Rounded corners in fl-wm:** `[appearance] corner_radius`, with the client's corners clipped through the
+  scene graph (`round.c`), so it works with every renderer; a "Window corners" choice in Settings.
+- **Optional browsers:** fl-netsurf has bookmarks, history, cookies, the back and forward list and page
+  information with certificates; fl-dillo draws its toolbar with the desktop's icon theme.
+
 Items from the v0.1.4 list that are in the tree now:
 - **Foundations:** gettext with `po/` and a `.pot` check; an ASan/UBSan leg with libFuzzer targets (ini,
   json, desktop entries, Markdown, playlists, wg-quick, RFB, Sixel, wm.ini, git, character cards, chat

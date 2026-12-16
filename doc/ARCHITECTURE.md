@@ -4,12 +4,14 @@
 
 | Directory | What it holds |
 |-----------|---------------|
-| `compositor/` | **fl-wm**, the wlroots compositor (C11) |
-| `shell/` | fl-panel (applet plugins: `fld_applet.h`, doc/APPLETS.md), fl-launcher, fl-desktop, fl-cliphist, fl-nightlight, fl-autostart, the `fl-session` script |
+| `compositor/` | **fl-wm**, the wlroots compositor (C11). Windows: `view.c` (roles, focus, stacking, move and resize), `view_state.c`, `view_place.c`, `view_xdg.c`, `view_protocols.c`; rounded corners: `round.c` (scene-graph clipping) and `round_geom.c` |
+| `shell/` | fl-panel (`panel.cpp` plus `panel_*.cpp` for tasks, clock, volume, the notification server and the other parts; applet plugins: `fld_applet.h`, doc/APPLETS.md), fl-launcher, fl-desktop, fl-cliphist, fl-nightlight, fl-autostart, the `fl-session` script |
 | `greeter/` | fl-greet, the greetd greeter |
-| `apps/` | the 38 applications (one directory each; testable logic in a `*-util` static library) |
+| `apps/` | the applications (one directory each; testable logic in a `*-util` static library). The larger ones keep a private header (`files_app.h`, `edit_app.h`, `term_app.h`, …) that says what each unit holds |
+| `extras/` | optional browsers built from upstream sources: fl-netsurf (an FLTK front end, with NetSurf's corewindow windows in `fltk/corewindow.cpp`) and fl-dillo (a theme and patches) |
 | `portal/` | xdg-desktop-portal-fl |
-| `common/libfld` | the shared FLTK library: theme and styles, widgets, menus, INI, JSON, desktop entries, MIME, processes, file operations, AT-SPI |
+| `common/libfld` | the shared FLTK library: theme and styles, widgets, menus, INI, JSON, desktop entries, MIME, processes, file operations, AT-SPI, translations (`fld/i18n.h`), the notification server (`fld/notify_server.h`) |
+| `po/` | the gettext template and the German, French and Spanish catalogs (doc/TRANSLATING.md) |
 | `common/*` | client libraries shared by an app, the panel and Settings: `audio` (PipeWire), `nm` (NetworkManager), `bt` (BlueZ), `printers` (CUPS), `firewall`, `power` (UPower), `udisks`, `gvfs`, `mpris`, `backlight`, `fprint`, `secret`, `mdns`, `spell`, `gst`, `displays` (wlr-output-management, for Settings and fl-displays) |
 | `protocols/` | Wayland protocol XML not shipped by wayland-protocols |
 | `data/` | desktop entries, icons, wallpapers, D-Bus services, the session file, example configs |
@@ -25,12 +27,12 @@ wrapper around that app's `*-ui` library in `common/`.
 greetd ─ fl-greet ─(login)─ fl-session (sh)
                               └ dbus-run-session (if no session bus)
                                   └ fl-wm ──────────────── Wayland socket
-                                      ├ fl-panel          (role: panel, OSD, popups)
+                                      ├ fl-panel          (role: panel, OSD, popups, notifications)
                                       ├ fl-desktop        (role: desktop)
                                       ├ fl-autostart      (~/.config/autostart, XDG autostart)
                                       ├ fl-lock --locker  (started by fl-wm when locking)
                                       └ xdg-desktop-portal-fl (activated by D-Bus)
-              D-Bus activated: fl-notifyd, fl-polkit-agent (autostart), apps
+              D-Bus activated: fl-notifyd (only while no panel runs), fl-polkit-agent (autostart), apps
 ```
 
 `fl-session` sets the session environment (`~/.config/fldesktop/environment`, Flatpak data dirs, libdecor)
@@ -53,7 +55,7 @@ and exports its environment to D-Bus activation and systemd.
 | `fldesktop-window-v1` | FLTK apps | start a window move from the app's own widgets; v2: follow the pointer anywhere (fldesktop's own programs only, for fl-eyes) |
 | wlr-layer-shell through `fld-layer` | fl-panel, fl-desktop | FLTK windows as layer surfaces (`fld/layer_shell.h`), so the shell also runs under other compositors |
 | Signals to `$FLWM_PID` | shell, Settings | `SIGHUP` reload wm.ini, `SIGUSR1` lock, `SIGUSR2` dump windows to the log |
-| `org.freedesktop.Notifications` | fl-notifyd | notifications; `org.fldesktop.Notifications` adds history and Do Not Disturb for the panel |
+| `org.freedesktop.Notifications` | fl-panel (fl-notifyd as fallback) | notifications; `org.fldesktop.Notifications` adds history and Do Not Disturb. fl-panel takes the name with REPLACE; fl-notifyd, started by D-Bus when no panel runs, exits when it loses the name. The history is kept in `$XDG_RUNTIME_DIR/fldesktop/notify-history.json` |
 | `org.freedesktop.impl.portal.desktop.fl` | xdg-desktop-portal-fl | portals; `org.fldesktop.GlobalShortcuts` passes shortcuts from fl-wm |
 | `org.fldesktop.LockDaemon` | fl-lock daemon | lock before suspend, idle locking |
 | `org.fldesktop.Password` | fl-keyring | password prompts for other apps |

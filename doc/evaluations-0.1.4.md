@@ -66,6 +66,13 @@ risk:
   merging processes, for example running notifications inside the panel. That
   is a design decision, not a quick win.
 
+  *Update, December 2026:* fl-panel now serves notifications itself and
+  fl-notifyd runs only when no panel does. Measured the same way (headless
+  fl-wm, pixman), fl-notifyd on its own used 11.8 MB PSS after showing one
+  popup. With the panel serving, that process is gone, and the panel grew by
+  0.2 MB once it had shown a popup (20.5 MB in that run). The saving is
+  about 11.5 MB per session.
+
 ## A Debian live image
 
 ### The choice: live-build

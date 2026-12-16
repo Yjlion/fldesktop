@@ -155,7 +155,7 @@ void update_volume_widget() {
   P.volume->show();
   panel_icon(P.volume, volume_icon(P.volume_pct, P.muted), "audio-speakers");
   char tip[64];
-  snprintf(tip, sizeof tip, "Volume %d%%%s", P.volume_pct, P.muted ? " (muted)" : "");
+  snprintf(tip, sizeof tip, P.muted ? _("Volume %d%% (muted)") : _("Volume %d%%"), P.volume_pct);
   P.volume->copy_tooltip(tip);
   P.volume->redraw();
 }
@@ -243,7 +243,7 @@ void panel_volume_toggle_mute() {
   bool muted = !P.muted;
   toggle_mute();
   // muted: the level that comes back on unmute, with "Muted" over it
-  if (P.volume_pct >= 0) osd_show(volume_icon(P.volume_pct, muted), P.volume_pct, muted ? "Muted" : sink_name());
+  if (P.volume_pct >= 0) osd_show(volume_icon(P.volume_pct, muted), P.volume_pct, muted ? std::string(_("Muted")) : sink_name());
 }
 
 void panel_mic_toggle_mute() {
@@ -271,7 +271,7 @@ void panel_mic_toggle_mute() {
     }
   }
   osd_show(muted ? "microphone-sensitivity-muted" : "microphone-sensitivity-high", -1,
-           muted ? "Microphone off" : "Microphone on");
+           muted ? _("Microphone off") : _("Microphone on"));
 }
 
 class VolumeButton : public fld::FlatButton {
@@ -293,7 +293,7 @@ public:
 fld::FlatButton *make_volume_button(int X, int Y, int W, int H) { return new VolumeButton(X, Y, W, H); }
 
 void volume_menu(fld::Menu &m) {
-  m.toggle("Mute", P.muted, [] { toggle_mute(); }).divider();
+  m.toggle(_("Mute"), P.muted, [] { toggle_mute(); }).divider();
   m.item(_("Sound Settings…"), [] { fld::spawn({"fl-settings", "sound"}); });
   m.item(_("Volume Mixer…"), [] { fld::spawn({"fl-mixer"}); });
 }
@@ -342,10 +342,10 @@ void volume_cb(Fl_Widget *w, void *) {
     struct Btn {
       const char *icon, *tip, *method;
       bool on;
-    } btns[] = {{"media-skip-backward", "Previous", "Previous", player.can_prev},
+    } btns[] = {{"media-skip-backward", _("Previous"), "Previous", player.can_prev},
                 {player.status == "Playing" ? "media-playback-pause" : "media-playback-start",
-                 player.status == "Playing" ? "Pause" : "Play", "PlayPause", player.can_play || player.can_pause},
-                {"media-skip-forward", "Next", "Next", player.can_next}};
+                 player.status == "Playing" ? _("Pause") : _("Play"), "PlayPause", player.can_play || player.can_pause},
+                {"media-skip-forward", _("Next"), "Next", player.can_next}};
     int bx = 156;
     for (auto &b : btns) {
       fld::FlatButton *fb = new fld::FlatButton(bx, 12, 30, 30);

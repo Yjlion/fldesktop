@@ -222,10 +222,10 @@ public:
     std::string toml;
     read_file("/etc/greetd/config.toml", toml);
     std::string s;
-    if (toml.empty()) s = "greetd is not set up on this computer: these settings take effect once it runs fl-greet.";
+    if (toml.empty()) s = _("greetd is not set up on this computer: these settings take effect once it runs fl-greet.");
     else if (toml.find("fl-greet") == std::string::npos)
-      s = "greetd does not run fl-greet (/etc/greetd/config.toml): these settings only apply to fl-greet.";
-    else s = "The login screen is fl-greet, run by greetd.";
+      s = _("greetd does not run fl-greet (/etc/greetd/config.toml): these settings only apply to fl-greet.");
+    else s = _("The login screen is fl-greet, run by greetd.");
     if (!exists) s += " No " + std::string(greeter_ini_path()) + " yet: these are the defaults.";
     info->copy_label(s.c_str());
     theme->value(lower(cfg.get("Appearance", "Theme", "dark")) == "dark" ? 1 : 0);
@@ -257,8 +257,8 @@ public:
   }
 
   void choose_image() {
-    Fl_File_Chooser fc(home_dir().c_str(), "Images (*.{png,jpg,jpeg,svg})", Fl_File_Chooser::SINGLE,
-                       "Login Screen Background");
+    Fl_File_Chooser fc(home_dir().c_str(), _("Images (*.{png,jpg,jpeg,svg})"), Fl_File_Chooser::SINGLE,
+                       _("Login Screen Background"));
     fc.preview(1);
     fc.show();
     while (fc.shown()) Fl::wait();

@@ -1,5 +1,6 @@
 // AI Horde: text and pictures made by volunteers. A request waits in a
 // queue; we ask how it is going every few seconds.
+#include "fld/i18n.h"
 #include <algorithm>
 #include <cctype>
 #include <unistd.h>
@@ -56,12 +57,13 @@ fld::Json horde_image_body(const Job &job, const std::string &init_b64) {
 }
 
 std::string horde_wait_text(const fld::Json &s) {
-  if (s.has("is_possible") && !s["is_possible"].as_bool()) return "No volunteer can do this request now.";
-  if (s["processing"].as_number() > 0) return "A volunteer is working on it…";
+  if (s.has("is_possible") && !s["is_possible"].as_bool()) return _("No volunteer can do this request now.");
+  if (s["processing"].as_number() > 0) return _("A volunteer is working on it…");
   int pos = (int)s["queue_position"].as_int(), wait = (int)s["wait_time"].as_int();
   if (pos > 0)
-    return "In the queue: number " + std::to_string(pos) + (wait > 0 ? ", about " + std::to_string(wait) + " s" : "");
-  return "Waiting for a volunteer…";
+    return wait > 0 ? fld::format(_("In the queue: number %1, about %2 s"), {std::to_string(pos), std::to_string(wait)})
+                    : fld::format(_("In the queue: number %s"), {std::to_string(pos)});
+  return _("Waiting for a volunteer…");
 }
 
 static HttpRequest horde_req(const BackendConfig &c, const std::string &method, const std::string &path) {
@@ -83,7 +85,7 @@ static bool horde_run(const BackendConfig &c, Http &http, const Events &ev, cons
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j) || !j["id"].is_string()) {
-    err = resp.ok() ? "The Horde's reply could not be read." : error_message(resp);
+    err = resp.ok() ? _("The Horde's reply could not be read.") : error_message(resp);
     return false;
   }
   std::string id = j["id"].as_string();
@@ -92,7 +94,7 @@ static bool horde_run(const BackendConfig &c, Http &http, const Events &ev, cons
     if (http.cancelled()) {
       Http h;
       h.run(horde_req(c, "DELETE", status + id));
-      err = "Stopped.";
+      err = _("Stopped.");
       return false;
     }
     HttpResponse s = http.run(horde_req(c, "GET", check + id));
@@ -103,7 +105,7 @@ static bool horde_run(const BackendConfig &c, Http &http, const Events &ev, cons
       return false;
     }
     if (st["faulted"].as_bool()) {
-      err = "The volunteer's computer failed to make it.";
+      err = _("The volunteer's computer failed to make it.");
       return false;
     }
     if (st["done"].as_bool()) {
@@ -132,7 +134,7 @@ Result horde_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, c
   for (auto &t : turns)
     for (auto &p : t.parts)
       if (p.t != Part::Text) {
-        res.error = "The AI Horde takes text only.";
+        res.error = _("The AI Horde takes text only.");
         return res;
       }
   int reply = job.params.max_tokens > 0 ? std::min(job.params.max_tokens, 512) : 300;
@@ -141,7 +143,7 @@ Result horde_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, c
   std::vector<std::string> stop;
   std::string raw = to_raw(p, find_template(job.cfg.template_id), job.task, stop);
   fld::Json st;
-  if (ev.status) ev.status("Sending to the AI Horde…");
+  if (ev.status) ev.status(_("Sending to the AI Horde…"));
   if (!horde_run(job.cfg, http, ev, "/generate/text/async", "/generate/text/status/", "/generate/text/status/",
                  horde_text_body(raw, job.params, stop, job.model), st, res.error))
     return res;
@@ -172,7 +174,7 @@ Result horde_image(const Job &job, Http &http, const Events &ev) {
     if (a.kind == Kind::Image && fld::read_file(a.path, data, 10u << 20)) init = base64_encode(data);
   }
   fld::Json st;
-  if (ev.status) ev.status("Sending to the AI Horde…");
+  if (ev.status) ev.status(_("Sending to the AI Horde…"));
   if (!horde_run(job.cfg, http, ev, "/generate/async", "/generate/check/", "/generate/status/",
                  horde_image_body(job, init), st, res.error))
     return res;
@@ -191,10 +193,10 @@ Result horde_image(const Job &job, Http &http, const Events &ev) {
         if (!a.path.empty()) res.files.push_back(a);
       }
     }
-    if (g["censored"].as_bool()) res.note = "The volunteer's filter blanked a picture.";
+    if (g["censored"].as_bool()) res.note = _("The volunteer's filter blanked a picture.");
   }
   res.ok = !res.files.empty();
-  if (!res.ok && res.error.empty()) res.error = "No picture came back.";
+  if (!res.ok && res.error.empty()) res.error = _("No picture came back.");
   return res;
 }
 
@@ -203,7 +205,7 @@ bool horde_models(const BackendConfig &c, Mode mode, Http &http, std::vector<std
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j) || !j.is_array()) {
-    err = resp.ok() ? "the list of models could not be read" : error_message(resp);
+    err = resp.ok() ? _("the list of models could not be read") : error_message(resp);
     return false;
   }
   // the ones most volunteers run first
@@ -212,7 +214,7 @@ bool horde_models(const BackendConfig &c, Mode mode, Http &http, std::vector<std
     if (m["name"].is_string()) list.push_back({-(int)m["count"].as_int(0, 0, 2147483647), m["name"].as_string()});
   std::sort(list.begin(), list.end());
   for (auto &m : list) models.push_back(m.second);
-  if (models.empty()) err = "no volunteers are online";
+  if (models.empty()) err = _("no volunteers are online");
   return !models.empty();
 }
 

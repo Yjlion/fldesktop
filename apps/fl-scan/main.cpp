@@ -1,6 +1,7 @@
 // fl-scan: scanning with SANE (through scanimage). Pick a scanner, preview,
 // choose an area, scan one page or the whole feeder, and save the pages as
 // PNG pictures or one PDF.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -99,7 +100,7 @@ public:
     } else {
       fl_color(FL_DARK3);
       fl_font(FL_HELVETICA, 13);
-      fl_draw("Preview shows the page here.\nDrag on it to scan only a part.", X, Y, W, H, FL_ALIGN_CENTER | FL_ALIGN_WRAP);
+      fl_draw(_("Preview shows the page here.\nDrag on it to scan only a part."), X, Y, W, H, FL_ALIGN_CENTER | FL_ALIGN_WRAP);
     }
     if (has_area) {
       int x1 = X + (int)(std::min(ax, bx) * W), y1 = Y + (int)(std::min(ay, by) * H);
@@ -184,11 +185,11 @@ std::vector<std::string> g_network; // network scanners' names (mDNS)
 
 void find_devices() {
   if (fld::which("scanimage").empty()) {
-    status("scanimage is not installed: install SANE (sane / sane-utils) to scan.");
+    status(_("scanimage is not installed: install SANE (sane / sane-utils) to scan."));
     set_busy(false);
     return;
   }
-  status("Looking for scanners…");
+  status(_("Looking for scanners…"));
   set_busy(true);
   g_progress->value(0);
   std::thread([] {
@@ -203,7 +204,7 @@ void find_devices() {
       for (auto &dv : g_devices) g_device->add(fld::escape_at(dv.label + "  (" + dv.name + ")").c_str());
       if (!g_devices.empty()) g_device->value(0);
       set_busy(false);
-      status(g_devices.empty() ? "No scanner found. Is it switched on and connected?"
+      status(g_devices.empty() ? _("No scanner found. Is it switched on and connected?")
                                : std::to_string(g_devices.size()) + " scanner(s) found.");
       load_options();
 #ifdef FLD_HAVE_MDNS
@@ -240,8 +241,8 @@ void network_hint(void *) {
     if (tries++ < 2) find_devices();
     return;
   }
-  status("Found on the network: " + fld::join(missing, ", ") +
-         ". Install sane-airscan to scan with it (driverless scanning).");
+  status(fld::format(_("Found on the network: %s. Install sane-airscan to scan with it (driverless scanning)."),
+                     {fld::join(missing, ", ")}));
 }
 
 void start_discovery() {
@@ -332,14 +333,14 @@ void preview() {
   for (int x : g_opts.resolutions)
     if (x >= 50 && x <= 100) r.resolution = x;
   r.output = g_work + "/preview.png";
-  status("Previewing…");
+  status(_("Previewing…"));
   run_scan(r, [r](bool ok, const std::string &msg) {
     if (!ok) {
-      status("Preview failed: " + msg);
+      status(fld::format(_("Preview failed: %s"), {msg}));
       return;
     }
     g_preview->load(r.output);
-    status("Drag on the preview to scan only a part, or scan the whole page.");
+    status(_("Drag on the preview to scan only a part, or scan the whole page."));
   });
 }
 
@@ -347,10 +348,10 @@ void fill_pages() {
   g_pages_list->clear();
   for (size_t i = 0; i < g_pages.size(); i++) {
     char b[96];
-    snprintf(b, sizeof b, "Page %d   %d × %d px, %d dpi", (int)i + 1, g_pages[i].w, g_pages[i].h, g_pages[i].dpi);
+    snprintf(b, sizeof b, _("Page %d   %d × %d px, %d dpi"), (int)i + 1, g_pages[i].w, g_pages[i].h, g_pages[i].dpi);
     g_pages_list->add(b);
   }
-  if (g_pages.empty()) g_pages_list->add("@iScanned pages are listed here.");
+  if (g_pages.empty()) g_pages_list->add(_("@iScanned pages are listed here."));
 }
 
 void add_page(const std::string &path, int dpi) {
@@ -377,7 +378,7 @@ void do_scan() {
   int n = ++g_counter;
   r.batch = feeder;
   r.output = feeder ? g_work + "/scan-" + std::to_string(n) + "-%d.png" : g_work + "/scan-" + std::to_string(n) + ".png";
-  status("Scanning…");
+  status(_("Scanning…"));
   run_scan(r, [r, n, feeder](bool ok, const std::string &msg) {
     size_t before = g_pages.size();
     if (feeder) {
@@ -391,8 +392,8 @@ void do_scan() {
     }
     fill_pages();
     size_t added = g_pages.size() - before;
-    if (added) status("Scanned " + std::to_string(added) + " page(s). Save them when you are done.");
-    else status("Scanning failed: " + msg);
+    if (added) status(fld::format(P_("Scanned %s page. Save it when you are done.", "Scanned %s pages. Save them when you are done.", added), {std::to_string(added)}));
+    else status(fld::format(_("Scanning failed: %s"), {msg}));
   });
 }
 
@@ -426,20 +427,20 @@ bool save_pdf(const std::string &path) {
 void save() {
   if (g_pages.empty()) return;
   Fl_Native_File_Chooser fc;
-  fc.title("Save the Scan");
+  fc.title(_("Save the Scan"));
   fc.type(Fl_Native_File_Chooser::BROWSE_SAVE_FILE);
   fc.filter("PDF document (all pages)\t*.pdf\nPNG pictures (one per page)\t*.png");
   std::string dir = fld::user_dir("DOCUMENTS");
   if (!dir.empty()) fc.directory(dir.c_str());
-  fc.preset_file(("Scan " + fld::format_time(time(nullptr), "%Y-%m-%d %H-%M") + ".pdf").c_str());
+  fc.preset_file(fld::format(_("Scan %s.pdf"), {fld::format_time(time(nullptr), "%Y-%m-%d %H-%M")}).c_str());
   fc.options(Fl_Native_File_Chooser::SAVEAS_CONFIRM);
   if (fc.show() != 0) return;
   std::string p = fc.filename();
   std::string ext = fld::extension(p);
   if (ext != "pdf" && ext != "png") p += fc.filter_value() == 1 ? ".png" : ".pdf", ext = fld::extension(p);
   if (ext == "pdf") {
-    if (!save_pdf(p)) fl_alert("Cannot write %s", p.c_str());
-    else status("Saved " + fld::tilde(p));
+    if (!save_pdf(p)) fl_alert(_("Cannot write %s"), p.c_str());
+    else status(fld::format(_("Saved %s"), {fld::tilde(p)}));
     return;
   }
   // PNG: name.png, name-2.png, ...
@@ -448,11 +449,11 @@ void save() {
     std::string out = i == 0 ? p : stem + "-" + std::to_string(i + 1) + ".png";
     std::string data;
     if (!fld::read_file(g_pages[i].path, data) || !fld::write_file(out, data)) {
-      fl_alert("Cannot write %s", out.c_str());
+      fl_alert(_("Cannot write %s"), out.c_str());
       return;
     }
   }
-  status("Saved " + std::to_string(g_pages.size()) + " picture(s) next to " + fld::tilde(p));
+  status(fld::format(P_("Saved %1 picture next to %2", "Saved %1 pictures next to %2", g_pages.size()), {std::to_string(g_pages.size()), fld::tilde(p)}));
 }
 
 void cleanup() {
@@ -477,29 +478,29 @@ int main(int argc, char **argv) {
   fld::mkdir_p(g_work, 0700);
   atexit(cleanup);
   const int W = 960, H = 680, SW = 300;
-  g_win = new Fl_Double_Window(W, H, "Scan");
+  g_win = new Fl_Double_Window(W, H, _("Scan"));
   int y = 10;
-  g_device = new Fl_Choice(90, y, W - SW - 190, 28, "Scanner:");
+  g_device = new Fl_Choice(90, y, W - SW - 190, 28, _("Scanner:"));
   g_device->callback([](Fl_Widget *, void *) { load_options(); });
-  g_refresh = new Fl_Button(W - SW - 94, y, 86, 28, "Search");
-  g_refresh->tooltip("Look for scanners again");
+  g_refresh = new Fl_Button(W - SW - 94, y, 86, 28, _("Search"));
+  g_refresh->tooltip(_("Look for scanners again"));
   g_refresh->callback([](Fl_Widget *, void *) { find_devices(); });
   y += 36;
-  g_mode = new Fl_Choice(90, y, 120, 28, "Colours:");
-  g_res = new Fl_Choice(300, y, 110, 28, "Quality:");
-  g_source = new Fl_Choice(480, y, W - SW - 488, 28, "From:");
+  g_mode = new Fl_Choice(90, y, 120, 28, _("Colours:"));
+  g_res = new Fl_Choice(300, y, 110, 28, _("Quality:"));
+  g_source = new Fl_Choice(480, y, W - SW - 488, 28, _("From:"));
   y += 38;
   g_preview = new PreviewBox(8, y, W - SW - 16, H - y - 80);
-  g_preview_btn = new Fl_Button(8, H - 68, 110, 34, "Preview");
+  g_preview_btn = new Fl_Button(8, H - 68, 110, 34, _("Preview"));
   g_preview_btn->callback([](Fl_Widget *, void *) { preview(); });
-  g_scan_btn = new Fl_Button(124, H - 68, 110, 34, "Scan");
+  g_scan_btn = new Fl_Button(124, H - 68, 110, 34, _("Scan"));
   g_scan_btn->callback([](Fl_Widget *, void *) { do_scan(); });
   g_progress = new Fl_Progress(244, H - 62, W - SW - 260, 22);
   g_progress->minimum(0);
   g_progress->maximum(100);
   g_progress->selection_color(fld::palette().accent);
   g_progress->hide();
-  Fl_Box *ph = new Fl_Box(W - SW + 8, 10, SW - 16, 28, "Pages");
+  Fl_Box *ph = new Fl_Box(W - SW + 8, 10, SW - 16, 28, _("Pages"));
   ph->labelfont(FL_HELVETICA_BOLD);
   ph->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_pages_list = new Fl_Hold_Browser(W - SW + 8, 42, SW - 16, H - 42 - 120);
@@ -525,18 +526,18 @@ int main(int argc, char **argv) {
       g_pages_list->select(i + 2);
     }
   });
-  pbtn("Remove", 80, [](Fl_Widget *, void *) {
+  pbtn(_("Remove"), 80, [](Fl_Widget *, void *) {
     int i = g_pages_list->value() - 1;
     if (i >= 0 && i < (int)g_pages.size()) {
       g_pages.erase(g_pages.begin() + i);
       fill_pages();
     }
   });
-  pbtn("Show", 64, [](Fl_Widget *, void *) {
+  pbtn(_("Show"), 64, [](Fl_Widget *, void *) {
     int i = g_pages_list->value() - 1;
     if (i >= 0 && i < (int)g_pages.size()) g_preview->load(g_pages[(size_t)i].path);
   });
-  Fl_Button *sv = new Fl_Button(W - SW + 8, H - 70, SW - 16, 36, "Save…");
+  Fl_Button *sv = new Fl_Button(W - SW + 8, H - 70, SW - 16, 36, _("Save…"));
   sv->labelfont(FL_HELVETICA_BOLD);
   sv->callback([](Fl_Widget *, void *) { save(); });
   g_status = new Fl_Box(8, H - 28, W - 16, 24);
@@ -547,7 +548,7 @@ int main(int argc, char **argv) {
   g_win->resizable(g_preview);
   g_win->size_range(640, 420);
   g_win->callback([](Fl_Widget *w, void *) {
-    if (!g_pages.empty() && fl_choice("Close without saving the scanned pages?", "Cancel", "Close", nullptr) != 1) return;
+    if (!g_pages.empty() && fl_choice("%s", _("Close without saving the scanned pages?"), _("Cancel"), _("Close"), nullptr) != 1) return;
     w->hide();
   });
   fld::set_window_icon(g_win, "fl-scan");

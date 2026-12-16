@@ -43,6 +43,13 @@ struct ConfigFile {
   void save();
 };
 
+// A check box whose label does not fit its width (translations run longer)
+// gets a wrapped label and the lines it needs; the widgets below it move down.
+void wrap_check_labels(Fl_Group *page);
+// A push button whose label does not fit gets wider, up to its parent's right
+// edge or the next widget on its row, and a smaller label if it still does not.
+void fit_buttons(Fl_Group *page);
+
 std::string wm_ini_path();
 std::string desktop_ini_path();
 std::string panel_ini_path();

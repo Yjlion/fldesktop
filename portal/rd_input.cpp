@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "rd_input.h"
 
 #include <sys/mman.h>
@@ -127,14 +128,14 @@ bool open(std::string &err) {
   close();
   S.dpy = wl_display_connect(nullptr);
   if (!S.dpy) {
-    err = "no Wayland display";
+    err = _("no Wayland display");
     return false;
   }
   S.reg = wl_display_get_registry(S.dpy);
   wl_registry_add_listener(S.reg, &kReg, nullptr);
   wl_display_roundtrip(S.dpy);
   if (!S.pmgr || !S.kmgr || !S.seat) {
-    err = "the compositor lacks virtual pointer or virtual keyboard support";
+    err = _("the compositor lacks virtual pointer or virtual keyboard support");
     close();
     return false;
   }
@@ -147,7 +148,7 @@ bool open(std::string &err) {
   S.ptr = zwlr_virtual_pointer_manager_v1_create_virtual_pointer(S.pmgr, S.seat);
   S.kbd = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(S.kmgr, S.seat);
   if (!load_keymap()) {
-    err = "cannot make a keymap";
+    err = _("cannot make a keymap");
     close();
     return false;
   }

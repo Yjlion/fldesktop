@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "transfer.h"
 
 #include <archive.h>
@@ -110,7 +111,7 @@ bool export_archive(const Chat &c, const std::string &card_path, const std::stri
   archive *a = archive_write_new();
   archive_write_set_format_zip(a);
   if (archive_write_open_filename(a, zip.c_str()) != ARCHIVE_OK) {
-    err = archive_error_string(a) ? archive_error_string(a) : "cannot write the file";
+    err = archive_error_string(a) ? archive_error_string(a) : _("cannot write the file");
     archive_write_free(a);
     return false;
   }
@@ -125,7 +126,7 @@ bool export_archive(const Chat &c, const std::string &card_path, const std::stri
     if (fld::read_file(card_path, data, 64u << 20))
       ok = ok && add_entry(a, "character/" + safe_file_name(fld::basename(card_path)), data);
   }
-  if (!ok) err = archive_error_string(a) ? archive_error_string(a) : "cannot write the file";
+  if (!ok) err = archive_error_string(a) ? archive_error_string(a) : _("cannot write the file");
   ok = archive_write_close(a) == ARCHIVE_OK && ok;
   archive_write_free(a);
   if (!ok) unlink(zip.c_str());
@@ -138,7 +139,7 @@ bool import_archive(const std::string &zip, const std::string &media, Imported &
   archive_read_support_format_zip(a);
   archive_read_support_filter_all(a);
   if (archive_read_open_filename(a, zip.c_str(), 1 << 16) != ARCHIVE_OK) {
-    err = "this is not a chat archive";
+    err = _("this is not a chat archive");
     archive_read_free(a);
     return false;
   }
@@ -149,7 +150,7 @@ bool import_archive(const std::string &zip, const std::string &media, Imported &
   archive_entry *e;
   while (ok && archive_read_next_header(a, &e) == ARCHIVE_OK) {
     if (++count > kMaxEntries) {
-      err = "the archive has too many files";
+      err = _("the archive has too many files");
       ok = false;
       break;
     }
@@ -157,7 +158,7 @@ bool import_archive(const std::string &zip, const std::string &media, Imported &
     std::string path = archive_entry_pathname(e) ? archive_entry_pathname(e) : "";
     la_int64_t declared = archive_entry_size_is_set(e) ? archive_entry_size(e) : 0;
     if (declared < 0 || (size_t)declared > kMaxFile) {
-      err = "a file in the archive is too large";
+      err = _("a file in the archive is too large");
       ok = false;
       break;
     }
@@ -172,7 +173,7 @@ bool import_archive(const std::string &zip, const std::string &media, Imported &
       if (data.size() > kMaxFile || total > kMaxTotal) break;
     }
     if (n < 0 || data.size() > kMaxFile || total > kMaxTotal) {
-      err = n < 0 ? "the archive is damaged" : "the archive is too large";
+      err = n < 0 ? _("the archive is damaged") : _("the archive is too large");
       ok = false;
       break;
     }
@@ -184,7 +185,7 @@ bool import_archive(const std::string &zip, const std::string &media, Imported &
       fld::mkdir_p(media, 0700);
       std::string dest = fld::unique_name(media, name);
       if (!fld::write_file(dest, data)) {
-        err = "the chat's files could not be written";
+        err = _("the chat's files could not be written");
         ok = false;
         break;
       }
@@ -197,7 +198,7 @@ bool import_archive(const std::string &zip, const std::string &media, Imported &
   }
   archive_read_free(a);
   if (ok && (json.empty() || !chat_from_json(json, out.chat))) {
-    err = "this is not a chat archive";
+    err = _("this is not a chat archive");
     ok = false;
   }
   if (!ok) {
@@ -265,7 +266,7 @@ bool import_st_jsonl(const std::string &text, Imported &out, std::string &err) {
     if (l.empty()) continue;
     fld::Json j;
     if (!fld::Json::parse(l, j) || !j.is_object()) {
-      err = "this is not a SillyTavern chat";
+      err = _("this is not a SillyTavern chat");
       return false;
     }
     if (!head && (j.has("user_name") || j.has("character_name") || j.has("chat_metadata")) && !j.has("mes")) {
@@ -299,7 +300,7 @@ bool import_st_jsonl(const std::string &text, Imported &out, std::string &err) {
     c.messages.push_back(m);
   }
   if (c.messages.empty()) {
-    err = "the chat has no messages";
+    err = _("the chat has no messages");
     return false;
   }
   c.title = out.card_name;

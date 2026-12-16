@@ -287,12 +287,12 @@ public:
     // special icons first
     Item home;
     home.path = fld::home_dir();
-    home.name = "Home";
+    home.name = _("Home");
     home.is_dir = true;
     home.icon = fld::icon_first({"user-home", "folder"}, ICON);
     Item trash;
     trash.path = "trash:///";
-    trash.name = "Trash";
+    trash.name = _("Trash");
     trash.icon = fld::icon_first({fld::trash_list().empty() ? "user-trash" : "user-trash-full", "user-trash"}, ICON);
     items.push_back(home);
     items.push_back(trash);
@@ -531,18 +531,18 @@ public:
     std::vector<fld::DesktopEntry> apps;
     if (!special && !it.is_dir) apps = fld::apps_for_mime(fld::mime_type(it.path));
     std::vector<Fl_Menu_Item> m;
-    m.push_back({"Open", 0, nullptr, (void *)1});
+    m.push_back({_("Open"), 0, nullptr, (void *)1});
     if (!apps.empty()) {
-      m.push_back({"Open With", 0, nullptr, nullptr, FL_SUBMENU});
+      m.push_back({_("Open With"), 0, nullptr, nullptr, FL_SUBMENU});
       for (size_t k = 0; k < apps.size() && k < 15; k++)
         m.push_back({apps[k].name.c_str(), 0, nullptr, (void *)(100 + k)});
       m.push_back({nullptr});
     }
-    if (it.path == "trash:///") m.push_back({"Empty Trash", 0, nullptr, (void *)5});
+    if (it.path == "trash:///") m.push_back({_("Empty Trash"), 0, nullptr, (void *)5});
     if (!special) {
       m.back().flags |= FL_MENU_DIVIDER;
-      m.push_back({"Rename…", 0, nullptr, (void *)2});
-      m.push_back({"Move to Trash", 0, nullptr, (void *)3});
+      m.push_back({_("Rename…"), 0, nullptr, (void *)2});
+      m.push_back({_("Move to Trash"), 0, nullptr, (void *)3});
     }
     m.push_back({nullptr});
     const Fl_Menu_Item *r = m[0].popup(Fl::event_x(), Fl::event_y());
@@ -560,7 +560,7 @@ public:
   }
 
   void new_item(bool folder) {
-    const char *n = fl_input(folder ? "Folder name:" : "File name:", folder ? "New Folder" : "New File.txt");
+    const char *n = fl_input("%s", folder ? _("New Folder") : _("New File.txt"), folder ? _("Folder name:") : _("File name:"));
     if (!n || !*n || strchr(n, '/')) return;
     std::string p = fld::unique_name(dir, n);
     if (folder) mkdir(p.c_str(), 0755);
@@ -569,8 +569,8 @@ public:
   }
 
   void choose_wallpaper() {
-    Fl_File_Chooser fc(fld::dirname(wallpaper).c_str(), "Images (*.{png,jpg,jpeg,svg,gif,bmp,webp})",
-                       Fl_File_Chooser::SINGLE, "Choose Wallpaper");
+    Fl_File_Chooser fc(fld::dirname(wallpaper).c_str(), _("Images (*.{png,jpg,jpeg,svg,gif,bmp,webp})"),
+                       Fl_File_Chooser::SINGLE, _("Choose Wallpaper"));
     fc.preview(1);
     fc.show();
     while (fc.shown()) Fl::wait();
@@ -592,28 +592,28 @@ public:
 
   void background_menu() {
     Fl_Menu_Item m[] = {
-        {"New Folder…", 0, nullptr, (void *)1},
-        {"New Empty File…", 0, nullptr, (void *)2, FL_MENU_DIVIDER},
-        {"Open Terminal Here", 0, nullptr, (void *)3},
-        {"Open Desktop Folder", 0, nullptr, (void *)4, FL_MENU_DIVIDER},
-        {"Change Wallpaper…", 0, nullptr, (void *)5},
-        {"Wallpaper Style", 0, nullptr, nullptr, FL_SUBMENU},
-          {"Fill", 0, nullptr, (void *)10, FL_MENU_RADIO | (mode == "fill" ? FL_MENU_VALUE : 0)},
-          {"Fit", 0, nullptr, (void *)11, FL_MENU_RADIO | (mode == "fit" ? FL_MENU_VALUE : 0)},
-          {"Stretch", 0, nullptr, (void *)12, FL_MENU_RADIO | (mode == "stretch" ? FL_MENU_VALUE : 0)},
-          {"Center", 0, nullptr, (void *)13, FL_MENU_RADIO | (mode == "center" ? FL_MENU_VALUE : 0)},
-          {"Tile", 0, nullptr, (void *)14, FL_MENU_RADIO | (mode == "tile" ? FL_MENU_VALUE : 0)},
+        {_("New Folder…"), 0, nullptr, (void *)1},
+        {_("New Empty File…"), 0, nullptr, (void *)2, FL_MENU_DIVIDER},
+        {_("Open Terminal Here"), 0, nullptr, (void *)3},
+        {_("Open Desktop Folder"), 0, nullptr, (void *)4, FL_MENU_DIVIDER},
+        {_("Change Wallpaper…"), 0, nullptr, (void *)5},
+        {_("Wallpaper Style"), 0, nullptr, nullptr, FL_SUBMENU},
+          {_("Fill"), 0, nullptr, (void *)10, FL_MENU_RADIO | (mode == "fill" ? FL_MENU_VALUE : 0)},
+          {_("Fit"), 0, nullptr, (void *)11, FL_MENU_RADIO | (mode == "fit" ? FL_MENU_VALUE : 0)},
+          {_("Stretch"), 0, nullptr, (void *)12, FL_MENU_RADIO | (mode == "stretch" ? FL_MENU_VALUE : 0)},
+          {_("Center"), 0, nullptr, (void *)13, FL_MENU_RADIO | (mode == "center" ? FL_MENU_VALUE : 0)},
+          {_("Tile"), 0, nullptr, (void *)14, FL_MENU_RADIO | (mode == "tile" ? FL_MENU_VALUE : 0)},
           {nullptr},
-        {"Icon Size", 0, nullptr, nullptr, FL_SUBMENU},
-          {"Small", 0, nullptr, (void *)20, FL_MENU_RADIO | (ICON == 32 ? FL_MENU_VALUE : 0)},
-          {"Normal", 0, nullptr, (void *)21, FL_MENU_RADIO | (ICON == 48 ? FL_MENU_VALUE : 0)},
-          {"Large", 0, nullptr, (void *)22, FL_MENU_RADIO | (ICON == 64 || ICON == 80 ? FL_MENU_VALUE : 0)},
-          {"Extra Large", 0, nullptr, (void *)23, FL_MENU_RADIO | (ICON >= 96 ? FL_MENU_VALUE : 0)},
+        {_("Icon Size"), 0, nullptr, nullptr, FL_SUBMENU},
+          {_("Small"), 0, nullptr, (void *)20, FL_MENU_RADIO | (ICON == 32 ? FL_MENU_VALUE : 0)},
+          {_("Normal"), 0, nullptr, (void *)21, FL_MENU_RADIO | (ICON == 48 ? FL_MENU_VALUE : 0)},
+          {_("Large"), 0, nullptr, (void *)22, FL_MENU_RADIO | (ICON == 64 || ICON == 80 ? FL_MENU_VALUE : 0)},
+          {_("Extra Large"), 0, nullptr, (void *)23, FL_MENU_RADIO | (ICON >= 96 ? FL_MENU_VALUE : 0)},
           {nullptr},
-        {"Show Desktop Icons", 0, nullptr, (void *)6, FL_MENU_TOGGLE | (show_icons ? FL_MENU_VALUE : 0),
+        {_("Show Desktop Icons"), 0, nullptr, (void *)6, FL_MENU_TOGGLE | (show_icons ? FL_MENU_VALUE : 0),
          0, 0, 0, 0},
-        {"Arrange Icons", 0, nullptr, (void *)8, saved.empty() ? FL_MENU_INACTIVE : 0},
-        {"Refresh", 0, nullptr, (void *)7},
+        {_("Arrange Icons"), 0, nullptr, (void *)8, saved.empty() ? FL_MENU_INACTIVE : 0},
+        {_("Refresh"), 0, nullptr, (void *)7},
         {nullptr}};
     const Fl_Menu_Item *r = m->popup(Fl::event_x(), Fl::event_y());
     if (!r) return;

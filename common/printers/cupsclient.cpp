@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "cupsclient.h"
 
 #include <cups/cups.h>
@@ -59,7 +60,7 @@ Error do_admin(ipp_t *req, const char *resource = "/admin/") {
   http_t *http = connect();
   if (!http) {
     ippDelete(req);
-    return "Cannot connect to the printing service (CUPS).";
+    return _("Cannot connect to the printing service (CUPS).");
   }
   ipp_t *resp = cupsDoRequest(http, req, resource);
   ipp_status_t st = cupsLastError();
@@ -100,7 +101,7 @@ std::vector<Printer> printers(Error *err) {
   std::vector<Printer> out;
   http_t *http = connect();
   if (!http) {
-    if (err) *err = "The printing service (CUPS) is not running.";
+    if (err) *err = _("The printing service (CUPS) is not running.");
     return out;
   }
   ipp_t *req = ippNewRequest(IPP_OP_CUPS_GET_PRINTERS);
@@ -188,7 +189,7 @@ std::vector<Job> jobs(bool active_only, const std::string &printer, bool mine) {
 
 Error cancel_job(int id) {
   http_t *http = connect();
-  if (!http) return "Cannot connect to the printing service (CUPS).";
+  if (!http) return _("Cannot connect to the printing service (CUPS).");
   int ok = cupsCancelJob2(http, nullptr, id, 0);
   httpClose(http);
   return ok == IPP_STATUS_OK || cupsLastError() <= IPP_STATUS_OK_EVENTS_COMPLETE ? "" : last_error();
@@ -221,7 +222,7 @@ Error delete_printer(const std::string &name) { return do_admin(printer_request(
 
 Error add_printer(const std::string &name, const std::string &uri, const std::string &ppd, const std::string &info,
                   const std::string &location) {
-  if (name.empty() || queue_name(name) != name) return "The printer name may only use letters, digits, '-' and '_'.";
+  if (name.empty() || queue_name(name) != name) return _("The printer name may only use letters, digits, '-' and '_'.");
   ipp_t *req = printer_request(IPP_OP_CUPS_ADD_MODIFY_PRINTER, name);
   if (!ppd.empty()) ippAddString(req, IPP_TAG_OPERATION, IPP_TAG_NAME, "ppd-name", nullptr, ppd.c_str());
   ippAddString(req, IPP_TAG_PRINTER, IPP_TAG_URI, "device-uri", nullptr, uri.c_str());
@@ -241,7 +242,7 @@ std::vector<Device> discover(int timeout_s, Error *err) {
   std::vector<Device> out;
   http_t *http = connect();
   if (!http) {
-    if (err) *err = "The printing service (CUPS) is not running.";
+    if (err) *err = _("The printing service (CUPS) is not running.");
     return out;
   }
   ipp_t *req = ippNewRequest(IPP_OP_CUPS_GET_DEVICES);
@@ -282,7 +283,7 @@ std::vector<Driver> drivers(const std::string &device_id, const std::string &mak
   std::vector<Driver> out;
   http_t *http = connect();
   if (!http) {
-    if (err) *err = "The printing service (CUPS) is not running.";
+    if (err) *err = _("The printing service (CUPS) is not running.");
     return out;
   }
   ipp_t *req = ippNewRequest(IPP_OP_CUPS_GET_PPDS);
@@ -320,7 +321,7 @@ std::vector<Driver> drivers(const std::string &device_id, const std::string &mak
 int print_test_page(const std::string &name, Error *err) {
   http_t *http = connect();
   if (!http) {
-    if (err) *err = "Cannot connect to the printing service (CUPS).";
+    if (err) *err = _("Cannot connect to the printing service (CUPS).");
     return 0;
   }
   // CUPS renders its own test page from the "testprint" banner
@@ -332,17 +333,17 @@ int print_test_page(const std::string &name, Error *err) {
   if (file) {
     cups_option_t *opts = nullptr;
     int n = cupsAddOption("document-format", "application/vnd.cups-banner", 0, &opts);
-    id = cupsPrintFile2(http, name.c_str(), file, "Test Page", n, opts);
+    id = cupsPrintFile2(http, name.c_str(), file, _("Test Page"), n, opts);
     cupsFreeOptions(n, opts);
   } else {
     // no banner file: print a short text page
     char tmpl[] = "/tmp/fl-printers-testXXXXXX";
     int fd = mkstemp(tmpl);
     if (fd >= 0) {
-      std::string text = "fldesktop printer test page\n\nPrinter: " + name + "\n\nIf you can read this, printing works.\n";
+      std::string text = fld::format(_("fldesktop printer test page\n\nPrinter: %s\n\nIf you can read this, printing works.\n"), {name});
       if (write(fd, text.data(), text.size()) < 0) {}
       close(fd);
-      id = cupsPrintFile2(http, name.c_str(), tmpl, "Test Page", 0, nullptr);
+      id = cupsPrintFile2(http, name.c_str(), tmpl, _("Test Page"), 0, nullptr);
       unlink(tmpl);
     }
   }
@@ -355,7 +356,7 @@ int print_file(const std::string &printer, const std::string &file, const std::s
                const std::vector<std::pair<std::string, std::string>> &options, Error *err) {
   http_t *http = connect();
   if (!http) {
-    if (err) *err = "Cannot connect to the printing service (CUPS).";
+    if (err) *err = _("Cannot connect to the printing service (CUPS).");
     return 0;
   }
   cups_option_t *opts = nullptr;
@@ -395,12 +396,12 @@ std::vector<Option> options(const std::string &name) {
       if (v.empty()) continue;
       std::string label = v;
       if (k == "media") label = media_label(v);
-      else if (v == "one-sided") label = "One-sided";
-      else if (v == "two-sided-long-edge") label = "Two-sided (long edge)";
-      else if (v == "two-sided-short-edge") label = "Two-sided (short edge)";
-      else if (v == "color") label = "Color";
-      else if (v == "monochrome") label = "Black and white";
-      else if (v == "auto") label = "Automatic";
+      else if (v == "one-sided") label = _("One-sided");
+      else if (v == "two-sided-long-edge") label = _("Two-sided (long edge)");
+      else if (v == "two-sided-short-edge") label = _("Two-sided (short edge)");
+      else if (v == "color") label = _("Color");
+      else if (v == "monochrome") label = _("Black and white");
+      else if (v == "auto") label = _("Automatic");
       o.choices.push_back({v, label});
     }
     out.push_back(o);
@@ -420,22 +421,22 @@ Error set_option(const std::string &name, const std::string &key, const std::str
 
 std::string printer_state_text(const Printer &p) {
   std::string s;
-  if (p.state == 5) s = "Paused";
-  else if (p.state == 4) s = "Printing";
-  else s = "Ready";
-  if (!p.accepting) s += ", not accepting jobs";
+  if (p.state == 5) s = _("Paused");
+  else if (p.state == 4) s = _("Printing");
+  else s = _("Ready");
+  if (!p.accepting) s += _(", not accepting jobs");
   for (auto &r : p.reasons) {
     std::string base = r;
     for (const char *suf : {"-error", "-warning", "-report"})
       if (base.size() > strlen(suf) && base.compare(base.size() - strlen(suf), strlen(suf), suf) == 0)
         base = base.substr(0, base.size() - strlen(suf));
     const char *t = nullptr;
-    if (base == "media-empty" || base == "media-needed") t = "out of paper";
-    else if (base == "media-jam") t = "paper jam";
-    else if (base == "toner-low" || base == "marker-supply-low") t = "toner low";
-    else if (base == "toner-empty" || base == "marker-supply-empty") t = "toner empty";
-    else if (base == "door-open" || base == "cover-open") t = "cover open";
-    else if (base == "offline" || base == "offline-report" || base == "connecting-to-device") t = "offline";
+    if (base == "media-empty" || base == "media-needed") t = _("out of paper");
+    else if (base == "media-jam") t = _("paper jam");
+    else if (base == "toner-low" || base == "marker-supply-low") t = _("toner low");
+    else if (base == "toner-empty" || base == "marker-supply-empty") t = _("toner empty");
+    else if (base == "door-open" || base == "cover-open") t = _("cover open");
+    else if (base == "offline" || base == "offline-report" || base == "connecting-to-device") t = _("offline");
     else if (base == "paused") continue;
     if (t) s += std::string(", ") + t;
   }
@@ -444,15 +445,15 @@ std::string printer_state_text(const Printer &p) {
 
 std::string job_state_text(int state) {
   switch (state) {
-  case 3: return "Waiting";
-  case 4: return "Held";
-  case 5: return "Printing";
-  case 6: return "Stopped";
-  case 7: return "Canceled";
-  case 8: return "Failed";
-  case 9: return "Completed";
+  case 3: return _("Waiting");
+  case 4: return _("Held");
+  case 5: return _("Printing");
+  case 6: return _("Stopped");
+  case 7: return _("Canceled");
+  case 8: return _("Failed");
+  case 9: return _("Completed");
   }
-  return "Unknown";
+  return _("Unknown");
 }
 
 std::string queue_name(const std::string &description) {
@@ -469,12 +470,12 @@ std::string queue_name(const std::string &description) {
 std::string media_label(const std::string &media) {
   static const std::pair<const char *, const char *> known[] = {
       {"iso_a3_", "A3"},           {"iso_a4_", "A4"},        {"iso_a5_", "A5"},       {"iso_a6_", "A6"},
-      {"iso_b5_", "B5"},           {"jis_b5_", "B5 (JIS)"},  {"na_letter_", "Letter"}, {"na_legal_", "Legal"},
-      {"na_executive_", "Executive"}, {"na_ledger_", "Tabloid"}, {"na_number-10_", "Envelope #10"},
-      {"iso_dl_", "Envelope DL"},  {"iso_c5_", "Envelope C5"}, {"na_index-4x6_", "4×6 in"}, {"na_5x7_", "5×7 in"},
+      {"iso_b5_", "B5"},           {"jis_b5_", N_("B5 (JIS)")},  {"na_letter_", N_("Letter")}, {"na_legal_", N_("Legal")},
+      {"na_executive_", N_("Executive")}, {"na_ledger_", N_("Tabloid")}, {"na_number-10_", N_("Envelope #10")},
+      {"iso_dl_", N_("Envelope DL")},  {"iso_c5_", N_("Envelope C5")}, {"na_index-4x6_", N_("4×6 in")}, {"na_5x7_", N_("5×7 in")},
   };
   for (auto &k : known)
-    if (media.rfind(k.first, 0) == 0) return k.second;
+    if (media.rfind(k.first, 0) == 0) return _(k.second);
   // "custom_..." or unknown: the size part
   size_t u = media.rfind('_');
   return u == std::string::npos ? media : media.substr(u + 1);

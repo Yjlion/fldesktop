@@ -113,6 +113,7 @@ endif()
 # clipboard history: the store (also in fl-panel) and the recorder
 add_library(fl-cliphist-store STATIC cliphist_store.cpp)
 target_include_directories(fl-cliphist-store PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(fl-cliphist-store PUBLIC fld)
 set(CLIP_PROTO)
 fld_wayland_protocol(CLIP_PROTO ${CMAKE_SOURCE_DIR}/protocols/wlr-data-control-unstable-v1.xml client)
 add_executable(fl-cliphist cliphist.cpp ${CLIP_PROTO})

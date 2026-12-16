@@ -1,4 +1,5 @@
 // fl-view: image viewer for fldesktop
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Anim_GIF_Image.H>
 #include <FL/Fl_Box.H>
@@ -191,7 +192,7 @@ public:
       }
     }
     if (!orig) orig.reset(fld::load_image(f));
-    if (!orig) error = "Cannot open " + fld::basename(f);
+    if (!orig) error = fld::format(_("Cannot open %s"), {fld::basename(f)});
     // photos taken sideways: upright as the camera recorded it
     if (orig && !anim) {
       std::string e = fld::extension(f);
@@ -210,12 +211,12 @@ public:
 
   void update_title() {
     if (index < 0 || index >= (int)files.size()) {
-      g_win->label("Image Viewer");
+      g_win->label(_("Image Viewer"));
       g_status->label("");
       return;
     }
     std::string name = fld::basename(files[index]);
-    g_win->copy_label(((modified ? "*" : "") + name + " – Image Viewer").c_str());
+    g_win->copy_label(((modified ? "*" : "") + name + " – " + _("Image Viewer")).c_str());
     char buf[256];
     struct stat st{};
     stat(files[index].c_str(), &st);
@@ -224,9 +225,9 @@ public:
       int rx, ry, rw, rh;
       crop_rect(rx, ry, rw, rh);
       if (crop_sel && rw > 0)
-        snprintf(buf, sizeof buf, "Crop to %d × %d: Enter crops, Escape cancels", rw, rh);
+        snprintf(buf, sizeof buf, _("Crop to %d × %d: Enter crops, Escape cancels"), rw, rh);
       else
-        snprintf(buf, sizeof buf, "Drag over the part to keep; Escape cancels");
+        snprintf(buf, sizeof buf, "%s", _("Drag over the part to keep; Escape cancels"));
     } else if (img)
       snprintf(buf, sizeof buf, "%d / %d    %d × %d    %s    %.0f%%%s", index + 1, (int)files.size(),
                img->data_w(), img->data_h(), fld::human_size(st.st_size).c_str(), effective_zoom() * 100,
@@ -396,7 +397,7 @@ public:
     if (!img) {
       fl_font(FL_HELVETICA, 16);
       fl_color(fl_rgb_color(0xbb, 0xbb, 0xbb));
-      const char *msg = !error.empty() ? error.c_str() : "Open an image with Ctrl+O or drop one here";
+      const char *msg = !error.empty() ? error.c_str() : _("Open an image with Ctrl+O or drop one here");
       fl_draw(fld::escape_at(msg).c_str(), x(), y(), w(), h(), FL_ALIGN_CENTER);
       return;
     }
@@ -686,17 +687,17 @@ static bool save_to(const std::string &path) {
 #ifdef FLD_HAVE_JPEG
     ok = write_jpeg(path, p, 92);
 #else
-    fl_alert("This build of fl-view saves PNG only.");
+    fl_alert("%s", _("This build of fl-view saves PNG only."));
     return false;
 #endif
   } else if (e == "png") {
     ok = fl_write_png(path.c_str(), p.data.data(), p.w, p.h, p.d) == 0;
   } else {
-    fl_alert("Pictures are saved as PNG or JPEG: give the name a .png or .jpg ending.");
+    fl_alert("%s", _("Pictures are saved as PNG or JPEG: give the name a .png or .jpg ending."));
     return false;
   }
   if (!ok) {
-    fl_alert("Could not save %s", fld::escape_at(path).c_str());
+    fl_alert(_("Could not save %s"), fld::escape_at(path).c_str());
     return false;
   }
   g_view->modified = false;
@@ -721,9 +722,9 @@ static bool save_as() {
   std::string e = fld::extension(cur);
   std::string def = fld::dirname(cur) + "/" + fld::basename(cur).substr(0, fld::basename(cur).rfind('.')) + " (edited)." +
                     (e == "jpg" || e == "jpeg" ? e : std::string("png"));
-  const char *f = fl_file_chooser("Save Picture As", "Pictures (*.{png,jpg,jpeg})", def.c_str(), 0);
+  const char *f = fl_file_chooser(_("Save Picture As"), _("Pictures (*.{png,jpg,jpeg})"), def.c_str(), 0);
   if (!f) return false;
-  if (fld::file_exists(f) && fl_choice("\"%s\" exists. Replace it?", "Cancel", "Replace", nullptr,
+  if (fld::file_exists(f) && fl_choice(_("\"%s\" exists. Replace it?"), _("Cancel"), _("Replace"), nullptr,
                                        fld::escape_at(fld::basename(f)).c_str()) != 1)
     return false;
   return save_to(f);
@@ -734,7 +735,7 @@ static bool save() {
   std::string cur = g_view->files[(size_t)g_view->index];
   std::string e = fld::extension(cur);
   if (e != "png" && e != "jpg" && e != "jpeg") return save_as();
-  int c = fl_choice("Replace \"%s\" with the changed picture?%s", "Cancel", "Replace", "Save As…",
+  int c = fl_choice(_("Replace \"%s\" with the changed picture?%s"), _("Cancel"), _("Replace"), _("Save As…"),
                     fld::escape_at(fld::basename(cur)).c_str(),
                     e == "png" ? "" : "\nThe camera information (EXIF) is not kept.");
   if (c == 0) return false;
@@ -744,7 +745,7 @@ static bool save() {
 
 bool Viewer::confirm_discard() {
   if (!modified) return true;
-  int c = fl_choice("Save the changes to \"%s\"?", "Cancel", "Save", "Discard",
+  int c = fl_choice(_("Save the changes to \"%s\"?"), _("Cancel"), _("Save"), _("Discard"),
                     index >= 0 ? fld::escape_at(fld::basename(files[(size_t)index])).c_str() : "");
   if (c == 0) return false;
   if (c == 1) return save_as();
@@ -758,14 +759,14 @@ static void resize_dialog() {
   Fl_Image *img = g_view->current();
   if (!img || g_view->anim) return;
   int ow = img->data_w(), oh = img->data_h();
-  Fl_Double_Window d(320, 190, "Resize Picture");
-  Fl_Int_Input w(120, 16, 110, 28, "Width:");
-  Fl_Int_Input h(120, 52, 110, 28, "Height:");
+  Fl_Double_Window d(320, 190, _("Resize Picture"));
+  Fl_Int_Input w(120, 16, 110, 28, _("Width:"));
+  Fl_Int_Input h(120, 52, 110, 28, _("Height:"));
   w.value(std::to_string(ow).c_str());
   h.value(std::to_string(oh).c_str());
   Fl_Box px(236, 16, 60, 64, "pixels");
   px.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-  Fl_Check_Button keep(120, 88, 190, 26, "Keep the proportions");
+  Fl_Check_Button keep(120, 88, 190, 26, _("Keep the proportions"));
   keep.value(1);
   struct Ctx {
     Fl_Int_Input *w, *h;
@@ -785,8 +786,8 @@ static void resize_dialog() {
   }, &c);
   w.when(FL_WHEN_CHANGED);
   h.when(FL_WHEN_CHANGED);
-  Fl_Button cancel(104, 146, 100, 30, "Cancel");
-  Fl_Return_Button ok(210, 146, 100, 30, "Resize");
+  Fl_Button cancel(104, 146, 100, 30, _("Cancel"));
+  Fl_Return_Button ok(210, 146, 100, 30, _("Resize"));
   int result = 0;
   cancel.callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   ok.callback([](Fl_Widget *b, void *r) { *(int *)r = 1; b->window()->hide(); }, &result);
@@ -798,7 +799,7 @@ static void resize_dialog() {
   int nw = atoi(w.value()), nh = atoi(h.value());
   if (nw <= 0 || nh <= 0 || (nw == ow && nh == oh)) return;
   if ((long long)nw * nh > 400LL * 1000 * 1000) {
-    fl_alert("That is too large.");
+    fl_alert("%s", _("That is too large."));
     return;
   }
   g_view->replace(view::resize(to_pixels(img), nw, nh));
@@ -808,21 +809,25 @@ static void info_window() {
   if (g_view->index < 0 || g_view->files.empty()) return;
   const std::string &f = g_view->files[(size_t)g_view->index];
   std::vector<std::pair<std::string, std::string>> rows;
-  rows.push_back({"Name", fld::basename(f)});
-  rows.push_back({"Folder", fld::tilde(fld::dirname(f))});
+  rows.push_back({_("Name"), fld::basename(f)});
+  rows.push_back({_("Folder"), fld::tilde(fld::dirname(f))});
   std::string mime = fld::mime_type(f);
-  rows.push_back({"Type", fld::mime_description(mime)});
+  rows.push_back({_("Type"), fld::mime_description(mime)});
   struct stat st{};
   if (stat(f.c_str(), &st) == 0) {
-    rows.push_back({"File size", fld::human_size(st.st_size)});
-    rows.push_back({"Modified", fld::format_time(st.st_mtime, "%Y-%m-%d %H:%M")});
+    rows.push_back({_("File size"), fld::human_size(st.st_size)});
+    rows.push_back({_("Modified"), fld::format_time(st.st_mtime, "%Y-%m-%d %H:%M")});
   }
   if (Fl_Image *img = g_view->orig.get())
-    rows.push_back({"Dimensions", std::to_string(img->data_w()) + " × " + std::to_string(img->data_h()) + " pixels"});
+    rows.push_back({_("Dimensions"), fld::format(_("%1 × %2 pixels"), {std::to_string(img->data_w()), std::to_string(img->data_h())})});
   auto ex = view::exif_rows(view::read_exif(f));
+  for (auto &r : ex) {
+    r.first = _(r.first.c_str());
+    if (r.first == _("Flash")) r.second = _(r.second.c_str());
+  }
   rows.insert(rows.end(), ex.begin(), ex.end());
   int H = 24 + (int)rows.size() * 26 + 56;
-  Fl_Double_Window d(460, H, "Image Information");
+  Fl_Double_Window d(460, H, _("Image Information"));
   int y = 14;
   std::vector<std::unique_ptr<Fl_Box>> boxes;
   for (auto &r : rows) {
@@ -842,10 +847,10 @@ static void info_window() {
     char b[160];
     snprintf(b, sizeof b, "https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=15/%.6f/%.6f", e.lat, e.lon, e.lat, e.lon);
     url = b;
-    auto *map = new Fl_Button(12, H - 42, 130, 30, "Show on Map");
+    auto *map = new Fl_Button(12, H - 42, 130, 30, _("Show on Map"));
     map->callback([](Fl_Widget *, void *) { fld::spawn({"xdg-open", url}); });
   }
-  Fl_Return_Button ok(348, H - 42, 100, 30, "Close");
+  Fl_Return_Button ok(348, H - 42, 100, 30, _("Close"));
   ok.callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   d.end();
   d.set_modal();
@@ -865,8 +870,8 @@ static void toggle_strip() {
 static void open_dialog() {
   std::string dir = g_view->index >= 0 && !g_view->files.empty() ? fld::dirname(g_view->files[g_view->index])
                                                                    : fld::user_dir("PICTURES");
-  Fl_File_Chooser fc(dir.c_str(), "Images (*.{png,jpg,jpeg,gif,bmp,svg,xpm,pnm,ppm,pgm,pbm,webp})",
-                     Fl_File_Chooser::SINGLE, "Open Image");
+  Fl_File_Chooser fc(dir.c_str(), _("Images (*.{png,jpg,jpeg,gif,bmp,svg,xpm,pnm,ppm,pgm,pbm,webp})"),
+                     Fl_File_Chooser::SINGLE, _("Open Image"));
   fc.preview(1);
   fc.show();
   while (fc.shown()) Fl::wait();
@@ -877,7 +882,7 @@ static void delete_current() {
   if (g_view->index < 0 || g_view->files.empty()) return;
   g_view->modified = false; // it goes anyway
   std::string f = g_view->files[g_view->index];
-  if (fl_choice("Move \"%s\" to the trash?", "Cancel", "Move to Trash", nullptr, fld::basename(f).c_str()) != 1) return;
+  if (fl_choice(_("Move \"%s\" to the trash?"), _("Cancel"), _("Move to Trash"), nullptr, fld::basename(f).c_str()) != 1) return;
   std::string err;
   if (!fld::trash(f, &err)) { fl_alert("%s", err.c_str()); return; }
   g_view->files.erase(g_view->files.begin() + g_view->index);
@@ -924,7 +929,7 @@ static void action(long id) {
     case 15:
       if (g_view->index >= 0) fld::spawn({"fl-files", fld::dirname(g_view->files[g_view->index])});
       break;
-    case 16: fld::about_dialog("Image Viewer", "fl-view", "A simple image viewer built with FLTK."); break;
+    case 16: fld::about_dialog(_("Image Viewer"), "fl-view", _("A simple image viewer built with FLTK.")); break;
     case 17: if (g_view->confirm_discard()) g_win->hide(); break;
     case 18: if (!g_view->files.empty() && g_view->confirm_discard()) { g_view->index = 0; g_view->load(); } break;
     case 19:
@@ -946,27 +951,27 @@ static void action_cb(Fl_Widget *, void *v) { action((long)v); }
 
 void Viewer::context_menu() {
   Fl_Menu_Item m[] = {
-      {"Open…", FL_CTRL + 'o', nullptr, (void *)1, FL_MENU_DIVIDER},
-      {"Previous", FL_Left, nullptr, (void *)2},
-      {"Next", FL_Right, nullptr, (void *)3, FL_MENU_DIVIDER},
-      {"Zoom In", '+', nullptr, (void *)4},
-      {"Zoom Out", '-', nullptr, (void *)5},
-      {"Original Size", '1', nullptr, (void *)6},
-      {"Best Fit", 'f', nullptr, (void *)7, FL_MENU_DIVIDER},
-      {"Rotate Left", 'l', nullptr, (void *)8},
-      {"Rotate Right", 'r', nullptr, (void *)9},
-      {"Flip Horizontally", 'h', nullptr, (void *)10},
-      {"Crop…", 'c', nullptr, (void *)20},
-      {"Resize…", FL_CTRL + 'r', nullptr, (void *)21, FL_MENU_DIVIDER},
-      {"Save", FL_CTRL + 's', nullptr, (void *)22, modified ? 0 : FL_MENU_INACTIVE},
-      {"Save As…", FL_CTRL + FL_SHIFT + 's', nullptr, (void *)23, FL_MENU_DIVIDER},
-      {"Image Information", 'i', nullptr, (void *)24},
-      {"Thumbnails", 't', nullptr, (void *)25, FL_MENU_TOGGLE | (g_show_strip ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
-      {"Fullscreen", FL_F + 11, nullptr, (void *)11},
-      {"Slideshow", FL_F + 5, nullptr, (void *)12, FL_MENU_TOGGLE | (slideshow ? FL_MENU_VALUE : 0)},
-      {"Set as Wallpaper", 0, nullptr, (void *)14},
-      {"Show in Folder", 0, nullptr, (void *)15, FL_MENU_DIVIDER},
-      {"Move to Trash", FL_Delete, nullptr, (void *)13},
+      {_("Open…"), FL_CTRL + 'o', nullptr, (void *)1, FL_MENU_DIVIDER},
+      {_("Previous"), FL_Left, nullptr, (void *)2},
+      {_("Next"), FL_Right, nullptr, (void *)3, FL_MENU_DIVIDER},
+      {_("Zoom In"), '+', nullptr, (void *)4},
+      {_("Zoom Out"), '-', nullptr, (void *)5},
+      {_("Original Size"), '1', nullptr, (void *)6},
+      {_("Best Fit"), 'f', nullptr, (void *)7, FL_MENU_DIVIDER},
+      {_("Rotate Left"), 'l', nullptr, (void *)8},
+      {_("Rotate Right"), 'r', nullptr, (void *)9},
+      {_("Flip Horizontally"), 'h', nullptr, (void *)10},
+      {_("Crop…"), 'c', nullptr, (void *)20},
+      {_("Resize…"), FL_CTRL + 'r', nullptr, (void *)21, FL_MENU_DIVIDER},
+      {_("Save"), FL_CTRL + 's', nullptr, (void *)22, modified ? 0 : FL_MENU_INACTIVE},
+      {_("Save As…"), FL_CTRL + FL_SHIFT + 's', nullptr, (void *)23, FL_MENU_DIVIDER},
+      {_("Image Information"), 'i', nullptr, (void *)24},
+      {_("Thumbnails"), 't', nullptr, (void *)25, FL_MENU_TOGGLE | (g_show_strip ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
+      {_("Fullscreen"), FL_F + 11, nullptr, (void *)11},
+      {_("Slideshow"), FL_F + 5, nullptr, (void *)12, FL_MENU_TOGGLE | (slideshow ? FL_MENU_VALUE : 0)},
+      {_("Set as Wallpaper"), 0, nullptr, (void *)14},
+      {_("Show in Folder"), 0, nullptr, (void *)15, FL_MENU_DIVIDER},
+      {_("Move to Trash"), FL_Delete, nullptr, (void *)13},
       {nullptr}};
   const Fl_Menu_Item *r = m->popup(Fl::event_x(), Fl::event_y());
   if (r) action((long)r->user_data());
@@ -1034,31 +1039,31 @@ int main(int argc, char **argv) {
     ini.load(settings_path());
     g_show_strip = ini.get_bool("View", "Thumbnails", true);
   }
-  g_win = new ViewWindow(900, 640, "Image Viewer");
+  g_win = new ViewWindow(900, 640, _("Image Viewer"));
   g_bar = new fld::Toolbar(0, 0, 900, TB);
   g_bar->color(fld::palette().bg);
-  g_bar->add_button("document-open", "Open (Ctrl+O)", action_cb, (void *)1);
+  g_bar->add_button("document-open", _("Open (Ctrl+O)"), action_cb, (void *)1);
   g_bar->add_separator();
-  g_bar->add_button("go-previous", "Previous (←)", action_cb, (void *)2);
-  g_bar->add_button("go-next", "Next (→)", action_cb, (void *)3);
+  g_bar->add_button("go-previous", _("Previous (←)"), action_cb, (void *)2);
+  g_bar->add_button("go-next", _("Next (→)"), action_cb, (void *)3);
   g_bar->add_separator();
-  g_bar->add_button("zoom-in", "Zoom in (+)", action_cb, (void *)4);
-  g_bar->add_button("zoom-out", "Zoom out (−)", action_cb, (void *)5);
-  g_bar->add_button("zoom-original", "Original size (1)", action_cb, (void *)6);
-  g_bar->add_button("zoom-fit-best", "Best fit (F)", action_cb, (void *)7);
+  g_bar->add_button("zoom-in", _("Zoom in (+)"), action_cb, (void *)4);
+  g_bar->add_button("zoom-out", _("Zoom out (−)"), action_cb, (void *)5);
+  g_bar->add_button("zoom-original", _("Original size (1)"), action_cb, (void *)6);
+  g_bar->add_button("zoom-fit-best", _("Best fit (F)"), action_cb, (void *)7);
   g_bar->add_separator();
-  g_bar->add_button("object-rotate-left", "Rotate left (L)", action_cb, (void *)8);
-  g_bar->add_button("object-rotate-right", "Rotate right (R)", action_cb, (void *)9);
-  g_bar->add_button("object-flip-horizontal", "Flip (H)", action_cb, (void *)10);
-  g_bar->add_button("transform-crop", "Crop (C)", action_cb, (void *)20);
-  g_bar->add_button("transform-scale", "Resize (Ctrl+R)", action_cb, (void *)21);
-  g_bar->add_button("document-save-as", "Save as (Ctrl+Shift+S)", action_cb, (void *)23);
+  g_bar->add_button("object-rotate-left", _("Rotate left (L)"), action_cb, (void *)8);
+  g_bar->add_button("object-rotate-right", _("Rotate right (R)"), action_cb, (void *)9);
+  g_bar->add_button("object-flip-horizontal", _("Flip (H)"), action_cb, (void *)10);
+  g_bar->add_button("transform-crop", _("Crop (C)"), action_cb, (void *)20);
+  g_bar->add_button("transform-scale", _("Resize (Ctrl+R)"), action_cb, (void *)21);
+  g_bar->add_button("document-save-as", _("Save as (Ctrl+Shift+S)"), action_cb, (void *)23);
   g_bar->add_separator();
-  g_bar->add_button("document-properties", "Image information (I)", action_cb, (void *)24);
+  g_bar->add_button("document-properties", _("Image information (I)"), action_cb, (void *)24);
   g_bar->add_separator();
-  g_bar->add_button("media-playback-start", "Slideshow (F5)", action_cb, (void *)12);
-  g_bar->add_button("view-fullscreen", "Fullscreen (F11)", action_cb, (void *)11);
-  g_bar->add_button("user-trash", "Move to trash (Del)", action_cb, (void *)13);
+  g_bar->add_button("media-playback-start", _("Slideshow (F5)"), action_cb, (void *)12);
+  g_bar->add_button("view-fullscreen", _("Fullscreen (F11)"), action_cb, (void *)11);
+  g_bar->add_button("user-trash", _("Move to trash (Del)"), action_cb, (void *)13);
   g_view = new Viewer(0, TB, 900, 640 - TB - ST);
   g_strip = new Strip(0, 640 - ST - Strip::H, 900, Strip::H);
   g_status = new Fl_Box(0, 640 - ST, 900, ST);

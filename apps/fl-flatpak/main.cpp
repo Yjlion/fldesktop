@@ -2,6 +2,7 @@
 //
 //   fl-flatpak [APP-ID]          the store (showing the app)
 //   fl-flatpak FILE              install a .flatpakref / .flatpakrepo / .flatpak
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Browser.H>
 #include <FL/Fl_Tabs.H>
@@ -169,12 +170,12 @@ public:
   fp::Job job;
   ProgressWindow(const std::string &title) : Fl_Double_Window(440, 130) {
     copy_label(title.c_str());
-    status = new Fl_Box(16, 14, 408, 24, "Starting");
+    status = new Fl_Box(16, 14, 408, 24, _("Starting"));
     status->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
     bar = new Fl_Progress(16, 46, 408, 22);
     bar->maximum(100);
     bar->selection_color(fld::palette().accent);
-    Fl_Button *c = new Fl_Button(324, 86, 100, 30, "Cancel");
+    Fl_Button *c = new Fl_Button(324, 86, 100, 30, _("Cancel"));
     c->callback([](Fl_Widget *w, void *) {
       ((ProgressWindow *)w->window())->job.cancel();
       w->deactivate();
@@ -204,7 +205,7 @@ void with_progress(const std::string &title, std::function<fp::Job(fp::ProgressF
       Fl::delete_widget(*win);
       *win = nullptr;
     }
-    if (!e.empty() && e != "Canceled.") fl_alert("%s failed.\n\n%s", title.c_str(), e.c_str());
+    if (!e.empty() && e != _("Canceled.")) fl_alert(_("%s failed.\n\n%s"), title.c_str(), e.c_str());
     if (done) done(e.empty());
   });
 }
@@ -214,7 +215,7 @@ void with_progress(const std::string &title, std::function<fp::Job(fp::ProgressF
 void permissions_dialog(const fp::App &app) {
   std::string meta = fp::metadata(app);
   if (meta.empty()) {
-    fl_alert("The permissions of %s cannot be read.", app.name.c_str());
+    fl_alert(_("The permissions of %s cannot be read."), app.name.c_str());
     return;
   }
   auto perms = std::make_shared<fp::Permissions>();
@@ -224,11 +225,11 @@ void permissions_dialog(const fp::App &app) {
   fp::parse_overrides(existing, *perms);
 
   Fl_Double_Window w(560, 620);
-  std::string title = "Permissions of " + app.name;
+  std::string title = fld::format(_("Permissions of %s"), {app.name});
   w.copy_label(title.c_str());
   Fl_Box *note = new Fl_Box(16, 8, 528, 40,
-                            "Changes apply the next time the app starts. Bold entries differ from what the app "
-                            "asks for.");
+                            _("Changes apply the next time the app starts. Bold entries differ from what the app "
+                            "asks for."));
   note->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   note->labelsize(12);
   note->labelcolor(fld::palette().fg_dim);
@@ -242,8 +243,8 @@ void permissions_dialog(const fp::App &app) {
   int y = 56;
   std::string cat;
   static const std::map<std::string, std::string> heads = {
-      {"shared", "Network and communication"}, {"sockets", "Services"}, {"devices", "Devices"},
-      {"features", "Features"}};
+      {"shared", N_("Network and communication")}, {"sockets", N_("Services")}, {"devices", N_("Devices")},
+      {"features", N_("Features")}};
   auto refresh_rows = [rows, perms] {
     for (auto &r : *rows) {
       r.b->value(perms->effective(r.item.category, r.item.key));
@@ -255,7 +256,7 @@ void permissions_dialog(const fp::App &app) {
     if (it.category != cat) {
       cat = it.category;
       Fl_Box *h = new Fl_Box(16, y + 4, 500, 22);
-      h->copy_label(heads.at(cat).c_str());
+      h->copy_label(_(heads.at(cat).c_str()));
       h->labelfont(FL_HELVETICA_BOLD);
       h->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
       y += 28;
@@ -265,7 +266,7 @@ void permissions_dialog(const fp::App &app) {
     rows->push_back({b, it});
     y += 26;
   }
-  Fl_Box *fh = new Fl_Box(16, y + 6, 500, 22, "Files and folders");
+  Fl_Box *fh = new Fl_Box(16, y + 6, 500, 22, _("Files and folders"));
   fh->labelfont(FL_HELVETICA_BOLD);
   fh->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   y += 32;
@@ -276,8 +277,8 @@ void permissions_dialog(const fp::App &app) {
     fs->clear();
     for (auto &f : perms->filesystems()) fs->add(fp::filesystem_label(f).c_str(), (void *)new std::string(f));
   };
-  Fl_Button *add = new Fl_Button(396, y, 140, 28, "Add…");
-  Fl_Button *rm = new Fl_Button(396, y + 34, 140, 28, "Remove");
+  Fl_Button *add = new Fl_Button(396, y, 140, 28, _("Add…"));
+  Fl_Button *rm = new Fl_Button(396, y + 34, 140, 28, _("Remove"));
   y += 128;
   sc->end();
   for (auto &r : *rows) {
@@ -292,8 +293,8 @@ void permissions_dialog(const fp::App &app) {
   s_fill = fill_fs;
   add->callback([](Fl_Widget *, void *d) {
     auto perms = *(std::shared_ptr<fp::Permissions> *)d;
-    const char *v = fl_input("Folder to allow (a path, ~/Folder, or home, host, xdg-download...).\n"
-                             "Add :ro for read only access.", "xdg-download");
+    const char *v = fl_input("%s", _("Folder to allow (a path, ~/Folder, or home, host, xdg-download...).\n"
+                             "Add :ro for read only access."), "xdg-download");
     if (!v || !*fld::trim(v).c_str()) return;
     perms->add_filesystem(fld::trim(v));
     s_fill();
@@ -306,9 +307,9 @@ void permissions_dialog(const fp::App &app) {
     ctx->first->remove_filesystem(f);
     s_fill();
   }, new std::pair<std::shared_ptr<fp::Permissions>, Fl_Hold_Browser *>(perms, fs));
-  Fl_Button *reset = new Fl_Button(16, 576, 150, 30, "Reset to Defaults");
-  Fl_Button *cancel = new Fl_Button(336, 576, 100, 30, "Cancel");
-  Fl_Return_Button *save = new fld::ReturnButton(444, 576, 100, 30, "Save");
+  Fl_Button *reset = new Fl_Button(16, 576, 150, 30, _("Reset to Defaults"));
+  Fl_Button *cancel = new Fl_Button(336, 576, 100, 30, _("Cancel"));
+  Fl_Return_Button *save = new fld::ReturnButton(444, 576, 100, 30, _("Save"));
   static int result;
   result = 0;
   static std::function<void()> s_refresh;
@@ -332,7 +333,7 @@ void permissions_dialog(const fp::App &app) {
   std::string text = fp::write_overrides(existing, *perms);
   fld::mkdir_p(fld::dirname(path));
   if (fld::trim(text).empty()) unlink(path.c_str());
-  else if (!fld::write_file(path, text)) fl_alert("The permissions could not be saved to %s.", path.c_str());
+  else if (!fld::write_file(path, text)) fl_alert(_("The permissions could not be saved to %s."), path.c_str());
 }
 
 // ---- main window ------------------------------------------------------------------------------
@@ -361,7 +362,7 @@ public:
   bool info_loaded = false, info_loading = false;
   fp::RefInfo info;
 
-  StoreWindow() : Fl_Double_Window(1000, 620, "Flatpak Apps") {
+  StoreWindow() : Fl_Double_Window(1000, 620, _("Flatpak Apps")) {
     const int W = w(), H = h();
     search = new Fl_Input(12, 10, 300, 30);
     search->when(FL_WHEN_CHANGED);
@@ -369,27 +370,27 @@ public:
     static StoreWindow *self;
     self = this;
     g_icons_changed = [] { self->refresh_icons(); };
-    search->tooltip("Search apps by name, summary or id");
-    target = new Fl_Choice(W - 230, 10, 218, 30, "Install for:");
-    target->add("All users");
-    target->add("Only me");
+    search->tooltip(_("Search apps by name, summary or id"));
+    target = new Fl_Choice(W - 230, 10, 218, 30, _("Install for:"));
+    target->add(_("All users"));
+    target->add(_("Only me"));
     target->value(fp::load_settings().target == "user" ? 1 : 0);
     target->callback([](Fl_Widget *w, void *) {
       fp::Settings s = fp::load_settings();
       s.target = ((Fl_Choice *)w)->value() == 1 ? "user" : "system";
       fp::save_settings(s);
     });
-    update_all = new Fl_Button(W - 400, 10, 150, 30, "Update All");
+    update_all = new Fl_Button(W - 400, 10, 150, 30, _("Update All"));
     update_all->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->do_update_all(); }, this);
     update_all->hide();
     banner = new Fl_Box(330, 10, 300, 30);
     banner->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-    add_flathub = new Fl_Button(W - 400, 10, 150, 30, "Add Flathub");
+    add_flathub = new Fl_Button(W - 400, 10, 150, 30, _("Add Flathub"));
     add_flathub->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->do_add_flathub(); }, this);
     add_flathub->hide();
     nav = new Fl_Hold_Browser(12, 50, 200, H - 86 - 36);
-    Fl_Button *prefs = new Fl_Button(12, H - 36 - 30, 200, 30, "Sources and Settings…");
-    prefs->tooltip("Add, remove and change the sources of apps (Flatpak remotes); maintenance");
+    Fl_Button *prefs = new Fl_Button(12, H - 36 - 30, 200, 30, _("Sources and Settings…"));
+    prefs->tooltip(_("Add, remove and change the sources of apps (Flatpak remotes); maintenance"));
     prefs->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->open_prefs(); }, this);
     nav->textsize(fld::ui_size(14));
     nav->format_char(0);
@@ -412,18 +413,18 @@ public:
     meta->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
     meta->labelcolor(fld::palette().fg_dim);
     meta->labelsize(12);
-    action = new Fl_Button(dx, 130, 110, 30, "Install");
+    action = new Fl_Button(dx, 130, 110, 30, _("Install"));
     action->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->do_action(); }, this);
-    run = new Fl_Button(dx + 116, 130, 80, 30, "Open");
+    run = new Fl_Button(dx + 116, 130, 80, 30, _("Open"));
     run->callback([](Fl_Widget *, void *d) {
       StoreWindow *s = (StoreWindow *)d;
       if (const fp::App *a = s->current()) fp::launch(*a, [](const std::string &e) {
         if (!e.empty()) fl_alert("%s", e.c_str());
       });
     }, this);
-    remove = new Fl_Button(dx + 202, 130, 90, 30, "Remove");
+    remove = new Fl_Button(dx + 202, 130, 90, 30, _("Remove"));
     remove->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->do_remove(); }, this);
-    perms = new Fl_Button(dx, 166, 160, 30, "Permissions…");
+    perms = new Fl_Button(dx, 166, 160, 30, _("Permissions…"));
     perms->callback([](Fl_Widget *, void *d) {
       StoreWindow *s = (StoreWindow *)d;
       if (const fp::App *a = s->current()) permissions_dialog(*a);
@@ -431,7 +432,7 @@ public:
     tabs = new fld::Tabs(dx, 204, dw, H - 240);
     {
       int ty = 204 + 26, th = H - 240 - 26;
-      tab_about = new Fl_Group(dx, ty, dw, th, "About");
+      tab_about = new Fl_Group(dx, ty, dw, th, _("About"));
       desc = new Fl_Text_Display(dx, ty, dw, th);
       buf = new Fl_Text_Buffer;
       desc->buffer(buf);
@@ -440,9 +441,9 @@ public:
       desc->color(fld::palette().bg);
       tab_about->resizable(desc);
       tab_about->end();
-      tab_files = new Fl_Group(dx, ty, dw, th, "Files");
+      tab_files = new Fl_Group(dx, ty, dw, th, _("Files"));
       files_filter = new Fl_Input(dx + 4, ty + 4, dw - 8, 26);
-      files_filter->tooltip("Show only the files whose path contains this text");
+      files_filter->tooltip(_("Show only the files whose path contains this text"));
       files_filter->when(FL_WHEN_CHANGED);
       files_filter->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->show_files(); }, this);
       files_list = new Fl_Browser(dx, ty + 34, dw, th - 34);
@@ -456,20 +457,20 @@ public:
         b = new Fl_Hold_Browser(dx, ty, dw, th);
         b->format_char(0);
         b->textsize(fld::ui_size(13));
-        b->tooltip("Double-click to show it");
+        b->tooltip(_("Double-click to show it"));
         b->callback([](Fl_Widget *w, void *d) { ((StoreWindow *)d)->ref_clicked((Fl_Browser *)w); }, this);
         g->resizable(b);
         g->end();
         return g;
       };
-      tab_deps = list_tab("Depends on", deps_list);
-      tab_used = list_tab("Used by", used_list);
+      tab_deps = list_tab(_("Depends on"), deps_list);
+      tab_used = list_tab(_("Used by"), used_list);
     }
     tabs->end();
     tabs->resizable(tab_about);
     tabs->callback([](Fl_Widget *, void *d) { ((StoreWindow *)d)->tab_changed(); }, this);
     // in place of the details while no app is chosen
-    empty = new Fl_Box(dx, 50, dw, H - 90, "Select an app to see its details.");
+    empty = new Fl_Box(dx, 50, dw, H - 90, _("Select an app to see its details."));
     empty->align(FL_ALIGN_INSIDE | FL_ALIGN_CENTER | FL_ALIGN_WRAP);
     empty->labelcolor(fld::palette().fg_dim);
     status = new Fl_Box(12, H - 32, W - 24, 28);
@@ -493,21 +494,21 @@ public:
       int i = files_list->value();
       std::string f = i > 0 && files_list->text(i) ? files_list->text(i) : "";
       bool ok = !f.empty() && f[0] == '/';
-      m.item("Open Folder", [f] { fld::spawn({"xdg-open", fld::is_dir(f) ? f : fld::dirname(f)}); },
+      m.item(_("Open Folder"), [f] { fld::spawn({"xdg-open", fld::is_dir(f) ? f : fld::dirname(f)}); },
              ok ? 0 : FL_MENU_INACTIVE);
-      m.item("Copy Path", [f] { Fl::copy(f.c_str(), (int)f.size(), 1); }, ok ? 0 : FL_MENU_INACTIVE);
+      m.item(_("Copy Path"), [f] { Fl::copy(f.c_str(), (int)f.size(), 1); }, ok ? 0 : FL_MENU_INACTIVE);
     });
     for (Fl_Browser *b : {deps_list, used_list})
       fld::set_context_menu(b, [this, b](fld::Menu &m) {
         int i = b->value();
         std::string ref = i > 0 && b->text(i) ? b->text(i) : "";
         ref = ref.substr(0, ref.find(' '));
-        m.item("Show", [this, b] {
+        m.item(_("Show"), [this, b] {
           Fl::e_clicks = 1; // as a double click
           ref_clicked(b);
           Fl::e_clicks = 0;
         }, ref.empty() ? FL_MENU_INACTIVE : 0);
-        m.item("Copy Ref", [ref] { Fl::copy(ref.c_str(), (int)ref.size(), 1); }, ref.empty() ? FL_MENU_INACTIVE : 0);
+        m.item(_("Copy Ref"), [ref] { Fl::copy(ref.c_str(), (int)ref.size(), 1); }, ref.empty() ? FL_MENU_INACTIVE : 0);
       });
   }
 
@@ -530,7 +531,7 @@ public:
   }
 
   void reload(bool refresh) {
-    set_status(refresh ? "Updating the catalogs…" : "Loading…");
+    set_status(refresh ? _("Updating the catalogs…") : _("Loading…"));
     fp::load_catalog(refresh, [this](fp::Catalog &c) {
       catalog = std::move(c);
       fill_nav();
@@ -549,7 +550,7 @@ public:
                    (catalog.remotes.empty() ? "none" : fld::join(catalog.remotes, ", ")));
       }
       if (!catalog.have_flathub) {
-        banner->label("Flathub, the main source of apps, is not set up.");
+        banner->label(_("Flathub, the main source of apps, is not set up."));
         add_flathub->show();
       } else {
         banner->label("");
@@ -586,13 +587,13 @@ public:
       updates += a.update;
       installed += a.installed && !a.runtime;
     }
-    nav->add("Explore");
+    nav->add(_("Explore"));
     nav->icon(1, fld::icon_first({"fl-flatpak", "system-software-install"}, 20));
-    nav->add(("Installed (" + std::to_string(installed) + ")").c_str());
-    nav->add(updates ? ("Updates (" + std::to_string(updates) + ")").c_str() : "Updates");
+    nav->add(fld::format(_("Installed (%s)"), {std::to_string(installed)}).c_str());
+    nav->add(updates ? fld::format(_("Updates (%s)"), {std::to_string(updates)}).c_str() : _("Updates"));
     int runtimes = 0;
     for (auto &a : catalog.apps) runtimes += a.runtime;
-    nav->add(("Runtimes (" + std::to_string(runtimes) + ")").c_str());
+    nav->add(fld::format(_("Runtimes (%s)"), {std::to_string(runtimes)}).c_str());
     for (auto &c : fp::browse_categories()) nav->add(("   " + fp::category_label(c)).c_str());
     nav->value(keep);
     updates ? update_all->show() : update_all->hide();
@@ -629,7 +630,7 @@ public:
       list->icon(list->size(), placeholder_icon());
     }
     if (shown.empty()) {
-      list->add(catalog.apps.empty() ? "No apps: add a source such as Flathub." : "Nothing found.");
+      list->add(catalog.apps.empty() ? _("No apps: add a source such as Flathub.") : _("Nothing found."));
       show_detail(nullptr);
     }
     list->reset_icons();
@@ -654,7 +655,7 @@ public:
     deps_list->clear();
     used_list->clear();
     if (a && !a->installed) {
-      for (Fl_Browser *b : {files_list, deps_list, used_list}) b->add("Shown once it is installed.");
+      for (Fl_Browser *b : {files_list, deps_list, used_list}) b->add(_("Shown once it is installed."));
     }
     tab_changed();
     a ? tabs->show() : tabs->hide();
@@ -672,26 +673,29 @@ public:
     title->label(title_s.c_str());
     meta_s = a->id;
     if (!a->developer.empty()) meta_s += " · " + a->developer;
-    if (!a->version.empty()) meta_s += "\nVersion " + a->version;
+    if (!a->version.empty()) meta_s += "\n" + fld::format(_("Version %s"), {a->version});
     if (!a->license.empty()) meta_s += " · " + a->license;
-    if (a->installed) meta_s += "\nInstalled (" + std::string(a->installation == "user" ? "for you" : "for all users") +
-                                (a->installed_size ? ", " + fld::human_size(a->installed_size) : "") + ")";
+    if (a->installed) {
+      std::string who = a->installation == "user" ? _("for you") : _("for all users");
+      if (a->installed_size) who += ", " + fld::human_size(a->installed_size);
+      meta_s += "\n" + fld::format(_("Installed (%s)"), {who});
+    }
     meta_s = fld::escape_at(meta_s);
     meta->label(meta_s.c_str());
     if (a->runtime) {
-      action->label("Installed");
+      action->label(_("Installed"));
       action->deactivate();
       run->deactivate();
       perms->deactivate();
       remove->activate();
     } else if (a->installed) {
-      action->label(a->update ? "Update" : "Installed");
+      action->label(a->update ? _("Update") : _("Installed"));
       a->update ? action->activate() : action->deactivate();
       run->activate();
       remove->activate();
       perms->activate();
     } else {
-      action->label("Install");
+      action->label(_("Install"));
       action->activate();
       run->deactivate();
       remove->deactivate();
@@ -710,7 +714,7 @@ public:
     info_loading = true;
     for (Fl_Browser *b : {files_list, deps_list, used_list}) {
       b->clear();
-      b->add("Loading…");
+      b->add(_("Loading…"));
     }
     const fp::App *a = current();
     if (!a) return;
@@ -729,8 +733,8 @@ public:
         deps_list->add(r.error.c_str());
         used_list->add(r.error.c_str());
       } else {
-        if (r.depends.empty()) deps_list->add("It needs no other runtime.");
-        if (r.used_by.empty()) used_list->add("Nothing installed uses it.");
+        if (r.depends.empty()) deps_list->add(_("It needs no other runtime."));
+        if (r.used_by.empty()) used_list->add(_("Nothing installed uses it."));
       }
     });
   }
@@ -740,7 +744,7 @@ public:
     std::string q = fld::lower(files_filter->value());
     for (auto &f : info.files)
       if (q.empty() || fld::lower(f).find(q) != std::string::npos) files_list->add(f.c_str());
-    if (info.files_truncated) files_list->add("… (only the first 20000 entries)");
+    if (info.files_truncated) files_list->add(_("… (only the first 20000 entries)"));
     if (info_loaded && info.files.empty()) files_list->add(info.error.empty() ? "(no files)" : info.error.c_str());
   }
 
@@ -784,11 +788,11 @@ public:
     if (!cur) return;
     fp::App a = *cur;
     if (a.installed && a.update) {
-      with_progress("Updating " + a.name, [a](fp::ProgressFn p, fp::Done d) { return fp::update({a}, p, d); },
+      with_progress(fld::format(_("Updating %s"), {a.name}), [a](fp::ProgressFn p, fp::Done d) { return fp::update({a}, p, d); },
                     [this, a](bool ok) { finished(ok, "was updated.", a); });
     } else if (!a.installed) {
       bool user = target->value() == 1;
-      with_progress("Installing " + a.name, [a, user](fp::ProgressFn p, fp::Done d) { return fp::install(a, user, p, d); },
+      with_progress(fld::format(_("Installing %s"), {a.name}), [a, user](fp::ProgressFn p, fp::Done d) { return fp::install(a, user, p, d); },
                     [this, a](bool ok) { finished(ok, "was installed.", a); });
     }
   }
@@ -797,10 +801,10 @@ public:
     const fp::App *cur = current();
     if (!cur || !cur->installed) return;
     fp::App a = *cur;
-    if (fl_choice("Remove %s?\nIts settings and data in ~/.var/app/%s stay.", "Cancel", "Remove", nullptr,
+    if (fl_choice(_("Remove %s?\nIts settings and data in ~/.var/app/%s stay."), _("Cancel"), _("Remove"), nullptr,
                   a.name.c_str(), a.id.c_str()) != 1)
       return;
-    with_progress("Removing " + a.name, [a](fp::ProgressFn p, fp::Done d) { return fp::uninstall(a, p, d); },
+    with_progress(fld::format(_("Removing %s"), {a.name}), [a](fp::ProgressFn p, fp::Done d) { return fp::uninstall(a, p, d); },
                   [this, a](bool ok) { finished(ok, "was removed.", a); });
   }
 
@@ -809,11 +813,11 @@ public:
     for (auto &a : catalog.apps)
       if (a.update) ups.push_back(a);
     if (ups.empty()) return;
-    with_progress("Updating apps", [ups](fp::ProgressFn p, fp::Done d) { return fp::update(ups, p, d); },
+    with_progress(_("Updating apps"), [ups](fp::ProgressFn p, fp::Done d) { return fp::update(ups, p, d); },
                   [this, n = ups.size()](bool ok) {
                     if (ok) {
                       fld::Notification note;
-                      note.summary = "Apps updated";
+                      note.summary = _("Apps updated");
                       note.body = std::to_string(n) + (n == 1 ? " app was updated." : " apps were updated.");
                       note.icon = "fl-flatpak";
                       note.transient = true;
@@ -825,7 +829,7 @@ public:
 
   void do_add_flathub() {
     add_flathub->deactivate();
-    set_status("Adding Flathub…");
+    set_status(_("Adding Flathub…"));
     fp::add_flathub(target->value() == 1, [this](const std::string &e) {
       add_flathub->activate();
       if (!e.empty()) {
@@ -871,9 +875,9 @@ int main(int argc, char **argv) {
   w->show(); // not show(argc, argv): it resets the theme colors
   if (!file.empty()) {
     std::string ext = fld::extension(file);
-    bool user = fl_choice("Install %s for all users of this computer or only for you?", "Only Me", "All Users",
+    bool user = fl_choice(_("Install %s for all users of this computer or only for you?"), _("Only Me"), _("All Users"),
                           nullptr, fld::basename(file).c_str()) == 0;
-    with_progress(ext == "flatpakrepo" ? "Adding the source" : "Installing " + fld::basename(file),
+    with_progress(ext == "flatpakrepo" ? std::string(_("Adding the source")) : fld::format(_("Installing %s"), {fld::basename(file)}),
                   [file, user](fp::ProgressFn p, fp::Done d) { return fp::install_file(file, user, p, d); },
                   [w](bool) { w->reload(true); });
   } else {

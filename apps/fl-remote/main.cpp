@@ -1,6 +1,7 @@
 // fl-remote: VNC and RDP connections to other computers. Saved
 // connections in a list; VNC is shown in a window of its own (rfb.cpp),
 // RDP goes to the FreeRDP client (wlfreerdp, sdl-freerdp or xfreerdp).
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -73,10 +74,10 @@ void fill() {
     g_list->add((std::string("@b") + fld::escape_at(c.name) + "\t" + (c.protocol == "rdp" ? "RDP" : "VNC") + "\t" +
                  c.host + (c.port ? ":" + std::to_string(c.port) : "") + (c.user.empty() ? "" : "  (" + c.user + ")"))
                     .c_str());
-  if (g_conns.empty()) g_list->add("@iNo saved connections. Use Connect to make one.");
+  if (g_conns.empty()) g_list->add(_("@iNo saved connections. Use Connect to make one."));
   if (!g_found.empty()) {
     g_list->add("@-");
-    g_list->add("@i@.On this network");
+    g_list->add(_("@i@.On this network"));
     for (const remote::Connection &c : g_found)
       g_list->add((fld::escape_at(c.name) + "\t" + (c.protocol == "rdp" ? "RDP" : "VNC") + "\t" + c.host +
                    (c.port ? ":" + std::to_string(c.port) : ""))
@@ -116,7 +117,7 @@ int connect_tcp(const std::string &host, int port, std::string &err) {
         Fl::check();
       }
       if (ok) break;
-      if (err.empty()) err = "No answer.";
+      if (err.empty()) err = _("No answer.");
     } else {
       err = strerror(errno);
     }
@@ -197,7 +198,7 @@ public:
     if (fw <= 0) {
       fl_color(FL_WHITE);
       fl_font(FL_HELVETICA, 14);
-      fl_draw(vw->client.state() == rfb::Client::FAILED ? vw->client.error().c_str() : "Connecting…", x(), y(), w(), h(),
+      fl_draw(vw->client.state() == rfb::Client::FAILED ? vw->client.error().c_str() : _("Connecting…"), x(), y(), w(), h(),
               FL_ALIGN_CENTER | FL_ALIGN_WRAP);
       return;
     }
@@ -299,7 +300,7 @@ void vnc_data(int fd, void *d) {
 }
 
 VncWindow::VncWindow(const remote::Connection &c, int sock)
-    : Fl_Double_Window(1024, 700), fd(sock), client(c.password), title(c.name + " – Remote") {
+    : Fl_Double_Window(1024, 700), fd(sock), client(c.password), title(c.name + " – " + _("Remote Desktop")) {
   copy_label(title.c_str());
   view = new VncView(this, 0, 0, w(), h());
   end();
@@ -316,14 +317,14 @@ VncWindow::VncWindow(const remote::Connection &c, int sock)
     view->stale = true;
     view->redraw();
   };
-  client.on_connected = [this] { copy_label((client.name().empty() ? title : client.name() + " – Remote").c_str()); };
+  client.on_connected = [this] { copy_label((client.name().empty() ? title : client.name() + " – " + _("Remote Desktop")).c_str()); };
   client.on_cut_text = [](const std::string &t) {
     Fl::copy(t.c_str(), (int)t.size(), 1);
     Fl::copy(t.c_str(), (int)t.size(), 0);
   };
   client.on_bell = [] { fl_beep(); };
   client.on_need_password = [this] {
-    const char *p = fl_password("The remote computer asks for its VNC password:", "");
+    const char *p = fl_password("%s", _("The remote computer asks for its VNC password:"), "");
     if (!p) {
       disconnect();
       return;
@@ -342,10 +343,10 @@ VncWindow::VncWindow(const remote::Connection &c, int sock)
 int VncWindow::handle(int e) {
   // F8: a menu (scale, send clipboard, Ctrl+Alt+Del, disconnect)
   if ((e == FL_KEYDOWN || e == FL_SHORTCUT) && Fl::event_key() == FL_F + 8) {
-    Fl_Menu_Item m[] = {{"Scale to the Window", 0, nullptr, (void *)1, FL_MENU_TOGGLE | (scale ? FL_MENU_VALUE : 0)},
-                        {"Send the Clipboard as Text", 0, nullptr, (void *)2, 0},
-                        {"Send Ctrl+Alt+Delete", 0, nullptr, (void *)3, FL_MENU_DIVIDER},
-                        {"Disconnect", 0, nullptr, (void *)4, 0},
+    Fl_Menu_Item m[] = {{_("Scale to the Window"), 0, nullptr, (void *)1, FL_MENU_TOGGLE | (scale ? FL_MENU_VALUE : 0)},
+                        {_("Send the Clipboard as Text"), 0, nullptr, (void *)2, 0},
+                        {_("Send Ctrl+Alt+Delete"), 0, nullptr, (void *)3, FL_MENU_DIVIDER},
+                        {_("Disconnect"), 0, nullptr, (void *)4, 0},
                         {nullptr}};
     const Fl_Menu_Item *r = m->popup(w() / 2, h() / 2);
     if (r) switch ((long)r->user_data()) {
@@ -382,24 +383,24 @@ void open_connection(remote::Connection c) {
   if (c.protocol == "rdp") {
     std::string cl = rdp_client();
     if (cl.empty()) {
-      fl_alert("No RDP client is installed. Install FreeRDP (freerdp) for RDP connections.");
+      fl_alert("%s", _("No RDP client is installed. Install FreeRDP (freerdp) for RDP connections."));
       return;
     }
     std::vector<std::string> argv = remote::freerdp_args(cl, c);
     fld::spawn(argv);
-    status("Started " + cl + " for " + c.name + ".");
+    status(fld::format(_("Started %1 for %2."), {cl, c.name}));
     return;
   }
-  status("Connecting to " + c.host + "…");
+  status(fld::format(_("Connecting to %s…"), {c.host}));
   Fl::flush();
   std::string err;
   int fd = connect_tcp(c.host, c.port ? c.port : 5900, err);
   if (fd < 0) {
     status("");
-    fl_alert("Cannot connect to %s: %s", c.host.c_str(), err.c_str());
+    fl_alert(_("Cannot connect to %s: %s"), c.host.c_str(), err.c_str());
     return;
   }
-  status("Connected to " + c.host + ". F8 opens the viewer's menu.");
+  status(fld::format(_("Connected to %s. F8 opens the viewer's menu."), {c.host}));
   VncWindow *w = new VncWindow(c, fd);
   w->show();
   w->view->take_focus();
@@ -409,37 +410,37 @@ void open_connection(remote::Connection c) {
 bool edit(remote::Connection &c, const char *title, bool &save_it) {
   Fl_Double_Window d(440, 330, title);
   d.set_modal();
-  Fl_Input name(120, 16, 300, 28, "Name:");
+  Fl_Input name(120, 16, 300, 28, _("Name:"));
   name.value(c.name.c_str());
-  Fl_Choice proto(120, 52, 160, 28, "Protocol:");
-  proto.add("VNC|RDP (Windows)");
+  Fl_Choice proto(120, 52, 160, 28, _("Protocol:"));
+  proto.add(_("VNC|RDP (Windows)"));
   proto.value(c.protocol == "rdp" ? 1 : 0);
-  Fl_Input host(120, 88, 220, 28, "Computer:");
+  Fl_Input host(120, 88, 220, 28, _("Computer:"));
   host.value(c.host.c_str());
-  host.tooltip("A host name or address; host:port works too");
+  host.tooltip(_("A host name or address; host:port works too"));
   Fl_Int_Input port(380, 88, 40, 28, ":");
   if (c.port) port.value(std::to_string(c.port).c_str());
-  Fl_Input user(120, 124, 300, 28, "User name:");
+  Fl_Input user(120, 124, 300, 28, _("User name:"));
   user.value(c.user.c_str());
-  Fl_Input domain(120, 160, 300, 28, "Domain:");
+  Fl_Input domain(120, 160, 300, 28, _("Domain:"));
   domain.value(c.domain.c_str());
-  Fl_Secret_Input pass(120, 196, 300, 28, "Password:");
-  pass.tooltip("Leave empty to be asked each time (it is not saved)");
-  Fl_Check_Button keep(120, 232, 300, 26, "Save this connection");
+  Fl_Secret_Input pass(120, 196, 300, 28, _("Password:"));
+  pass.tooltip(_("Leave empty to be asked each time (it is not saved)"));
+  Fl_Check_Button keep(120, 232, 300, 26, _("Save this connection"));
   keep.value(save_it);
   auto upd = [](Fl_Widget *, void *v) {
     Fl_Choice *p = (Fl_Choice *)v;
     Fl_Group *g = p->parent();
     for (int i = 0; i < g->children(); i++) {
       Fl_Widget *w = g->child(i);
-      if (w->label() && (!strcmp(w->label(), "User name:") || !strcmp(w->label(), "Domain:")))
+      if (w->label() && (!strcmp(w->label(), _("User name:")) || !strcmp(w->label(), _("Domain:"))))
         p->value() == 1 ? w->activate() : w->deactivate();
     }
   };
   proto.callback(upd, &proto);
   upd(&proto, &proto);
-  Fl_Button cancel(204, 284, 100, 30, "Cancel");
-  Fl_Return_Button ok(312, 284, 108, 30, "Connect");
+  Fl_Button cancel(204, 284, 100, 30, _("Cancel"));
+  Fl_Return_Button ok(312, 284, 108, 30, _("Connect"));
   int result = 0;
   cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 2; }, &result);
   ok.callback([](Fl_Widget *, void *r) { *(int *)r = 1; }, &result);
@@ -517,7 +518,7 @@ int main(int argc, char **argv) {
     if (a[0] != '-') target = a;
   }
   const int W = 640, H = 420;
-  g_win = new Fl_Double_Window(W, H, "Remote Desktop");
+  g_win = new Fl_Double_Window(W, H, _("Remote Desktop"));
   g_list = new Fl_Hold_Browser(8, 8, W - 16, H - 80);
   g_list->format_char('@');
   g_list->textsize(fld::ui_size(14));
@@ -533,11 +534,11 @@ int main(int argc, char **argv) {
     b->callback(cb);
     x += w + 6;
   };
-  btn("Connect…", 100, [](Fl_Widget *, void *) {
+  btn(_("Connect…"), 100, [](Fl_Widget *, void *) {
     remote::Connection c;
     c.protocol = "vnc";
     bool keep = true;
-    if (!edit(c, "New Connection", keep)) return;
+    if (!edit(c, _("New Connection"), keep)) return;
     if (keep) {
       remote::Connection stored = c;
       stored.password.clear();
@@ -547,16 +548,16 @@ int main(int argc, char **argv) {
     }
     open_connection(c);
   });
-  btn("Open", 80, [](Fl_Widget *, void *) {
+  btn(_("Open"), 80, [](Fl_Widget *, void *) {
     if (selected()) open_connection(*selected());
   });
-  btn("Edit…", 80, [](Fl_Widget *, void *) {
+  btn(_("Edit…"), 80, [](Fl_Widget *, void *) {
     remote::Connection *c = selected();
     if (!c) return;
     if (is_found(c)) { // found on the network: becomes a saved connection
       remote::Connection e = *c;
       bool keep = true;
-      if (!edit(e, "Save Connection", keep)) return;
+      if (!edit(e, _("Save Connection"), keep)) return;
       if (keep) {
         remote::Connection stored = e;
         stored.password.clear();
@@ -569,7 +570,7 @@ int main(int argc, char **argv) {
     }
     remote::Connection e = *c;
     bool keep = true;
-    if (!edit(e, "Edit Connection", keep)) return;
+    if (!edit(e, _("Edit Connection"), keep)) return;
     std::string pw = e.password;
     e.password.clear();
     *c = e;
@@ -578,10 +579,10 @@ int main(int argc, char **argv) {
     e.password = pw;
     open_connection(e);
   });
-  btn("Delete", 80, [](Fl_Widget *, void *) {
+  btn(_("Delete"), 80, [](Fl_Widget *, void *) {
     remote::Connection *c = selected();
     if (!c || is_found(c)) return;
-    if (fl_choice("Delete the connection \"%s\"?", "Cancel", "Delete", nullptr, c->name.c_str()) != 1) return;
+    if (fl_choice(_("Delete the connection \"%s\"?"), _("Cancel"), _("Delete"), nullptr, c->name.c_str()) != 1) return;
     g_conns.erase(g_conns.begin() + (c - g_conns.data()));
     save();
     fill();
@@ -601,7 +602,7 @@ int main(int argc, char **argv) {
   if (!target.empty()) {
     remote::Connection c;
     if (remote::parse_url(target, c)) open_connection(c);
-    else fl_alert("Not a remote address: %s", target.c_str());
+    else fl_alert(_("Not a remote address: %s"), target.c_str());
   }
   return Fl::run();
 }

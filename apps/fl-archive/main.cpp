@@ -7,6 +7,7 @@
 //   fl-archive --extract-to DIR FILE...  extract into DIR
 //   fl-archive --extract-ask FILE...     ask where to extract
 //   fl-archive --compress FILE...        ask for a name and format, create
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -71,7 +72,7 @@ static Fl_Progress *g_progress;
 
 static void build_progress_window() {
   if (g_progress_win) return;
-  g_progress_win = new Fl_Double_Window(460, 140, "Working");
+  g_progress_win = new Fl_Double_Window(460, 140, _("Working"));
   g_progress_title = new Fl_Box(16, 12, 428, 24);
   g_progress_title->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_progress_title->labelfont(FL_HELVETICA_BOLD);
@@ -82,7 +83,7 @@ static void build_progress_window() {
   g_progress->selection_color(fld::palette().accent);
   g_progress->minimum(0);
   g_progress->maximum(1);
-  Fl_Button *cancel = new Fl_Button(344, 98, 100, 30, "Cancel");
+  Fl_Button *cancel = new Fl_Button(344, 98, 100, 30, _("Cancel"));
   cancel->callback([](Fl_Widget *w, void *) {
     Job *j = (Job *)w->window()->user_data();
     if (j) j->cancel = true;
@@ -98,7 +99,7 @@ static void build_progress_window() {
 
 // asks the user about a file that exists already; from the FLTK thread
 static arc::Conflict conflict_dialog(const std::string &path) {
-  Fl_Double_Window win(480, 150, "File Exists");
+  Fl_Double_Window win(480, 150, _("File Exists"));
   std::string msg = "\"" + fld::escape_at(path) + "\" exists already.";
   Fl_Box text(16, 12, 448, 60, nullptr);
   text.copy_label(msg.c_str());
@@ -107,12 +108,12 @@ static arc::Conflict conflict_dialog(const std::string &path) {
   struct B {
     const char *label;
     arc::Conflict c;
-  } buttons[] = {{"Skip All", arc::SKIP_ALL}, {"Skip", arc::SKIP}, {"Replace All", arc::REPLACE_ALL},
-                 {"Replace", arc::REPLACE}};
+  } buttons[] = {{N_("Skip All"), arc::SKIP_ALL}, {N_("Skip"), arc::SKIP}, {N_("Replace All"), arc::REPLACE_ALL},
+                 {N_("Replace"), arc::REPLACE}};
   int x = 480 - 16 - 4 * 104 + 4;
   for (auto &b : buttons) {
-    Fl_Button *btn = b.c == arc::REPLACE ? new fld::ReturnButton(x, 104, 100, 30, b.label)
-                                         : new Fl_Button(x, 104, 100, 30, b.label);
+    Fl_Button *btn = b.c == arc::REPLACE ? new fld::ReturnButton(x, 104, 100, 30, _(b.label))
+                                         : new Fl_Button(x, 104, 100, 30, _(b.label));
     btn->callback([](Fl_Widget *w, void *d) {
       *(int *)w->window()->user_data() = (int)(long)d;
       w->window()->hide();
@@ -204,8 +205,9 @@ static std::function<arc::Conflict(const std::string &)> ask_from(Job &j) {
 }
 
 static std::string ask_password(const std::string &archive, bool again) {
-  std::string msg = (again ? "The password is not right. " : "") + std::string("\"") +
-                    fld::escape_at(fld::basename(archive)) + "\" is protected by a password. Password:";
+  std::string msg = fld::format(again ? _("The password is not right. \"%s\" is protected by a password. Password:")
+                                     : _("\"%s\" is protected by a password. Password:"),
+                                {fld::escape_at(fld::basename(archive))});
   const char *p = fl_password("%s", "", msg.c_str());
   return p ? p : "";
 }
@@ -251,7 +253,7 @@ static void extract_here_dest(ExtractRequest &req, const std::vector<arc::Entry>
 
 static void start_extract(std::shared_ptr<ExtractRequest> req) {
   Job *j = new Job;
-  j->title = "Extracting " + fld::basename(req->archive);
+  j->title = fld::format(_("Extracting %s"), {fld::basename(req->archive)});
   j->work = [req](const arc::Progress &p, Job &job) {
     arc::ExtractOptions o;
     if (req->here) {
@@ -277,9 +279,9 @@ static void start_extract(std::shared_ptr<ExtractRequest> req) {
         return;
       }
     }
-    if (!r.ok) show_error("Could not extract " + fld::basename(req->archive) + ".", r);
+    if (!r.ok) show_error(fld::format(_("Could not extract %s."), {fld::basename(req->archive)}), r);
     else if (!r.skipped.empty())
-      fl_message("%d item(s) were skipped (existing files, or unsafe paths such as \"../\").", (int)r.skipped.size());
+      fl_message(_("%d item(s) were skipped (existing files, or unsafe paths such as \"../\")."), (int)r.skipped.size());
     if (req->after) req->after(r.ok, req->dest);
   };
   run_job(j);
@@ -296,7 +298,7 @@ struct CreateRequest {
 
 static void start_create(std::shared_ptr<CreateRequest> req) {
   Job *j = new Job;
-  j->title = "Creating " + fld::basename(req->archive);
+  j->title = fld::format(_("Creating %s"), {fld::basename(req->archive)});
   j->work = [req](const arc::Progress &p, Job &) {
     arc::CreateOptions o;
     o.format = req->format;
@@ -305,7 +307,7 @@ static void start_create(std::shared_ptr<CreateRequest> req) {
     return arc::create(req->archive, req->files, o);
   };
   j->done = [req](const arc::Result &r) {
-    if (!r.ok) show_error("Could not create " + fld::basename(req->archive) + ".", r);
+    if (!r.ok) show_error(fld::format(_("Could not create %s."), {fld::basename(req->archive)}), r);
     if (req->after) req->after(r.ok);
   };
   run_job(j);
@@ -318,15 +320,15 @@ static void compress_dialog(const std::vector<std::string> &files,
   if (files.empty()) return;
   std::string folder = fld::dirname(files[0]);
   std::string name = files.size() == 1 ? fld::basename(files[0]) : fld::basename(folder);
-  if (name.empty() || name == "/") name = "Archive";
-  Fl_Double_Window *win = new Fl_Double_Window(500, 210, "Compress");
+  if (name.empty() || name == "/") name = _("Archive");
+  Fl_Double_Window *win = new Fl_Double_Window(500, 210, _("Compress"));
   std::string what = files.size() == 1 ? "\"" + fld::basename(files[0]) + "\""
                                        : std::to_string(files.size()) + " items";
   Fl_Box *head = new Fl_Box(16, 10, 468, 26);
-  head->copy_label(fld::escape_at("Compress " + what).c_str());
+  head->copy_label(fld::escape_at(fld::format(_("Compress %s"), {what})).c_str());
   head->labelfont(FL_HELVETICA_BOLD);
   head->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-  Fl_Input *in = new Fl_Input(110, 46, 230, 30, "Name:");
+  Fl_Input *in = new Fl_Input(110, 46, 230, 30, _("Name:"));
   in->value(name.c_str());
   Fl_Choice *fmt = new Fl_Choice(346, 46, 138, 30);
   for (auto &f : arc::formats()) {
@@ -336,16 +338,16 @@ static void compress_dialog(const std::vector<std::string> &files,
   fmt->value(0);
   Fl_Box *where = new Fl_Box(110, 84, 270, 30);
   where->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
-  Fl_Box *where_label = new Fl_Box(16, 84, 90, 30, "Folder:");
+  Fl_Box *where_label = new Fl_Box(16, 84, 90, 30, _("Folder:"));
   where_label->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
-  Fl_Button *change = new Fl_Button(384, 84, 100, 30, "Change…");
-  Fl_Secret_Input *pw = new Fl_Secret_Input(110, 122, 230, 30, "Password:");
-  pw->tooltip("Optional: encrypts the files (AES-256). Only zip archives can have a password.");
-  Fl_Box *note = new Fl_Box(346, 122, 138, 30, "(zip only)");
+  Fl_Button *change = new Fl_Button(384, 84, 100, 30, _("Change…"));
+  Fl_Secret_Input *pw = new Fl_Secret_Input(110, 122, 230, 30, _("Password:"));
+  pw->tooltip(_("Optional: encrypts the files (AES-256). Only zip archives can have a password."));
+  Fl_Box *note = new Fl_Box(346, 122, 138, 30, _("(zip only)"));
   note->labelsize(12);
   note->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-  Fl_Button *cancel = new Fl_Button(276, 166, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new fld::ReturnButton(384, 166, 100, 30, "Create");
+  Fl_Button *cancel = new Fl_Button(276, 166, 100, 30, _("Cancel"));
+  Fl_Return_Button *ok = new fld::ReturnButton(384, 166, 100, 30, _("Create"));
   win->end();
   win->set_modal();
   fld::set_window_icon(win, "fl-archive");
@@ -376,10 +378,10 @@ static void compress_dialog(const std::vector<std::string> &files,
   change->callback([](Fl_Widget *, void *d) {
     State *s = (State *)d;
     fld::FileDialogOptions o;
-    o.title = "Choose a Folder";
+    o.title = _("Choose a Folder");
     o.directory = true;
     o.folder = s->folder;
-    o.accept_label = "Select";
+    o.accept_label = _("Select");
     auto r = fld::run_file_dialog(o);
     if (r.ok && !r.paths.empty()) {
       s->folder = r.paths[0];
@@ -407,7 +409,7 @@ static void compress_dialog(const std::vector<std::string> &files,
   if (fi.password) req->password = pw->value();
   Fl::delete_widget(win);
   if (fld::file_exists(req->archive) &&
-      fl_choice("\"%s\" exists already. Replace it?", "Cancel", "Replace", nullptr,
+      fl_choice(_("\"%s\" exists already. Replace it?"), _("Cancel"), _("Replace"), nullptr,
                 fld::escape_at(fld::basename(req->archive)).c_str()) != 1) {
     after(nullptr);
     return;
@@ -582,7 +584,7 @@ public:
 
 protected:
   void draw_cell(TableContext ctx, int R, int C, int X, int Y, int W, int H) override {
-    static const char *heads[] = {"Name", "Size", "Type", "Modified"};
+    static const char *heads[] = {N_("Name"), N_("Size"), N_("Type"), N_("Modified")};
     const fld::Palette &p = fld::palette();
     switch (ctx) {
       case CONTEXT_COL_HEADER:
@@ -592,7 +594,7 @@ protected:
         fl_xyline(X, Y + H - 1, X + W);
         fl_color(p.fg_dim);
         fl_font(FL_HELVETICA_BOLD, fld::ui_font_size());
-        fl_draw(heads[C], X + 8, Y, W - 8, H, FL_ALIGN_LEFT);
+        fl_draw(_(heads[C]), X + 8, Y, W - 8, H, FL_ALIGN_LEFT);
         fl_pop_clip();
         return;
       case CONTEXT_CELL: {
@@ -615,7 +617,7 @@ protected:
         } else if (C == 1) {
           t = n.dir ? (std::to_string(n.items) + (n.items == 1 ? " item" : " items")) : fld::human_size((unsigned long long)n.size);
         } else if (C == 2) {
-          t = n.dir ? "Folder" : fld::mime_description(fld::mime_from_name(n.name));
+          t = n.dir ? _("Folder") : fld::mime_description(fld::mime_from_name(n.name));
         } else {
           t = date_text(n.mtime);
         }
@@ -639,27 +641,27 @@ void ArchiveView::context_menu() {
   auto sel = selected_paths();
   bool one = sel.size() == 1;
   fld::Menu m;
-  m.item("Open", [this] { activate_selected(); }, one ? 0 : FL_MENU_INACTIVE, FL_Enter);
-  m.item(sel.empty() ? "Extract All…" : "Extract…", [] { extract_action(); }, open ? 0 : FL_MENU_INACTIVE,
+  m.item(_("Open"), [this] { activate_selected(); }, one ? 0 : FL_MENU_INACTIVE, FL_Enter);
+  m.item(sel.empty() ? _("Extract All…") : _("Extract…"), [] { extract_action(); }, open ? 0 : FL_MENU_INACTIVE,
          FL_CTRL + 'e');
-  m.item("Delete from Archive", [] { delete_action(); }, open && g_writable && !sel.empty() ? 0 : FL_MENU_INACTIVE,
+  m.item(_("Delete from Archive"), [] { delete_action(); }, open && g_writable && !sel.empty() ? 0 : FL_MENU_INACTIVE,
          FL_Delete).divider();
-  m.item("Copy Name", [sel] {
+  m.item(_("Copy Name"), [sel] {
     std::string t;
     for (auto &p : sel) t += (t.empty() ? "" : "\n") + fld::basename(p);
     Fl::copy(t.c_str(), (int)t.size(), 1);
   }, sel.empty() ? FL_MENU_INACTIVE : 0);
-  m.item("Copy Path in Archive", [sel] {
+  m.item(_("Copy Path in Archive"), [sel] {
     std::string t = fld::join(sel, "\n");
     Fl::copy(t.c_str(), (int)t.size(), 1);
   }, sel.empty() ? FL_MENU_INACTIVE : 0).divider();
-  m.item("Select All", [this] {
+  m.item(_("Select All"), [this] {
     select_all_rows(1);
     Fl_Widget::do_callback();
   }, rows_.empty() ? FL_MENU_INACTIVE : 0, FL_CTRL + 'a');
-  m.item("Go Up", [this] { go_up(); }, g_dir.empty() ? FL_MENU_INACTIVE : 0, FL_BackSpace).divider();
-  m.item("Add Files…", [] { add_files(false); }, open && g_writable ? 0 : FL_MENU_INACTIVE);
-  m.item("Add Folder…", [] { add_files(true); }, open && g_writable ? 0 : FL_MENU_INACTIVE);
+  m.item(_("Go Up"), [this] { go_up(); }, g_dir.empty() ? FL_MENU_INACTIVE : 0, FL_BackSpace).divider();
+  m.item(_("Add Files…"), [] { add_files(false); }, open && g_writable ? 0 : FL_MENU_INACTIVE);
+  m.item(_("Add Folder…"), [] { add_files(true); }, open && g_writable ? 0 : FL_MENU_INACTIVE);
   m.popup();
 }
 
@@ -706,7 +708,7 @@ static void open_archive(const std::string &path, const std::string &password) {
     return;
   }
   if (!r.ok) {
-    fl_alert("Could not open \"%s\":\n\n%s", fld::escape_at(fld::basename(path)).c_str(),
+    fl_alert(_("Could not open \"%s\":\n\n%s"), fld::escape_at(fld::basename(path)).c_str(),
              fld::escape_at(r.error).c_str());
     return;
   }
@@ -718,7 +720,7 @@ static void open_archive(const std::string &path, const std::string &password) {
   g_writable = arc::format_for_name(path, f) && access(path.c_str(), W_OK) == 0 &&
                access(fld::dirname(path).c_str(), W_OK) == 0;
   build_tree();
-  std::string t = fld::basename(path) + " – Archive Manager";
+  std::string t = fld::basename(path) + " – " + _("Archive Manager");
   g_win->copy_label(t.c_str());
   show_dir("");
 }
@@ -772,10 +774,10 @@ static void extract_action() {
   // some items selected: those; otherwise everything (or the current folder)
   bool only = !sel.empty() && sel.size() < g_view->rows_.size();
   fld::FileDialogOptions o;
-  o.title = only ? "Extract the Selected Items To" : "Extract To";
+  o.title = only ? _("Extract the Selected Items To") : _("Extract To");
   o.directory = true;
   o.folder = fld::dirname(g_archive);
-  o.accept_label = "Extract";
+  o.accept_label = _("Extract");
   auto res = fld::run_file_dialog(o);
   if (!res.ok || res.paths.empty()) return;
   auto req = std::make_shared<ExtractRequest>();
@@ -787,7 +789,7 @@ static void extract_action() {
     req->strip = g_dir;
   }
   req->after = [](bool ok, const std::string &where) {
-    if (ok && fl_choice("The files were extracted to\n%s", "Close", "Open Folder", nullptr,
+    if (ok && fl_choice(_("The files were extracted to\n%s"), _("Close"), _("Open Folder"), nullptr,
                         fld::escape_at(where).c_str()) == 1)
       fld::open_path(where);
   };
@@ -797,19 +799,19 @@ static void extract_action() {
 static void add_files(bool folders) {
   if (g_archive.empty() || !g_writable) return;
   fld::FileDialogOptions o;
-  o.title = folders ? "Add a Folder" : "Add Files";
+  o.title = folders ? _("Add a Folder") : _("Add Files");
   o.multiple = !folders;
   o.directory = folders;
-  o.accept_label = "Add";
+  o.accept_label = _("Add");
   auto res = fld::run_file_dialog(o);
   if (!res.ok || res.paths.empty()) return;
   std::vector<std::string> files = res.paths;
   Job *j = new Job;
-  j->title = "Adding to " + fld::basename(g_archive);
+  j->title = fld::format(_("Adding to %s"), {fld::basename(g_archive)});
   std::string archive = g_archive, into = g_dir, pw = g_password;
   j->work = [archive, files, into, pw](const arc::Progress &p, Job &) { return arc::add(archive, files, into, pw, p); };
   j->done = [](const arc::Result &r) {
-    if (!r.ok) show_error("Could not add the files.", r);
+    if (!r.ok) show_error(_("Could not add the files."), r);
     reload();
   };
   run_job(j);
@@ -828,11 +830,11 @@ static void add_dropped(const std::vector<std::string> &files) {
     return;
   }
   Job *j = new Job;
-  j->title = "Adding to " + fld::basename(g_archive);
+  j->title = fld::format(_("Adding to %s"), {fld::basename(g_archive)});
   std::string archive = g_archive, into = g_dir, pw = g_password;
   j->work = [archive, files, into, pw](const arc::Progress &p, Job &) { return arc::add(archive, files, into, pw, p); };
   j->done = [](const arc::Result &r) {
-    if (!r.ok) show_error("Could not add the files.", r);
+    if (!r.ok) show_error(_("Could not add the files."), r);
     reload();
   };
   run_job(j);
@@ -842,13 +844,13 @@ static void delete_action() {
   auto sel = selected_paths();
   if (sel.empty() || !g_writable) return;
   std::string what = sel.size() == 1 ? "\"" + fld::basename(sel[0]) + "\"" : std::to_string(sel.size()) + " items";
-  if (fl_choice("Delete %s from the archive?", "Cancel", "Delete", nullptr, fld::escape_at(what).c_str()) != 1) return;
+  if (fl_choice(_("Delete %s from the archive?"), _("Cancel"), _("Delete"), nullptr, fld::escape_at(what).c_str()) != 1) return;
   Job *j = new Job;
-  j->title = "Deleting from " + fld::basename(g_archive);
+  j->title = fld::format(_("Deleting from %s"), {fld::basename(g_archive)});
   std::string archive = g_archive, pw = g_password;
   j->work = [archive, sel, pw](const arc::Progress &p, Job &) { return arc::remove(archive, sel, pw, p); };
   j->done = [](const arc::Result &r) {
-    if (!r.ok) show_error("Could not delete the items.", r);
+    if (!r.ok) show_error(_("Could not delete the items."), r);
     reload();
   };
   run_job(j);
@@ -856,14 +858,14 @@ static void delete_action() {
 
 static void open_action() {
   fld::FileDialogOptions o;
-  o.title = "Open an Archive";
+  o.title = _("Open an Archive");
   fld::FileFilter f;
-  f.name = "Archives";
+  f.name = _("Archives");
   for (const char *g : {"*.zip", "*.7z", "*.tar", "*.tar.*", "*.tgz", "*.txz", "*.tbz2", "*.rar", "*.iso", "*.gz",
                         "*.xz", "*.zst", "*.bz2", "*.cpio", "*.deb", "*.rpm", "*.jar", "*.cab", "*.lha"})
     f.globs.push_back(g);
   fld::FileFilter all;
-  all.name = "All files";
+  all.name = _("All files");
   all.globs = {"*"};
   o.filters = {f, all};
   auto res = fld::run_file_dialog(o);
@@ -872,9 +874,9 @@ static void open_action() {
 
 static void new_action() {
   fld::FileDialogOptions o;
-  o.title = "Choose What to Put into the New Archive";
+  o.title = _("Choose What to Put into the New Archive");
   o.multiple = true;
-  o.accept_label = "Choose";
+  o.accept_label = _("Choose");
   auto res = fld::run_file_dialog(o);
   if (!res.ok || res.paths.empty()) return;
   compress_dialog(res.paths, [](std::shared_ptr<CreateRequest> req) {
@@ -928,25 +930,25 @@ static void cleanup_temp() {
 
 static int run_browser(const std::string &file) {
   const int W = 820, H = 540, TB = 44, PB = 34, SB = 26;
-  g_win = new MainWindow(W, H, "Archive Manager");
+  g_win = new MainWindow(W, H, _("Archive Manager"));
   fld::Toolbar *tb = new fld::Toolbar(0, 0, W, TB);
-  tb->add_button("document-new", "New archive (Ctrl+N)", [](Fl_Widget *, void *) { new_action(); }, nullptr, "New");
-  tb->add_button("document-open", "Open an archive (Ctrl+O)", [](Fl_Widget *, void *) { open_action(); }, nullptr,
-                 "Open");
+  tb->add_button("document-new", _("New archive (Ctrl+N)"), [](Fl_Widget *, void *) { new_action(); }, nullptr, _("New"));
+  tb->add_button("document-open", _("Open an archive (Ctrl+O)"), [](Fl_Widget *, void *) { open_action(); }, nullptr,
+                 _("Open"));
   tb->add_separator();
-  g_btn_extract = tb->add_button("document-save-as", "Extract the archive or the selected items (Ctrl+E)",
-                                 [](Fl_Widget *, void *) { extract_action(); }, nullptr, "Extract");
-  g_btn_add = tb->add_button("list-add", "Add files", [](Fl_Widget *, void *) { add_files(false); }, nullptr,
-                             "Add Files");
-  g_btn_add_dir = tb->add_button("folder", "Add a folder", [](Fl_Widget *, void *) { add_files(true); }, nullptr,
-                                 "Add Folder");
-  g_btn_delete = tb->add_button("edit-delete", "Delete the selected items from the archive (Delete)",
-                                [](Fl_Widget *, void *) { delete_action(); }, nullptr, "Delete");
+  g_btn_extract = tb->add_button("document-save-as", _("Extract the archive or the selected items (Ctrl+E)"),
+                                 [](Fl_Widget *, void *) { extract_action(); }, nullptr, _("Extract"));
+  g_btn_add = tb->add_button("list-add", _("Add files"), [](Fl_Widget *, void *) { add_files(false); }, nullptr,
+                             _("Add Files"));
+  g_btn_add_dir = tb->add_button("folder", _("Add a folder"), [](Fl_Widget *, void *) { add_files(true); }, nullptr,
+                                 _("Add Folder"));
+  g_btn_delete = tb->add_button("edit-delete", _("Delete the selected items from the archive (Delete)"),
+                                [](Fl_Widget *, void *) { delete_action(); }, nullptr, _("Delete"));
   tb->end();
   Fl_Group *pathbar = new Fl_Group(0, TB, W, PB);
   g_up = new fld::FlatButton(6, TB + 3, 28, 28);
   g_up->icon_name("go-up", 16);
-  g_up->tooltip("Up one folder (Backspace)");
+  g_up->tooltip(_("Up one folder (Backspace)"));
   g_up->callback([](Fl_Widget *, void *) { g_view->go_up(); });
   g_path_box = new Fl_Box(40, TB, W - 46, PB);
   g_path_box->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
@@ -963,7 +965,7 @@ static int run_browser(const std::string &file) {
   g_win->resizable(g_view);
   g_win->size_range(480, 300);
   fld::set_window_icon(g_win, "fl-archive");
-  g_path_box->label("Open an archive, or drop files here to make a new one.");
+  g_path_box->label(_("Open an archive, or drop files here to make a new one."));
   update_buttons();
   g_win->show();
   if (!file.empty()) open_archive(file);
@@ -1056,10 +1058,10 @@ int main(int argc, char **argv) {
   }
   if (mode == "--extract-ask") {
     fld::FileDialogOptions o;
-    o.title = "Extract To";
+    o.title = _("Extract To");
     o.directory = true;
     o.folder = fld::dirname(files[0]);
-    o.accept_label = "Extract";
+    o.accept_label = _("Extract");
     auto res = fld::run_file_dialog(o);
     if (!res.ok || res.paths.empty()) return 0;
     dest = res.paths[0];

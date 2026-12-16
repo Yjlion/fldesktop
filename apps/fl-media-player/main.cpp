@@ -1,5 +1,6 @@
 // fl-media-player: video and music player for fldesktop, built on GStreamer
 // (fl-video before 0.1.4)
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Check_Button.H>
@@ -198,7 +199,7 @@ void update_mpris() {
 #ifdef FLD_HAVE_MPRIS
   mprisd::Status s;
   if (g_player->has_media()) {
-    s.playback = g_player->at_end() ? "Stopped" : g_player->paused() ? "Paused" : "Playing";
+    s.playback = g_player->at_end() ? "Stopped" : g_player->paused() ? "Paused" : "Playing"; // i18n-ignore
     s.track_id = "/org/fldesktop/MediaPlayer/track/" + std::to_string(g_player->current());
     s.title = g_player->track_title().empty() ? g_player->title() : g_player->track_title();
     s.artist = g_player->artist();
@@ -215,7 +216,7 @@ void update_mpris() {
   s.can_next = g_player->has_next();
   s.can_prev = g_player->has_prev();
   s.shuffle = g_player->shuffle();
-  s.loop = g_player->repeat() == media::Repeat::One ? "Track" : g_player->repeat() == media::Repeat::All ? "Playlist" : "None";
+  s.loop = g_player->repeat() == media::Repeat::One ? "Track" : g_player->repeat() == media::Repeat::All ? "Playlist" : "None"; // i18n-ignore
   mprisd::update(s);
 #endif
 }
@@ -297,7 +298,7 @@ static int global_keys(int e) {
     case 'p': case FL_Page_Up: g_player->prev(); return 1;
     case 'v':
       g_player->set_subtitles_visible(!g_player->subtitles_visible());
-      g_surface->show_message(g_player->subtitles_visible() ? "Subtitles: on" : "Subtitles: off");
+      g_surface->show_message(g_player->subtitles_visible() ? _("Subtitles: on") : _("Subtitles: off"));
       return 1;
     case 'j': g_player->cycle_track("sub"); return 1;
     case '#': g_player->cycle_track("audio"); return 1;
@@ -490,7 +491,7 @@ int main(int argc, char **argv) {
   g_gl_deferred = !g_force_sw && files.empty();
   const fld::Palette &pal = fld::palette();
   const int W = 960, H = 600;
-  g_win = new VideoWindow(W, H, "Media Player");
+  g_win = new VideoWindow(W, H, _("Media Player"));
   g_win->color(FL_BLACK);
   make_surface(W, H);
   g_win->begin();
@@ -517,34 +518,34 @@ int main(int argc, char **argv) {
     b->clear_visible_focus();
     return b;
   };
-  side_btn("list-add", "+", "Add files", [](Fl_Widget *, void *) { open_dialog(true); });
-  side_btn("list-remove", "−", "Remove (Delete)", [](Fl_Widget *, void *) {
+  side_btn("list-add", "+", _("Add files"), [](Fl_Widget *, void *) { open_dialog(true); });
+  side_btn("list-remove", "−", _("Remove (Delete)"), [](Fl_Widget *, void *) {
     if (g_list->value() > 0) g_player->remove(g_list->value() - 1);
   });
-  side_btn("go-up", "↑", "Move up", [](Fl_Widget *, void *) {
+  side_btn("go-up", "↑", _("Move up"), [](Fl_Widget *, void *) {
     int i = g_list->value() - 1;
     if (i > 0) {
       g_player->move(i, i - 1);
       g_list->select(i);
     }
   });
-  side_btn("go-down", "↓", "Move down", [](Fl_Widget *, void *) {
+  side_btn("go-down", "↓", _("Move down"), [](Fl_Widget *, void *) {
     int i = g_list->value() - 1;
     if (i >= 0 && i + 1 < g_player->count()) {
       g_player->move(i, i + 1);
       g_list->select(i + 2);
     }
   });
-  g_shuffle_btn = side_btn("media-playlist-shuffle", "Mix", "Shuffle", [](Fl_Widget *, void *) {
+  g_shuffle_btn = side_btn("media-playlist-shuffle", _("Mix"), _("Shuffle"), [](Fl_Widget *, void *) {
     set_shuffle(!g_player->shuffle());
   });
   g_shuffle_btn->type(FL_TOGGLE_BUTTON);
-  g_repeat_btn = side_btn("media-playlist-repeat", "Rep", "Repeat", [](Fl_Widget *, void *) {
+  g_repeat_btn = side_btn("media-playlist-repeat", _("Rep"), _("Repeat"), [](Fl_Widget *, void *) {
     set_repeat(media::next_repeat(g_player->repeat()));
   });
   g_repeat_btn->type(FL_TOGGLE_BUTTON);
-  side_btn("document-save", "Save", "Save the playlist", [](Fl_Widget *, void *) { save_playlist(); });
-  side_btn("open-menu", "☰", "More", [](Fl_Widget *w, void *) { playlist_menu(w->x(), w->y()); });
+  side_btn("document-save", _("Save"), _("Save the playlist"), [](Fl_Widget *, void *) { save_playlist(); });
+  side_btn("open-menu", "☰", _("More"), [](Fl_Widget *w, void *) { playlist_menu(w->x(), w->y()); });
   g_side->end();
   g_side->resizable(nullptr);
   g_bar = new Fl_Group(0, H - BAR, W, BAR);
@@ -561,7 +562,7 @@ int main(int argc, char **argv) {
   g_time->labelsize(12);
   g_time->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_seek = new fld::Slider(0, 0, 100, 18);
-  g_seek->tooltip("Seek (Left/Right: 5 s, Shift: 1 min)");
+  g_seek->tooltip(_("Seek (Left/Right: 5 s, Shift: 1 min)"));
   g_seek->when(FL_WHEN_CHANGED | FL_WHEN_RELEASE);
   g_seek->clear_visible_focus();
   g_seek->wheel_step(5);
@@ -582,14 +583,14 @@ int main(int argc, char **argv) {
     update_time();
   });
   g_total->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
-  g_total->tooltip("Click: the length or the time left");
-  g_mute = button("Mute (M)", [](Fl_Widget *, void *) { toggle_mute(); });
+  g_total->tooltip(_("Click: the length or the time left"));
+  g_mute = button(_("Mute (M)"), [](Fl_Widget *, void *) { toggle_mute(); });
   g_vol = new fld::Slider(0, 0, 100, 18);
   g_vol->range(0, 130);
   g_vol->step(1);
   g_vol->wheel_step(5);
   g_vol->value(S.volume);
-  g_vol->tooltip("Volume (Up/Down, mouse wheel)");
+  g_vol->tooltip(_("Volume (Up/Down, mouse wheel)"));
   g_vol->hover_text = [](double v) { return std::to_string((int)std::lround(v)) + "%"; };
   g_vol->clear_visible_focus();
   g_vol->callback([](Fl_Widget *w, void *) {
@@ -598,18 +599,18 @@ int main(int argc, char **argv) {
     g_player->set_mute(false);
     update_volume();
   });
-  g_prev = button("Previous (P)", [](Fl_Widget *, void *) { g_player->prev(); });
+  g_prev = button(_("Previous (P)"), [](Fl_Widget *, void *) { g_player->prev(); });
   g_play_btn = new PlayButton(0, 0, 50, 44);
-  g_play_btn->tooltip("Play (Space)");
+  g_play_btn->tooltip(_("Play (Space)"));
   g_play_btn->labelsize(18);
   g_play_btn->callback([](Fl_Widget *, void *) { toggle_pause(); });
   g_play_btn->clear_visible_focus();
-  g_next = button("Next (N)", [](Fl_Widget *, void *) { g_player->next(); });
-  g_list_btn = button("Playlist (L)", [](Fl_Widget *, void *) { toggle_playlist(); });
+  g_next = button(_("Next (N)"), [](Fl_Widget *, void *) { g_player->next(); });
+  g_list_btn = button(_("Playlist (L)"), [](Fl_Widget *, void *) { toggle_playlist(); });
   g_list_btn->type(FL_TOGGLE_BUTTON);
   g_list_btn->value(S.playlist);
-  g_full = button("Full screen (F, double-click)", [](Fl_Widget *, void *) { toggle_fullscreen(); });
-  g_menu = button("Menu (right-click)", [](Fl_Widget *w, void *) { show_menu(w->x(), w->y()); });
+  g_full = button(_("Full screen (F, double-click)"), [](Fl_Widget *, void *) { toggle_fullscreen(); });
+  g_menu = button(_("Menu (right-click)"), [](Fl_Widget *w, void *) { show_menu(w->x(), w->y()); });
   g_bar->end();
   restyle();
   g_win->end();
@@ -647,10 +648,10 @@ int main(int argc, char **argv) {
     update_play_button();
   };
   g_player->on_buffering = [](int pct) {
-    if (pct < 100) g_surface->show_message("Buffering " + std::to_string(pct) + "%", 1);
+    if (pct < 100) g_surface->show_message(fld::format(_("Buffering %s%%"), {std::to_string(pct)}), 1);
   };
   g_player->on_error = [](const std::string &msg) {
-    std::string m = "Cannot play this: " + msg;
+    std::string m = fld::format(_("Cannot play this: %s"), {msg});
     g_surface->show_message(m, 6);
     g_win->copy_label(m.c_str());
     update_play_button();

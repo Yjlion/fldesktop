@@ -1,5 +1,6 @@
 // fl-webcam: camera app for fldesktop (GStreamer): live preview, photos and
 // video recordings with sound.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -133,7 +134,7 @@ public:
 
 static void set_last_capture(const std::string &path) {
   g_last_capture = path;
-  g_last_btn->tooltip(("Open " + fld::basename(path)).c_str());
+  g_last_btn->copy_tooltip(fld::format(_("Open %s"), {fld::basename(path)}).c_str());
   // a thumbnail of photos; a film icon for videos
   Fl_Image *thumb = nullptr;
   if (!fld::ends_with(path, ".webm")) {
@@ -159,9 +160,9 @@ static void photo_now() {
   std::string err;
   if (g_cam->take_photo(path, err)) {
     set_last_capture(path);
-    g_view->show_message("Photo saved: " + fld::basename(path), 2.5);
+    g_view->show_message(fld::format(_("Photo saved: %s"), {fld::basename(path)}), 2.5);
   } else {
-    g_view->show_message("No photo: " + err, 4);
+    g_view->show_message(fld::format(_("No photo: %s"), {err}), 4);
   }
 }
 
@@ -177,7 +178,7 @@ static void start_recording() {
   std::string path = cam::capture_path(video_dir(), "webm", time(nullptr));
   std::string err;
   if (!g_cam->start_recording(path, S.sound, err)) {
-    g_view->show_message("Cannot record: " + err, 5);
+    g_view->show_message(fld::format(_("Cannot record: %s"), {err}), 5);
     return;
   }
   Fl::add_timeout(0.0, record_tick);
@@ -186,7 +187,7 @@ static void start_recording() {
 
 static void stop_recording() {
   g_cam->stop_recording();
-  g_view->show_message("Finishing the video…", 2);
+  g_view->show_message(_("Finishing the video…"), 2);
 }
 
 static void countdown_tick(void *) {
@@ -209,7 +210,7 @@ static void shutter() {
   if (g_countdown > 0) { // cancel the timer
     g_countdown = 0;
     Fl::remove_timeout(countdown_tick);
-    g_view->show_message("Cancelled", 1);
+    g_view->show_message(_("Cancelled"), 1);
     update_controls();
     return;
   }
@@ -233,7 +234,7 @@ static void shutter() {
 static void start_camera() {
   auto &cams = g_cam->cameras();
   if (cams.empty()) {
-    g_view->osd().placeholder = "No camera was found. Connect a webcam and choose Refresh in the menu.";
+    g_view->osd().placeholder = _("No camera was found. Connect a webcam and choose Refresh in the menu.");
     g_view->redraw();
     update_controls();
     return;
@@ -300,11 +301,11 @@ static void update_controls() {
   g_video_btn->value(S.video);
   if (g_cam->running()) g_shutter->activate();
   else g_shutter->deactivate();
-  g_shutter->tooltip(rec ? "Stop recording (Space)" : S.video ? "Start recording (Space)" : "Take a photo (Space)");
+  g_shutter->tooltip(rec ? _("Stop recording (Space)") : S.video ? _("Start recording (Space)") : _("Take a photo (Space)"));
   g_sound_btn->icon_name(S.sound ? "audio-input-microphone" : "microphone-disabled-symbolic", 20);
   if (!fld::icon(S.sound ? "audio-input-microphone" : "microphone-disabled-symbolic", 20))
-    g_sound_btn->label(S.sound ? "Mic" : "No mic");
-  g_sound_btn->tooltip(S.sound ? "Record sound: on" : "Record sound: off");
+    g_sound_btn->label(S.sound ? _("Mic") : _("No mic"));
+  g_sound_btn->tooltip(S.sound ? _("Record sound: on") : _("Record sound: off"));
   if (S.video) g_sound_btn->show();
   else g_sound_btn->hide();
   layout();
@@ -319,13 +320,13 @@ static void update_controls() {
 static void menu_cb(Fl_Widget *w, void *) {
   enum { M_REFRESH = 1, M_PHOTOS, M_VIDEOS, M_JPG, M_PNG, M_ABOUT };
   Fl_Menu_Item items[] = {
-      {"Refresh Cameras", 0, nullptr, (void *)M_REFRESH, FL_MENU_DIVIDER},
-      {"Open Photos Folder", 0, nullptr, (void *)M_PHOTOS},
-      {"Open Videos Folder", 0, nullptr, (void *)M_VIDEOS, FL_MENU_DIVIDER},
-      {"Photos as JPEG", 0, nullptr, (void *)M_JPG, FL_MENU_RADIO | (S.photo_format == "jpg" ? FL_MENU_VALUE : 0)},
-      {"Photos as PNG", 0, nullptr, (void *)M_PNG,
+      {_("Refresh Cameras"), 0, nullptr, (void *)M_REFRESH, FL_MENU_DIVIDER},
+      {_("Open Photos Folder"), 0, nullptr, (void *)M_PHOTOS},
+      {_("Open Videos Folder"), 0, nullptr, (void *)M_VIDEOS, FL_MENU_DIVIDER},
+      {_("Photos as JPEG"), 0, nullptr, (void *)M_JPG, FL_MENU_RADIO | (S.photo_format == "jpg" ? FL_MENU_VALUE : 0)},
+      {_("Photos as PNG"), 0, nullptr, (void *)M_PNG,
        FL_MENU_RADIO | FL_MENU_DIVIDER | (S.photo_format == "png" ? FL_MENU_VALUE : 0)},
-      {"About", 0, nullptr, (void *)M_ABOUT},
+      {_("About"), 0, nullptr, (void *)M_ABOUT},
       {nullptr}};
   const Fl_Menu_Item *r = items[0].popup(w->x(), w->y() - 6 * 24);
   if (!r) return;
@@ -336,9 +337,9 @@ static void menu_cb(Fl_Widget *w, void *) {
     case M_JPG: S.photo_format = "jpg"; save_settings(); break;
     case M_PNG: S.photo_format = "png"; save_settings(); break;
     case M_ABOUT:
-      fld::about_dialog("Webcam", "fl-webcam",
-                        ("Takes photos and records videos with a camera. Built with FLTK and GStreamer.\nRendering: " +
-                         std::string(g_view->kind()))
+      fld::about_dialog(_("Webcam"), "fl-webcam",
+                        fld::format(_("Takes photos and records videos with a camera. Built with FLTK and GStreamer.\nRendering: %s"),
+                                    {g_view->kind()})
                             .c_str());
       break;
   }
@@ -400,20 +401,20 @@ static void toggle_fullscreen() {
 static void view_menu() {
   bool rec = g_cam && g_cam->recording();
   fld::Menu m;
-  m.item(rec ? "Stop Recording" : S.video ? "Start Recording" : "Take Photo", [] { shutter(); },
+  m.item(rec ? _("Stop Recording") : S.video ? _("Start Recording") : _("Take Photo"), [] { shutter(); },
          g_cam && g_cam->running() ? 0 : FL_MENU_INACTIVE, ' ');
-  m.item("Open Last Capture", [] { fld::open_path(g_last_capture); }, g_last_capture.empty() ? FL_MENU_INACTIVE : 0)
+  m.item(_("Open Last Capture"), [] { fld::open_path(g_last_capture); }, g_last_capture.empty() ? FL_MENU_INACTIVE : 0)
       .divider();
-  m.toggle("Mirror", S.mirror, [] {
+  m.toggle(_("Mirror"), S.mirror, [] {
     S.mirror = !S.mirror;
     g_view->osd().mirror = S.mirror;
     g_view->widget()->redraw();
     save_settings();
   });
-  m.toggle("Full Screen", g_win->fullscreen_active(), [] { toggle_fullscreen(); }).divider();
-  m.item("Refresh Cameras", [] { refresh_cameras(); });
-  m.item("Open Photos Folder", [] { fld::open_path(photo_dir()); });
-  m.item("Open Videos Folder", [] { fld::open_path(video_dir()); });
+  m.toggle(_("Full Screen"), g_win->fullscreen_active(), [] { toggle_fullscreen(); }).divider();
+  m.item(_("Refresh Cameras"), [] { refresh_cameras(); });
+  m.item(_("Open Photos Folder"), [] { fld::open_path(photo_dir()); });
+  m.item(_("Open Videos Folder"), [] { fld::open_path(video_dir()); });
   m.popup();
 }
 
@@ -493,7 +494,7 @@ int main(int argc, char **argv) {
   if (sw && *sw && strcmp(sw, "0")) g_force_sw = true;
   std::string err;
   if (!fgst::init(&err)) {
-    fl_alert("GStreamer could not be started:\n%s", err.c_str());
+    fl_alert(_("GStreamer could not be started:\n%s"), err.c_str());
     return 1;
   }
   load_settings();
@@ -501,7 +502,7 @@ int main(int argc, char **argv) {
 
   const fld::Palette &pal = fld::palette();
   const int W = 960, H = 640;
-  g_win = new WebcamWindow(W, H, "Webcam");
+  g_win = new WebcamWindow(W, H, _("Webcam"));
   g_win->color(FL_BLACK);
   make_view(W, H);
   g_win->begin();
@@ -519,16 +520,16 @@ int main(int argc, char **argv) {
     b->clear_visible_focus();
     return b;
   };
-  g_photo_btn = mode_button("Photo");
+  g_photo_btn = mode_button(_("Photo"));
   g_photo_btn->callback([](Fl_Widget *, void *) { S.video = false; save_settings(); update_controls(); });
-  g_video_btn = mode_button("Video");
+  g_video_btn = mode_button(_("Video"));
   g_video_btn->callback([](Fl_Widget *, void *) { S.video = true; save_settings(); update_controls(); });
   g_timer_choice = new Fl_Choice(0, 0, 86, 32);
-  g_timer_choice->add("No timer");
+  g_timer_choice->add(_("No timer"));
   g_timer_choice->add("3 s");
   g_timer_choice->add("10 s");
   g_timer_choice->value(S.timer >= 10 ? 2 : S.timer >= 3 ? 1 : 0);
-  g_timer_choice->tooltip("Self-timer");
+  g_timer_choice->tooltip(_("Self-timer"));
   g_timer_choice->clear_visible_focus();
   g_timer_choice->callback([](Fl_Widget *w, void *) {
     int v = ((Fl_Choice *)w)->value();
@@ -541,7 +542,7 @@ int main(int argc, char **argv) {
   g_shutter->clear_visible_focus();
   g_shutter->callback([](Fl_Widget *, void *) { shutter(); });
   g_cam_choice = new Fl_Choice(0, 0, 160, 32);
-  g_cam_choice->tooltip("Camera");
+  g_cam_choice->tooltip(_("Camera"));
   g_cam_choice->clear_visible_focus();
   g_cam_choice->callback([](Fl_Widget *w, void *) {
     g_cam_index = (size_t)std::max(0, ((Fl_Choice *)w)->value());
@@ -551,7 +552,7 @@ int main(int argc, char **argv) {
     start_camera();
   });
   g_mode_choice = new Fl_Choice(0, 0, 140, 32);
-  g_mode_choice->tooltip("Resolution");
+  g_mode_choice->tooltip(_("Resolution"));
   g_mode_choice->clear_visible_focus();
   g_mode_choice->callback([](Fl_Widget *w, void *) {
     g_mode_index = (size_t)std::max(0, ((Fl_Choice *)w)->value());
@@ -571,21 +572,21 @@ int main(int argc, char **argv) {
     b->clear_visible_focus();
     return b;
   };
-  g_sound_btn = flat("audio-input-microphone", "Mic", "Record sound");
+  g_sound_btn = flat("audio-input-microphone", _("Mic"), _("Record sound"));
   g_sound_btn->callback([](Fl_Widget *, void *) { S.sound = !S.sound; save_settings(); update_controls(); });
-  g_mirror_btn = flat("object-flip-horizontal", "Mirror", "Mirror the preview (photos and videos are not mirrored)");
+  g_mirror_btn = flat("object-flip-horizontal", _("Mirror"), _("Mirror the preview (photos and videos are not mirrored)"));
   g_mirror_btn->callback([](Fl_Widget *, void *) {
     S.mirror = !S.mirror;
     g_view->osd().mirror = S.mirror;
     g_view->redraw();
     save_settings();
   });
-  g_last_btn = flat("image-x-generic", "Last", "The last photo or video");
+  g_last_btn = flat("image-x-generic", _("Last"), _("The last photo or video"));
   g_last_btn->deactivate();
   g_last_btn->callback([](Fl_Widget *, void *) {
     if (!g_last_capture.empty()) fld::open_path(g_last_capture);
   });
-  g_menu_btn = flat("open-menu", "☰", "Menu");
+  g_menu_btn = flat("open-menu", "☰", _("Menu"));
   if (!fld::icon("open-menu", 20) && fld::icon("preferences-system", 20)) g_menu_btn->icon_name("preferences-system", 20);
   g_menu_btn->callback(menu_cb);
   g_bar->end();
@@ -608,7 +609,7 @@ int main(int argc, char **argv) {
   g_cam->frames().on_frame = [] { g_view->redraw(); };
   g_cam->on_error = [](const std::string &msg) {
     g_cam->stop();
-    g_view->osd().placeholder = "Camera error: " + msg;
+    g_view->osd().placeholder = fld::format(_("Camera error: %s"), {msg});
     g_view->redraw();
     update_controls();
   };
@@ -616,9 +617,9 @@ int main(int argc, char **argv) {
     Fl::remove_timeout(record_tick);
     if (err.empty()) {
       set_last_capture(path);
-      g_view->show_message("Video saved: " + fld::basename(path), 3);
+      g_view->show_message(fld::format(_("Video saved: %s"), {fld::basename(path)}), 3);
     } else {
-      g_view->show_message("Recording stopped: " + err, 5);
+      g_view->show_message(fld::format(_("Recording stopped: %s"), {err}), 5);
       if (fld::file_exists(path)) set_last_capture(path);
     }
     update_controls();

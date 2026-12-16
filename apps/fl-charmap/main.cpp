@@ -1,4 +1,5 @@
 // fl-charmap: character map for fldesktop
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -322,7 +323,7 @@ int main(int argc, char **argv) {
   std::string blocks_path = charmap::find_blocks(fld::fld_data_dir() + "/charmap");
   std::string text;
   if (!blocks_path.empty() && fld::read_file(blocks_path, text)) g_blocks = charmap::parse_blocks(text);
-  if (g_blocks.empty()) g_blocks.push_back({0x20, 0x7E, "Basic Latin"});
+  if (g_blocks.empty()) g_blocks.push_back({0x20, 0x7E, _("Basic Latin")});
   std::string ud = charmap::find_unicode_data();
   if (!ud.empty()) g_names.load(ud);
 
@@ -338,17 +339,17 @@ int main(int argc, char **argv) {
 
   const int W = 1000, H = 640, TB = 44, BOT = 48, SIDE = 230, DET = 250;
   const fld::Palette &p = fld::palette();
-  Fl_Double_Window *win = new Fl_Double_Window(W, H, "Character Map");
+  Fl_Double_Window *win = new Fl_Double_Window(W, H, _("Character Map"));
 
   Fl_Group *top = new Fl_Group(0, 0, W, TB);
   top->box(FL_FLAT_BOX);
   top->color(p.bg);
   g_search = new Fl_Input(8, 8, 300, 28);
-  g_search->tooltip("Search by name (e.g. \"arrow\"), U+2192 or a character");
+  g_search->tooltip(_("Search by name (e.g. \"arrow\"), U+2192 or a character"));
   g_search->when(FL_WHEN_CHANGED);
   g_search->callback([](Fl_Widget *, void *) { do_search(); });
-  Fl_Choice *fonts = new Fl_Choice(380, 8, 230, 28, "Font");
-  Fl_Value_Slider *size = new Fl_Value_Slider(670, 8, 130, 28, "Size");
+  Fl_Choice *fonts = new Fl_Choice(380, 8, 230, 28, _("Font"));
+  Fl_Value_Slider *size = new Fl_Value_Slider(670, 8, 130, 28, _("Size"));
   size->type(FL_HOR_NICE_SLIDER);
   size->align(FL_ALIGN_LEFT);
   size->bounds(32, 96);
@@ -359,7 +360,7 @@ int main(int argc, char **argv) {
     g_grid->update_sb();
     g_grid->redraw();
   });
-  Fl_Check_Button *only = new fld::CheckButton(812, 8, 180, 28, "Only in this font");
+  Fl_Check_Button *only = new fld::CheckButton(812, 8, 180, 28, _("Only in this font"));
   only->callback([](Fl_Widget *w, void *) {
     g_only_covered = ((Fl_Check_Button *)w)->value();
     if (*g_search->value()) do_search(); else show_selected_block();
@@ -371,7 +372,7 @@ int main(int argc, char **argv) {
   g_blocks_list = new Fl_Hold_Browser(0, TB, SIDE, H - TB - BOT);
   g_blocks_list->textsize(fld::ui_size(13));
   g_blocks_list->selection_color(p.accent);
-  g_blocks_list->add("★ Recently Used");
+  g_blocks_list->add(_("★ Recently Used"));
   for (auto &b : g_blocks) g_blocks_list->add(fld::escape_at(b.name).c_str());
   g_blocks_list->callback([](Fl_Widget *, void *) {
     g_search->value("");
@@ -407,15 +408,15 @@ int main(int argc, char **argv) {
     snprintf(hex, sizeof hex, "&#x%X;", (unsigned)cp);
     std::string entity = hex;
     std::string name = g_names.name(cp);
-    m.item("Add to Text", [cp] { insert_char(cp); }, f);
-    m.item("Copy Character", [cp, copy] { copy(utf8(cp)); }, f).divider();
-    m.item("Copy Code Point (" + code + ")", [code, copy] { copy(code); }, f);
-    m.item("Copy HTML Entity (" + fld::Menu::text(entity) + ")", [entity, copy] { copy(entity); }, f);
-    m.item("Copy Name", [name, copy] { copy(name); }, f | (name.empty() ? FL_MENU_INACTIVE : 0));
+    m.item(_("Add to Text"), [cp] { insert_char(cp); }, f);
+    m.item(_("Copy Character"), [cp, copy] { copy(utf8(cp)); }, f).divider();
+    m.item(fld::format(_("Copy Code Point (%s)"), {code}), [code, copy] { copy(code); }, f);
+    m.item(fld::format(_("Copy HTML Entity (%s)"), {fld::Menu::text(entity)}), [entity, copy] { copy(entity); }, f);
+    m.item(_("Copy Name"), [name, copy] { copy(name); }, f | (name.empty() ? FL_MENU_INACTIVE : 0));
   });
-  Fl_Button *add = new Fl_Button(W - DET + 10, TB + 356, DET - 20, 30, "Add to Text");
+  Fl_Button *add = new Fl_Button(W - DET + 10, TB + 356, DET - 20, 30, _("Add to Text"));
   add->callback([](Fl_Widget *, void *) { if (g_current) insert_char(g_current); });
-  Fl_Button *copy1 = new Fl_Button(W - DET + 10, TB + 392, DET - 20, 30, "Copy Character");
+  Fl_Button *copy1 = new Fl_Button(W - DET + 10, TB + 392, DET - 20, 30, _("Copy Character"));
   copy1->callback([](Fl_Widget *, void *) {
     std::string s = utf8(g_current);
     Fl::copy(s.c_str(), (int)s.size(), 1);
@@ -430,14 +431,14 @@ int main(int argc, char **argv) {
   Fl_Group *bot = new Fl_Group(0, H - BOT, W, BOT);
   bot->box(FL_FLAT_BOX);
   bot->color(p.bg);
-  g_text = new Fl_Input(80, H - BOT + 9, W - 290, 30, "Text:");
+  g_text = new Fl_Input(80, H - BOT + 9, W - 290, 30, _("Text:"));
   g_text->textsize(18);
-  Fl_Button *copy = new Fl_Button(W - 200, H - BOT + 9, 90, 30, "Copy");
+  Fl_Button *copy = new Fl_Button(W - 200, H - BOT + 9, 90, 30, _("Copy"));
   copy->callback([](Fl_Widget *, void *) {
     Fl::copy(g_text->value(), g_text->size(), 1);
     Fl::copy(g_text->value(), g_text->size(), 0);
   });
-  Fl_Button *clear = new Fl_Button(W - 104, H - BOT + 9, 90, 30, "Clear");
+  Fl_Button *clear = new Fl_Button(W - 104, H - BOT + 9, 90, 30, _("Clear"));
   clear->callback([](Fl_Widget *, void *) { g_text->value(""); });
   bot->resizable(g_text);
   bot->end();

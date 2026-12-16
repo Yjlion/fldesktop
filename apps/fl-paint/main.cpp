@@ -47,8 +47,8 @@ using paint::Color;
 namespace {
 
 enum Tool { BRUSH, ERASER, LINE, RECT, ELLIPSE, FILL, TEXT, SELECT, PICKER, N_TOOLS };
-const char *kToolNames[] = {"Brush (B)", "Eraser (E)", "Line (L)", "Rectangle (R)", "Ellipse (O)",
-                            "Fill (F)", "Text (T)", "Select (S)", "Pick a colour (I)"};
+const char *kToolNames[] = {N_("Brush (B)"), N_("Eraser (E)"), N_("Line (L)"), N_("Rectangle (R)"), N_("Ellipse (O)"),
+                            N_("Fill (F)"), N_("Text (T)"), N_("Select (S)"), N_("Pick a colour (I)")};
 const char *kToolIcons[] = {"draw-brush", "draw-eraser", "draw-line", "draw-rectangle", "draw-ellipse",
                             "color-fill", "draw-text", "edit-select", "color-picker"};
 // without the icons: the tool's key, as in its name
@@ -305,9 +305,9 @@ void zoom_fit() {
 }
 
 void update_title() {
-  std::string n = D.path.empty() ? "Untitled" : fld::basename(D.path);
+  std::string n = D.path.empty() ? _("Untitled") : fld::basename(D.path);
   static std::string t;
-  t = (D.dirty ? "*" : "") + n + " – Paint";
+  t = (D.dirty ? "*" : "") + n + " – " + _("Paint");
   g_win->label(t.c_str());
 }
 
@@ -319,7 +319,7 @@ void update_color_button() {
 void set_tool(Tool t) {
   g_tool = t;
   for (int i = 0; i < N_TOOLS; i++) g_tool_btns[(size_t)i]->value(i == t);
-  status(kToolNames[t]);
+  status(_(kToolNames[t]));
 }
 
 // ---- documents ----------------------------------------------------------------------------
@@ -327,7 +327,7 @@ void set_tool(Tool t) {
 void new_doc(int W, int H, bool white) {
   D = Doc();
   paint::Layer l;
-  l.name = "Background";
+  l.name = _("Background");
   l.c = Canvas(W, H, white ? paint::rgba(255, 255, 255) : 0);
   D.layers.push_back(l);
   g_sel = paint::Rect();
@@ -405,7 +405,7 @@ bool load(const std::string &path) {
   Fl_Shared_Image *si = Fl_Shared_Image::get(path.c_str());
   if (!si || si->fail() || si->w() <= 0) {
     if (si) si->release();
-    fl_alert("Cannot open %s", path.c_str());
+    fl_alert(_("Cannot open %s"), path.c_str());
     return false;
   }
   int W = si->w(), H = si->h(), d = si->d();
@@ -422,7 +422,7 @@ bool load(const std::string &path) {
   si->release();
   D = Doc();
   paint::Layer l;
-  l.name = "Background";
+  l.name = _("Background");
   l.c = c;
   D.layers.push_back(l);
   D.path = path;
@@ -482,7 +482,7 @@ bool save() {
   std::string ext = fld::lower(fld::extension(D.path));
   if (ext == "ora") {
     if (!write_ora(D.path)) {
-      fl_alert("Cannot write %s", D.path.c_str());
+      fl_alert(_("Cannot write %s"), D.path.c_str());
       return false;
     }
     D.dirty = false;
@@ -491,7 +491,7 @@ bool save() {
   }
   if (D.path.empty() || ext != "png") return save_as();
   if (!write_png(paint::flatten(D.layers, 0), D.path)) {
-    fl_alert("Cannot write %s", D.path.c_str());
+    fl_alert(_("Cannot write %s"), D.path.c_str());
     return false;
   }
   D.dirty = false;
@@ -502,14 +502,14 @@ bool save() {
 
 bool save_as() {
   Fl_Native_File_Chooser fc;
-  fc.title("Save Picture");
+  fc.title(_("Save Picture"));
   fc.type(Fl_Native_File_Chooser::BROWSE_SAVE_FILE);
   fc.filter("PNG image\t*.png\nOpenRaster (keeps the layers)\t*.ora");
   if (D.layers.size() > 1 || fld::lower(fld::extension(D.path)) == "ora") fc.filter_value(1);
   std::string dir = fld::user_dir("PICTURES");
   if (!dir.empty()) fc.directory(dir.c_str());
   std::string want = D.layers.size() > 1 || fld::lower(fld::extension(D.path)) == "ora" ? ".ora" : ".png";
-  fc.preset_file(D.path.empty() ? ("Untitled" + want).c_str()
+  fc.preset_file(D.path.empty() ? (_("Untitled") + want).c_str()
                                 : (fld::basename(D.path).substr(0, fld::basename(D.path).rfind('.')) + want).c_str());
   fc.options(Fl_Native_File_Chooser::SAVEAS_CONFIRM);
   if (fc.show() != 0) return false;
@@ -522,7 +522,7 @@ bool save_as() {
 
 bool confirm_discard() {
   if (!D.dirty) return true;
-  int r = fl_choice("Save the changes to %s?", "Cancel", "Save", "Discard",
+  int r = fl_choice(_("Save the changes to %s?"), _("Cancel"), _("Save"), _("Discard"),
                     D.path.empty() ? "the picture" : fld::basename(D.path).c_str());
   if (r == 0) return false;
   if (r == 1) return save();
@@ -532,7 +532,7 @@ bool confirm_discard() {
 void open_dialog() {
   if (!confirm_discard()) return;
   Fl_Native_File_Chooser fc;
-  fc.title("Open Picture");
+  fc.title(_("Open Picture"));
   fc.filter("Pictures\t*.{png,jpg,jpeg,bmp,gif,ora}");
   std::string dir = fld::user_dir("PICTURES");
   if (!dir.empty()) fc.directory(dir.c_str());
@@ -585,7 +585,7 @@ void paste() {
   push_undo();
   // a new layer with the pasted pixels where the selection is
   paint::Layer l;
-  l.name = "Pasted";
+  l.name = _("Pasted");
   l.c = Canvas(img_w(), img_h());
   int ox = g_sel.empty() ? 0 : g_sel.x, oy = g_sel.empty() ? 0 : g_sel.y;
   paint::draw_over(l.c, g_clip, ox, oy);
@@ -621,15 +621,15 @@ void all_layers(Canvas (*f)(const Canvas &)) {
 bool ask_size(const char *title, int &W, int &H, bool *keep_ratio) {
   Fl_Double_Window d(320, keep_ratio ? 170 : 140, title);
   d.set_modal();
-  Fl_Spinner sw(110, 16, 100, 28, "Width:");
-  Fl_Spinner sh(110, 52, 100, 28, "Height:");
+  Fl_Spinner sw(110, 16, 100, 28, _("Width:"));
+  Fl_Spinner sh(110, 52, 100, 28, _("Height:"));
   for (Fl_Spinner *s : {&sw, &sh}) {
     s->range(1, 16384);
     s->step(1);
   }
   sw.value(W);
   sh.value(H);
-  Fl_Check_Button *keep = keep_ratio ? new fld::CheckButton(110, 86, 200, 26, "Keep the proportions") : nullptr;
+  Fl_Check_Button *keep = keep_ratio ? new fld::CheckButton(110, 86, 200, 26, _("Keep the proportions")) : nullptr;
   if (keep) keep->value(1);
   struct Ctx {
     Fl_Spinner *w, *h;
@@ -653,7 +653,7 @@ bool ask_size(const char *title, int &W, int &H, bool *keep_ratio) {
       c->busy = false;
     }
   }, &ctx);
-  Fl_Button cancel(96, d.h() - 42, 100, 30, "Cancel");
+  Fl_Button cancel(96, d.h() - 42, 100, 30, _("Cancel"));
   Fl_Return_Button ok(204, d.h() - 42, 100, 30, "OK");
   int result = 0;
   cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 2; }, &result);
@@ -669,7 +669,7 @@ bool ask_size(const char *title, int &W, int &H, bool *keep_ratio) {
 }
 
 void place_text(int ix, int iy) {
-  const char *t = fl_input("Text:", "");
+  const char *t = fl_input("%s", _("Text:"), "");
   if (!t || !*t) return;
   int size = std::max(8, (int)std::lround(g_size * 4));
   fl_font(FL_HELVETICA, size);
@@ -721,7 +721,7 @@ void layer_action(const std::string &a) {
   if (a == "add") {
     push_undo();
     paint::Layer l;
-    l.name = "Layer " + std::to_string(D.layers.size() + 1);
+    l.name = fld::format(_("Layer %s"), {std::to_string(D.layers.size() + 1)});
     l.c = Canvas(img_w(), img_h());
     D.layers.insert(D.layers.begin() + D.active + 1, l);
     D.active++;
@@ -758,7 +758,7 @@ void menu_cb(Fl_Widget *, void *v) {
   if (a == "new") {
     if (!confirm_discard()) return;
     int W = 1024, H = 768;
-    if (ask_size("New Picture", W, H, nullptr)) new_doc(W, H, true);
+    if (ask_size(_("New Picture"), W, H, nullptr)) new_doc(W, H, true);
   } else if (a == "open") open_dialog();
   else if (a == "save") save();
   else if (a == "pen") {
@@ -769,8 +769,8 @@ void menu_cb(Fl_Widget *, void *v) {
     c.set_bool("Paint", "PenPressure", g_pen_pressure);
     c.save(p);
     if (g_pen_pressure && !pen::start(g_win))
-      fl_message("%s", "The pen's pressure is used from the next start of Paint (it needs a tablet and the "
-                       "Wayland tablet protocol).");
+      fl_message("%s", _("The pen's pressure is used from the next start of Paint (it needs a tablet and the "
+                       "Wayland tablet protocol)."));
   }
   else if (a == "saveas") save_as();
   else if (a == "quit") {
@@ -791,13 +791,13 @@ void menu_cb(Fl_Widget *, void *v) {
   else if (a == "resize") {
     int W = img_w(), H = img_h();
     bool keep;
-    if (!ask_size("Resize Picture", W, H, &keep)) return;
+    if (!ask_size(_("Resize Picture"), W, H, &keep)) return;
     push_undo();
     for (auto &l : D.layers) l.c = paint::scale(l.c, W, H);
     relayout_view();
   } else if (a == "canvas") {
     int W = img_w(), H = img_h();
-    if (!ask_size("Canvas Size", W, H, nullptr)) return;
+    if (!ask_size(_("Canvas Size"), W, H, nullptr)) return;
     push_undo();
     for (size_t i = 0; i < D.layers.size(); i++)
       D.layers[i].c = paint::resize_canvas(D.layers[i].c, W, H, 0, 0, i == 0 ? paint::rgba(255, 255, 255) : 0);
@@ -812,7 +812,7 @@ void menu_cb(Fl_Widget *, void *v) {
     g_zoom = 1;
     relayout_view();
   } else if (a == "zoomfit") zoom_fit();
-  else if (a == "about") fld::about_dialog("Paint", "fl-paint", "A simple drawing program for fldesktop.");
+  else if (a == "about") fld::about_dialog(_("Paint"), "fl-paint", _("A simple drawing program for fldesktop."));
 }
 
 int keys(int e) {
@@ -828,8 +828,8 @@ int keys(int e) {
     case 't': set_tool(TEXT); return 1;
     case 's': set_tool(SELECT); return 1;
     case 'i': set_tool(PICKER); return 1;
-    case '[': g_size = std::max(1.0, g_size - 1); status("Size " + std::to_string((int)g_size)); return 1;
-    case ']': g_size = std::min(200.0, g_size + 1); status("Size " + std::to_string((int)g_size)); return 1;
+    case '[': g_size = std::max(1.0, g_size - 1); status(fld::format(_("Size %s"), {std::to_string((int)g_size)})); return 1;
+    case ']': g_size = std::min(200.0, g_size + 1); status(fld::format(_("Size %s"), {std::to_string((int)g_size)})); return 1;
     case FL_Delete: delete_sel(); return 1;
     case FL_Escape:
       g_sel = paint::Rect();
@@ -854,39 +854,39 @@ int main(int argc, char **argv) {
     if (a[0] != '-') file = fld::abs_path(a);
   }
   const int W = 1100, H = 740, TOOLW = 92, SIDEW = 200;
-  g_win = new Fl_Double_Window(W, H, "Paint");
+  g_win = new Fl_Double_Window(W, H, _("Paint"));
   Fl_Menu_Bar *mb = new fld::MenuBar(0, 0, W, 28);
   struct M {
     const char *path;
     int key;
     const char *act;
     int flags;
-  } items[] = {{"&File/&New…", FL_CTRL + 'n', "new", 0},
-               {"&File/&Open…", FL_CTRL + 'o', "open", 0},
-               {"&File/&Save", FL_CTRL + 's', "save", 0},
-               {"&File/Save &As…", FL_CTRL + FL_SHIFT + 's', "saveas", FL_MENU_DIVIDER},
-               {"&File/&Quit", FL_CTRL + 'q', "quit", 0},
-               {"&Edit/&Undo", FL_CTRL + 'z', "undo", 0},
-               {"&Edit/&Redo", FL_CTRL + FL_SHIFT + 'z', "redo", FL_MENU_DIVIDER},
-               {"&Edit/Cu&t", FL_CTRL + 'x', "cut", 0},
-               {"&Edit/&Copy", FL_CTRL + 'c', "copy", 0},
-               {"&Edit/&Paste", FL_CTRL + 'v', "paste", 0},
-               {"&Edit/&Delete", 0, "delete", FL_MENU_DIVIDER},
-               {"&Edit/Select &All", FL_CTRL + 'a', "selall", 0},
-               {"&Edit/Select &None", FL_CTRL + FL_SHIFT + 'a', "selnone", 0},
-               {"&Image/&Crop to Selection", FL_CTRL + FL_SHIFT + 'x', "crop", FL_MENU_DIVIDER},
-               {"&Image/&Resize…", FL_CTRL + 'r', "resize", 0},
-               {"&Image/Canvas &Size…", 0, "canvas", FL_MENU_DIVIDER},
-               {"&Image/Rotate &Right", 0, "rotcw", 0},
-               {"&Image/Rotate &Left", 0, "rotccw", 0},
-               {"&Image/Flip &Horizontally", 0, "fliph", 0},
-               {"&Image/Flip &Vertically", 0, "flipv", 0},
-               {"&View/Zoom &In", FL_CTRL + '=', "zoomin", 0},
-               {"&View/Zoom &Out", FL_CTRL + '-', "zoomout", 0},
-               {"&View/&Actual Size", FL_CTRL + '0', "zoom1", 0},
-               {"&View/&Fit", FL_CTRL + '9', "zoomfit", FL_MENU_DIVIDER},
-               {"&View/&Pen Pressure", 0, "pen", FL_MENU_TOGGLE},
-               {"&Help/&About", 0, "about", 0}};
+  } items[] = {{_("&File/&New…"), FL_CTRL + 'n', "new", 0},
+               {_("&File/&Open…"), FL_CTRL + 'o', "open", 0},
+               {_("&File/&Save"), FL_CTRL + 's', "save", 0},
+               {_("&File/Save &As…"), FL_CTRL + FL_SHIFT + 's', "saveas", FL_MENU_DIVIDER},
+               {_("&File/&Quit"), FL_CTRL + 'q', "quit", 0},
+               {_("&Edit/&Undo"), FL_CTRL + 'z', "undo", 0},
+               {_("&Edit/&Redo"), FL_CTRL + FL_SHIFT + 'z', "redo", FL_MENU_DIVIDER},
+               {_("&Edit/Cu&t"), FL_CTRL + 'x', "cut", 0},
+               {_("&Edit/&Copy"), FL_CTRL + 'c', "copy", 0},
+               {_("&Edit/&Paste"), FL_CTRL + 'v', "paste", 0},
+               {_("&Edit/&Delete"), 0, "delete", FL_MENU_DIVIDER},
+               {_("&Edit/Select &All"), FL_CTRL + 'a', "selall", 0},
+               {_("&Edit/Select &None"), FL_CTRL + FL_SHIFT + 'a', "selnone", 0},
+               {_("&Image/&Crop to Selection"), FL_CTRL + FL_SHIFT + 'x', "crop", FL_MENU_DIVIDER},
+               {_("&Image/&Resize…"), FL_CTRL + 'r', "resize", 0},
+               {_("&Image/Canvas &Size…"), 0, "canvas", FL_MENU_DIVIDER},
+               {_("&Image/Rotate &Right"), 0, "rotcw", 0},
+               {_("&Image/Rotate &Left"), 0, "rotccw", 0},
+               {_("&Image/Flip &Horizontally"), 0, "fliph", 0},
+               {_("&Image/Flip &Vertically"), 0, "flipv", 0},
+               {_("&View/Zoom &In"), FL_CTRL + '=', "zoomin", 0},
+               {_("&View/Zoom &Out"), FL_CTRL + '-', "zoomout", 0},
+               {_("&View/&Actual Size"), FL_CTRL + '0', "zoom1", 0},
+               {_("&View/&Fit"), FL_CTRL + '9', "zoomfit", FL_MENU_DIVIDER},
+               {_("&View/&Pen Pressure"), 0, "pen", FL_MENU_TOGGLE},
+               {_("&Help/&About"), 0, "about", 0}};
   for (auto &m : items) mb->add(m.path, m.key, menu_cb, (void *)m.act, m.flags);
 
   // tools
@@ -898,7 +898,7 @@ int main(int argc, char **argv) {
     // is often not installed)
     if (Fl_Image *im = fld::symbolic_icon(kToolIcons[i], 20, fld::palette().fg)) b->icon_image(im);
     else b->copy_label(kToolKeys[i]);
-    b->tooltip(kToolNames[i]);
+    b->tooltip(_(kToolNames[i]));
     b->type(FL_TOGGLE_BUTTON);
     b->callback([](Fl_Widget *, void *t) { set_tool((Tool)(long)t); }, (void *)(long)i);
     g_tool_btns.push_back(b);
@@ -906,10 +906,10 @@ int main(int argc, char **argv) {
   int ty = 36 + ((N_TOOLS + 1) / 2) * 42 + 8;
   g_color_btn = new Fl_Button(6, ty, 82, 32);
   g_color_btn->box(FL_BORDER_BOX);
-  g_color_btn->tooltip("The colour (click to choose)");
+  g_color_btn->tooltip(_("The colour (click to choose)"));
   g_color_btn->callback([](Fl_Widget *, void *) {
     uchar r = (uchar)paint::ch_r(g_color), g = (uchar)paint::ch_g(g_color), b = (uchar)paint::ch_b(g_color);
-    if (fl_color_chooser("Colour", r, g, b, 1)) {
+    if (fl_color_chooser(_("Colour"), r, g, b, 1)) {
       g_color = paint::rgba(r, g, b);
       update_color_button();
     }
@@ -930,7 +930,7 @@ int main(int argc, char **argv) {
     }, (void *)(uintptr_t)c);
   }
   ty += 3 * 21 + 10;
-  Fl_Value_Slider *size = new Fl_Value_Slider(6, ty + 18, 82, 22, "Size");
+  Fl_Value_Slider *size = new Fl_Value_Slider(6, ty + 18, 82, 22, _("Size"));
   size->align(FL_ALIGN_TOP_LEFT);
   size->type(FL_HOR_NICE_SLIDER);
   size->bounds(1, 100);
@@ -938,8 +938,8 @@ int main(int argc, char **argv) {
   size->value(g_size);
   size->callback([](Fl_Widget *w, void *) { g_size = ((Fl_Value_Slider *)w)->value(); });
   ty += 48;
-  Fl_Check_Button *fillck = new fld::CheckButton(6, ty, 84, 24, "Filled");
-  fillck->tooltip("Rectangles and ellipses filled, not outlined");
+  Fl_Check_Button *fillck = new fld::CheckButton(6, ty, 84, 24, _("Filled"));
+  fillck->tooltip(_("Rectangles and ellipses filled, not outlined"));
   fillck->callback([](Fl_Widget *w, void *) { g_fill_shapes = ((Fl_Check_Button *)w)->value(); });
   tools->end();
   tools->resizable(nullptr);
@@ -951,7 +951,7 @@ int main(int argc, char **argv) {
   g_scroll->end();
 
   Fl_Group *side = new Fl_Group(W - SIDEW, 28, SIDEW, H - 54);
-  Fl_Box *lh = new Fl_Box(W - SIDEW + 6, 32, SIDEW - 12, 22, "Layers");
+  Fl_Box *lh = new Fl_Box(W - SIDEW + 6, 32, SIDEW - 12, 22, _("Layers"));
   lh->labelfont(FL_HELVETICA_BOLD);
   lh->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_layers = new Fl_Hold_Browser(W - SIDEW + 6, 56, SIDEW - 12, 220);
@@ -966,20 +966,20 @@ int main(int argc, char **argv) {
   int lx = W - SIDEW + 6;
   struct LB {
     const char *icon, *glyph, *tip, *act;
-  } lbs[] = {{"list-add", "+", "New layer", "add"},
-             {"list-remove", "−", "Delete the layer", "delete"},
-             {"go-up", "↑", "Move up", "up"},
-             {"go-down", "↓", "Move down", "down"},
-             {"go-bottom", "⤓", "Merge into the layer below", "merge"}};
+  } lbs[] = {{"list-add", "+", N_("New layer"), "add"},
+             {"list-remove", "−", N_("Delete the layer"), "delete"},
+             {"go-up", "↑", N_("Move up"), "up"},
+             {"go-down", "↓", N_("Move down"), "down"},
+             {"go-bottom", "⤓", N_("Merge into the layer below"), "merge"}};
   for (auto &b : lbs) {
     fld::FlatButton *fb = new fld::FlatButton(lx, 280, 34, 30);
     if (fld::icon(b.icon, 18)) fb->icon_name(b.icon, 18);
     else fb->copy_label(b.glyph);
-    fb->tooltip(b.tip);
+    fb->tooltip(_(b.tip));
     fb->callback([](Fl_Widget *, void *a) { layer_action((const char *)a); }, (void *)b.act);
     lx += 36;
   }
-  g_opacity = new Fl_Value_Slider(W - SIDEW + 6, 336, SIDEW - 12, 22, "Opacity %");
+  g_opacity = new Fl_Value_Slider(W - SIDEW + 6, 336, SIDEW - 12, 22, _("Opacity %"));
   g_opacity->align(FL_ALIGN_TOP_LEFT);
   g_opacity->type(FL_HOR_NICE_SLIDER);
   g_opacity->bounds(0, 100);
@@ -991,8 +991,8 @@ int main(int argc, char **argv) {
     g_view->changed();
   });
   Fl_Box *hint = new Fl_Box(W - SIDEW + 6, 372, SIDEW - 12, 120,
-                            "Double-click a layer to hide or show it. Ctrl+wheel zooms; Shift draws squares "
-                            "and circles; [ and ] change the size.");
+                            _("Double-click a layer to hide or show it. Ctrl+wheel zooms; Shift draws squares "
+                            "and circles; [ and ] change the size."));
   hint->align(FL_ALIGN_INSIDE | FL_ALIGN_TOP_LEFT | FL_ALIGN_WRAP);
   hint->labelsize(11);
   hint->labelcolor(fld::palette().fg_dim);
@@ -1023,11 +1023,8 @@ int main(int argc, char **argv) {
     c.load(fld::fld_config_dir() + "/paint.ini");
     g_pen_pressure = c.get_bool("Paint", "PenPressure", false);
     if (g_pen_pressure) pen::start(g_win);
-    for (int i = 0; i < mb->size(); i++)
-      if (const char *t = mb->menu()[i].label())
-        if (!strcmp(t, "&Pen Pressure")) {
-          if (g_pen_pressure) ((Fl_Menu_Item *)&mb->menu()[i])->set();
-        }
+    if (g_pen_pressure)
+      if (auto *it = (Fl_Menu_Item *)mb->find_item(_("&View/&Pen Pressure"))) it->set();
   }
   if (file.empty() || !load(file)) new_doc(1024, 768, true);
   return Fl::run();

@@ -1,4 +1,5 @@
 // fl-docs: PDF through poppler-cpp
+#include "fld/i18n.h"
 #include <poppler-document.h>
 #include <poppler-image.h>
 #include <poppler-page-renderer.h>
@@ -77,11 +78,11 @@ public:
 std::unique_ptr<Backend> open_pdf(const std::string &path, std::string &err, const PasswordFn &password) {
   std::unique_ptr<poppler::document> d(poppler::document::load_from_file(path));
   if (!d) {
-    err = "This is not a PDF file, or it is damaged.";
+    err = _("This is not a PDF file, or it is damaged.");
     return nullptr;
   }
   if (d->is_locked() && !password) {
-    err = "The document is protected by a password.";
+    err = _("The document is protected by a password.");
     return nullptr;
   }
   for (int tries = 0; tries < 3 && d->is_locked(); tries++) {
@@ -93,7 +94,7 @@ std::unique_ptr<Backend> open_pdf(const std::string &path, std::string &err, con
     d->unlock(pw, pw);
   }
   if (d->is_locked()) {
-    err = "Wrong password.";
+    err = _("Wrong password.");
     return nullptr;
   }
   auto b = std::make_unique<PdfBackend>();

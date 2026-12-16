@@ -1,4 +1,5 @@
 // fl-term: split panes and the search bar
+#include "fld/i18n.h"
 #include "term_app.h"
 
 
@@ -161,7 +162,7 @@ static void search_step(bool older) {
   }
   term::Match m = term::find_in_lines(lines, needle, line, col, older, !g.search_case->value());
   if (m.line < 0) {
-    g.search_msg->label("No matches");
+    g.search_msg->label(_("No matches"));
     t->clear_selection();
     return;
   }
@@ -176,20 +177,20 @@ void make_search_bar(int W, int H) {
   g.search_in = new Fl_Input(8, H - 30, 200, 26);                         // 0
   g.search_in->when(FL_WHEN_ENTER_KEY_ALWAYS);
   g.search_in->callback([](Fl_Widget *, void *) { search_step(!(Fl::event_state() & FL_SHIFT)); });
-  g.search_in->tooltip("Enter: older, Shift+Enter: newer, Escape: close");
+  g.search_in->tooltip(_("Enter: older, Shift+Enter: newer, Escape: close"));
   auto *prev = new Fl_Button(0, H - 30, 34, 26, "@8->");                  // 1
-  prev->tooltip("Older (Enter)");
+  prev->tooltip(_("Older (Enter)"));
   prev->callback([](Fl_Widget *, void *) { search_step(true); });
-  g.search_case = new fld::CheckButton(0, H - 30, 110, 26, "Match case");  // 2
+  g.search_case = new fld::CheckButton(0, H - 30, 110, 26, _("Match case"));  // 2
   g.search_msg = new Fl_Box(0, H - 30, 120, 26);                           // 3
   g.search_msg->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
   g.search_msg->labelcolor(fld::palette().fg_dim);
   auto *close = new Fl_Button(0, H - 30, 28, 26, "@1+");                  // 4
   close->label("\u00d7");
-  close->tooltip("Close (Escape)");
+  close->tooltip(_("Close (Escape)"));
   close->callback([](Fl_Widget *, void *) { search_bar(false); });
   auto *next = new Fl_Button(0, H - 30, 34, 26, "@2->");                  // 5
-  next->tooltip("Newer (Shift+Enter)");
+  next->tooltip(_("Newer (Shift+Enter)"));
   next->callback([](Fl_Widget *, void *) { search_step(false); });
   g.search->end();
   g.search->hide();

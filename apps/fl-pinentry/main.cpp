@@ -5,6 +5,7 @@
 //   pinentry-fldesktop [--display D] [--ttyname T] [... the usual pinentry options]
 //
 // Without a graphical session it hands over to pinentry-curses or pinentry-tty.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -125,14 +126,14 @@ assuan::Answer run_dialog(const assuan::Request &r, bool with_pin) {
   const fld::Palette &pal = fld::palette();
   const int W = 460;
   Dialog d;
-  std::string title = r.title.empty() ? (with_pin ? "Passphrase" : "Confirm") : r.title;
+  std::string title = r.title.empty() ? std::string(with_pin ? _("Passphrase") : _("Confirm")) : r.title;
   d.win = new Fl_Double_Window(W, 200);
   d.win->copy_label(title.c_str());
   int y = 16;
   Fl_Box *icon = new Fl_Box(16, y, 48, 48);
   icon->image(fld::icon_first({with_pin ? "dialog-password" : "dialog-question", "security-high"}, 48));
   // the description: as tall as it needs
-  std::string desc = r.description.empty() ? (with_pin ? "Enter the passphrase." : "") : r.description;
+  std::string desc = r.description.empty() ? std::string(with_pin ? _("Enter the passphrase.") : "") : r.description;
   fl_font(FL_HELVETICA, 13);
   int dw = W - 92, dh = 0, ww = dw;
   fl_measure(box_text(desc).c_str(), ww, dh);
@@ -151,7 +152,7 @@ assuan::Answer run_dialog(const assuan::Request &r, bool with_pin) {
     y += 26;
   }
   if (with_pin) {
-    std::string prompt = r.prompt.empty() ? "Passphrase:" : r.prompt;
+    std::string prompt = r.prompt.empty() ? std::string(_("Passphrase:")) : r.prompt;
     if (prompt.back() != ':') prompt += ":";
     d.pin = new Fl_Secret_Input(170, y, W - 186, 28);
     d.pin->copy_label(box_text(prompt).c_str());
@@ -183,8 +184,8 @@ assuan::Answer run_dialog(const assuan::Request &r, bool with_pin) {
     }
 #ifdef FLD_HAVE_SECRET
     if (cacheable(r) && secret_ready()) {
-      d.save = new fld::CheckButton(170, y, W - 186, 26, "Save in the password manager");
-      d.save->tooltip("The next time, the passphrase comes from the password manager without asking");
+      d.save = new fld::CheckButton(170, y, W - 186, 26, _("Save in the password manager"));
+      d.save->tooltip(_("The next time, the passphrase comes from the password manager without asking"));
       y += 32;
     }
 #endif
@@ -210,7 +211,7 @@ assuan::Answer run_dialog(const assuan::Request &r, bool with_pin) {
       no->callback([](Fl_Widget *, void *v) { ((Dialog *)v)->result = 2; }, &d);
     }
     Fl_Button *cancel = new Fl_Button(0, 0, 10, 30);
-    cancel->copy_label(button_label(r.cancel, "Cancel").c_str());
+    cancel->copy_label(button_label(r.cancel, _("Cancel")).c_str());
     button(cancel);
     cancel->callback([](Fl_Widget *, void *v) { ((Dialog *)v)->result = 0; }, &d);
   }

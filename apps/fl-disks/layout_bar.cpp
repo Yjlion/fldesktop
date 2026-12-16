@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "layout_bar.h"
 
 #include <FL/Fl.H>
@@ -127,7 +128,7 @@ void LayoutBar::draw() {
   if (boxes_.empty()) {
     fl_color(p.fg_dim);
     fl_font(FL_HELVETICA, 13);
-    fl_draw("No partitions", x(), y(), w(), h(), FL_ALIGN_CENTER);
+    fl_draw(_("No partitions"), x(), y(), w(), h(), FL_ALIGN_CENTER);
     return;
   }
   for (auto &b : boxes_) {

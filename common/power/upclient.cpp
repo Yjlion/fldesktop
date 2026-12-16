@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "upclient.h"
 
 #include <gio/gio.h>
@@ -42,22 +43,22 @@ std::string decode_hex_string(const std::string &s) {
 std::string Device::name() const {
   std::string n = fld::trim(vendor + " " + model);
   switch (type) {
-    case 2: return "Battery" + (n.empty() ? "" : " (" + n + ")");
+    case 2: return n.empty() ? std::string(_("Battery")) : fld::format(_("Battery (%s)"), {n});
     case 3: return n.empty() ? "UPS" : n;
     default: break;
   }
   if (!n.empty()) return n;
   switch (type) {
-    case 5: return "Mouse";
-    case 6: return "Keyboard";
+    case 5: return _("Mouse");
+    case 6: return _("Keyboard");
     case 7: return "PDA";
-    case 8: return "Phone";
-    case 12: return "Tablet";
-    case 17: return "Headset";
-    case 21: return "Headphones";
-    case 23: return "Game Controller";
-    case 24: return "Pen";
-    default: return "Device";
+    case 8: return _("Phone");
+    case 12: return _("Tablet");
+    case 17: return _("Headset");
+    case 21: return _("Headphones");
+    case 23: return _("Game Controller");
+    case 24: return _("Pen");
+    default: return _("Device");
   }
 }
 
@@ -142,12 +143,12 @@ Device read_device(const std::string &path) {
   dv.capacity = d_double(d, "Capacity");
   dv.technology = "";
   switch (d_uint(d, "Technology")) {
-    case 1: dv.technology = "Lithium ion"; break;
-    case 2: dv.technology = "Lithium polymer"; break;
-    case 3: dv.technology = "Lithium iron phosphate"; break;
-    case 4: dv.technology = "Lead acid"; break;
-    case 5: dv.technology = "Nickel cadmium"; break;
-    case 6: dv.technology = "Nickel metal hydride"; break;
+    case 1: dv.technology = _("Lithium ion"); break;
+    case 2: dv.technology = _("Lithium polymer"); break;
+    case 3: dv.technology = _("Lithium iron phosphate"); break;
+    case 4: dv.technology = _("Lead acid"); break;
+    case 5: dv.technology = _("Nickel cadmium"); break;
+    case 6: dv.technology = _("Nickel metal hydride"); break;
   }
   g_variant_unref(d);
   return dv;
@@ -281,7 +282,7 @@ void Client::start() {
 
 void Client::set_profile(const std::string &profile, std::function<void(const std::string &)> done) {
   std::thread([profile, done] {
-    std::string err = "Power profiles are not available (install power-profiles-daemon).";
+    std::string err = _("Power profiles are not available (install power-profiles-daemon).");
     for (auto &n : kPpd) {
       if (!g_bus) break;
       GError *e = nullptr;
@@ -325,35 +326,35 @@ std::string icon_for(double pct, int state, bool on_battery) {
 std::string format_time(long long seconds) {
   if (seconds <= 0) return "";
   long long m = (seconds + 30) / 60;
-  if (m < 60) return std::to_string(m) + " min";
+  if (m < 60) return fld::format(_("%s min"), {std::to_string(m)});
   char buf[32];
-  snprintf(buf, sizeof buf, "%lld h %02lld min", m / 60, m % 60);
+  snprintf(buf, sizeof buf, _("%lld h %02lld min"), m / 60, m % 60);
   return buf;
 }
 
 std::string summary(const State &s) {
-  if (!s.has_battery) return s.on_battery ? "On battery" : "On AC power";
+  if (!s.has_battery) return s.on_battery ? _("On battery") : _("On AC power");
   const Device &d = s.display;
   std::string pct = std::to_string((int)std::lround(d.percentage)) + "%";
   switch (d.state) {
-    case FULL: return pct + ", fully charged";
+    case FULL: return fld::format(_("%s, fully charged"), {pct});
     case CHARGING: {
       std::string t = format_time(d.time_to_full);
-      return pct + (t.empty() ? ", charging" : ", " + t + " until full");
+      return t.empty() ? fld::format(_("%s, charging"), {pct}) : fld::format(_("%1, %2 until full"), {pct, t});
     }
     case DISCHARGING: {
       std::string t = format_time(d.time_to_empty);
-      return pct + (t.empty() ? ", on battery" : ", " + t + " left");
+      return t.empty() ? fld::format(_("%s, on battery"), {pct}) : fld::format(_("%1, %2 left"), {pct, t});
     }
-    case PENDING_CHARGE: return pct + ", not charging";
-    default: return pct + (s.on_battery ? ", on battery" : ", plugged in");
+    case PENDING_CHARGE: return fld::format(_("%s, not charging"), {pct});
+    default: return fld::format(s.on_battery ? _("%s, on battery") : _("%s, plugged in"), {pct});
   }
 }
 
 std::string profile_label(const std::string &p) {
-  if (p == "power-saver") return "Power Saver";
-  if (p == "balanced") return "Balanced";
-  if (p == "performance") return "Performance";
+  if (p == "power-saver") return _("Power Saver");
+  if (p == "balanced") return _("Balanced");
+  if (p == "performance") return _("Performance");
   return p;
 }
 

@@ -62,11 +62,11 @@ public:
     percentage->callback(cb, this);
 
     f.heading(_("Power Mode"));
-    static const char *labels[] = {"Power Saver — longer battery life", "Balanced", "Performance — faster, more power"};
+    static const char *labels[] = {N_("Power Saver — longer battery life"), N_("Balanced"), N_("Performance — faster, more power")};
     static const char *names[] = {"power-saver", "balanced", "performance"};
     for (int i = 0; i < 3; i++) {
       f.row("", 26, wx, wy, ww);
-      profile_btn[i] = new fld::RadioButton(wx, wy, ww, 26, labels[i]);
+      profile_btn[i] = new fld::RadioButton(wx, wy, ww, 26, _(labels[i]));
       profile_btn[i]->type(FL_RADIO_BUTTON);
       profile_btn[i]->callback([](Fl_Widget *, void *d) {
         up::Client::get().set_profile((const char *)d, [](const std::string &e) {
@@ -98,7 +98,7 @@ public:
     for (int i = 0; i < 4; i++)
       if (a == kActions[i]) action->value(i);
     action->callback(cb, this);
-    Fl_Box *at = new Fl_Box(wx + 166, wy, 24, 28, "at");
+    Fl_Box *at = new Fl_Box(wx + 166, wy, 24, 28, _("at"));
     at->align(FL_ALIGN_CENTER | FL_ALIGN_INSIDE);
     action_at = new Fl_Spinner(wx + 194, wy, 70, 28);
     action_at->range(1, 20);
@@ -125,12 +125,12 @@ public:
   void refresh() {
     const up::State &st = up::Client::get().state();
     if (!st.running) {
-      title_text = "Battery information is not available";
-      details_text = "UPower is not running (install the upower package).";
+      title_text = _("Battery information is not available");
+      details_text = _("UPower is not running (install the upower package).");
       bat_icon->image(icon_first({"battery-missing", "battery"}, 48));
     } else if (!st.has_battery) {
-      title_text = st.on_battery ? "On battery" : "No battery";
-      details_text = "This computer runs on mains power.";
+      title_text = st.on_battery ? _("On battery") : _("No battery");
+      details_text = _("This computer runs on mains power.");
       bat_icon->image(icon_first({"battery-missing", "battery"}, 48));
     } else {
       const up::Device &d = st.display;
@@ -167,8 +167,8 @@ public:
       have ? profile_btn[i]->activate() : profile_btn[i]->deactivate();
       profile_btn[i]->value(st.profile == names[i]);
     }
-    if (!st.profiles_available) note_text = "Power modes need power-profiles-daemon.";
-    else if (!st.degraded.empty()) note_text = "Performance is limited (" + st.degraded + ").";
+    if (!st.profiles_available) note_text = _("Power modes need power-profiles-daemon.");
+    else if (!st.degraded.empty()) note_text = format(_("Performance is limited (%s)."), {st.degraded});
     else note_text = "";
     profile_note->label(note_text.c_str());
     if (window()) window()->redraw();

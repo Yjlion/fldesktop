@@ -6,6 +6,7 @@
 // which screen or window to share (or takes the one remembered in
 // restore_data) and answers with PipeWire nodes made by cast_capture.c.
 // Session state lives on the GLib thread; the picker on the FLTK thread.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -220,7 +221,7 @@ public:
 
   CastPicker(const std::string &h, const std::string &app, const std::vector<CastSource> &src, bool multiple,
              bool can_persist, Done d, bool remote = false)
-      : Fl_Double_Window(500, 420, remote ? "Remote Control" : "Share Screen"), sources(src), done(std::move(d)),
+      : Fl_Double_Window(500, 420, remote ? _("Remote Control") : _("Share Screen")), sources(src), done(std::move(d)),
         handle(h) {
     Fl_Box *t = new Fl_Box(16, 12, 468, 28);
     t->copy_label(fld::escape_at(app + (remote ? " wants to see your screen and control the keyboard and mouse"
@@ -228,8 +229,8 @@ public:
                       .c_str());
     t->labelfont(FL_HELVETICA_BOLD);
     t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-    Fl_Box *n = new Fl_Box(16, 40, 468, 22, multiple ? "Choose one or more screens or windows."
-                                                       : "Choose a screen or a window.");
+    Fl_Box *n = new Fl_Box(16, 40, 468, 22, multiple ? _("Choose one or more screens or windows.")
+                                                       : _("Choose a screen or a window."));
     n->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
     int bottom = can_persist ? 330 : 360;
     if (multiple) list = new Fl_Multi_Browser(16, 68, 468, bottom - 68 - 8);
@@ -257,12 +258,12 @@ public:
         p->finish(true);
     });
     if (can_persist) {
-      remember = new fld::CheckButton(16, bottom, 468, 26, "Remember this choice for this application");
+      remember = new fld::CheckButton(16, bottom, 468, 26, _("Remember this choice for this application"));
       remember->value(1);
     }
-    Fl_Button *c = new Fl_Button(248, 372, 112, 30, "Cancel");
+    Fl_Button *c = new Fl_Button(248, 372, 112, 30, _("Cancel"));
     c->callback([](Fl_Widget *w, void *) { ((CastPicker *)w->window())->finish(false); });
-    ok = new fld::ReturnButton(368, 372, 116, 30, remote ? "Allow" : "Share");
+    ok = new fld::ReturnButton(368, 372, 116, 30, remote ? _("Allow") : _("Share"));
     ok->callback([](Fl_Widget *w, void *) { ((CastPicker *)w->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((CastPicker *)w)->finish(false); });
@@ -341,16 +342,16 @@ public:
   std::shared_ptr<bool> alive = std::make_shared<bool>(true);
   std::string handle;
   bool finished = false;
-  ControlAsk(const std::string &h, const std::string &app) : Fl_Double_Window(440, 150, "Remote Control"), handle(h) {
+  ControlAsk(const std::string &h, const std::string &app) : Fl_Double_Window(440, 150, _("Remote Control")), handle(h) {
     Fl_Box *t = new Fl_Box(16, 14, 408, 28);
     t->copy_label(fld::escape_at(app + " wants to control the keyboard and mouse").c_str());
     t->labelfont(FL_HELVETICA_BOLD);
     t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
-    Fl_Box *n = new Fl_Box(16, 44, 408, 44, "It can type and click in every window until it stops.");
+    Fl_Box *n = new Fl_Box(16, 44, 408, 44, _("It can type and click in every window until it stops."));
     n->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
-    Fl_Button *c = new Fl_Button(196, 104, 112, 30, "Deny");
+    Fl_Button *c = new Fl_Button(196, 104, 112, 30, _("Deny"));
     c->callback([](Fl_Widget *w, void *) { ((ControlAsk *)w->window())->finish(false); });
-    Fl_Return_Button *ok = new fld::ReturnButton(316, 104, 108, 30, "Allow");
+    Fl_Return_Button *ok = new fld::ReturnButton(316, 104, 108, 30, _("Allow"));
     ok->callback([](Fl_Widget *w, void *) { ((ControlAsk *)w->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((ControlAsk *)w)->finish(false); });

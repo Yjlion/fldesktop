@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "ssh_ui.h"
 
 #include <FL/Fl.H>
@@ -117,7 +118,7 @@ void save_profile(const ssh::Profile &p, const std::string &replace_name) {
               saved.end());
   saved.push_back(p);
   std::sort(saved.begin(), saved.end(), [](auto &a, auto &b) { return fld::lower(a.name) < fld::lower(b.name); });
-  if (!ssh::save_profiles(profiles_path(), saved)) fl_alert("Could not save %s", profiles_path().c_str());
+  if (!ssh::save_profiles(profiles_path(), saved)) fl_alert(_("Could not save %s"), profiles_path().c_str());
 }
 
 } // namespace
@@ -127,64 +128,64 @@ void connect_dialog(const ssh::Profile *initial) {
   if (initial) p0 = *initial;
   ConnectDialog d;
   const int W = 460;
-  d.win = new Fl_Double_Window(W, 446, initial && !initial->from_ssh_config ? "Edit SSH Connection" : "SSH Connection");
+  d.win = new Fl_Double_Window(W, 446, initial && !initial->from_ssh_config ? _("Edit SSH Connection") : _("SSH Connection"));
   int y = 12;
-  d.host = field(y, "Host:", "Host name, address or a Host alias from ~/.ssh/config", p0.host);
+  d.host = field(y, _("Host:"), _("Host name, address or a Host alias from ~/.ssh/config"), p0.host);
   y += 34;
-  d.user = field(y, "User:", "Leave empty for your user name or the ssh_config default", p0.user, 180);
-  d.port = new Fl_Int_Input(370, y, 60, 28, "Port:");
-  d.port->tooltip("Default: 22");
+  d.user = field(y, _("User:"), _("Leave empty for your user name or the ssh_config default"), p0.user, 180);
+  d.port = new Fl_Int_Input(370, y, 60, 28, _("Port:"));
+  d.port->tooltip(_("Default: 22"));
   if (p0.port > 0) d.port->value(std::to_string(p0.port).c_str());
   y += 34;
-  d.identity = field(y, "Identity file:", "Private key, e.g. ~/.ssh/id_ed25519", p0.identity, 214);
-  Fl_Button *browse = new Fl_Button(350, y, 80, 28, "Browse…");
+  d.identity = field(y, _("Identity file:"), _("Private key, e.g. ~/.ssh/id_ed25519"), p0.identity, 214);
+  Fl_Button *browse = new Fl_Button(350, y, 80, 28, _("Browse…"));
   browse->callback([](Fl_Widget *, void *v) {
     Fl_Input *in = (Fl_Input *)v;
     std::string start = fld::home_dir() + "/.ssh/";
-    const char *f = fl_file_chooser("Identity File", "*", start.c_str(), 0);
+    const char *f = fl_file_chooser(_("Identity File"), "*", start.c_str(), 0);
     if (f) in->value(fld::tilde(f).c_str());
   }, d.identity);
   y += 34;
-  d.jump = field(y, "Jump host:", "Connect through this host (ssh -J), e.g. user@bastion", p0.jump);
+  d.jump = field(y, _("Jump host:"), _("Connect through this host (ssh -J), e.g. user@bastion"), p0.jump);
   y += 34;
-  d.forwards = field(y, "Forwards:",
-                     "Port forwards separated by ';':\n  L 8080:localhost:80   local port to remote\n"
-                     "  R 9000:localhost:9000   remote port to local\n  D 1080   SOCKS proxy",
+  d.forwards = field(y, _("Forwards:"),
+                     _("Port forwards separated by ';':\n  L 8080:localhost:80   local port to remote\n"
+                     "  R 9000:localhost:9000   remote port to local\n  D 1080   SOCKS proxy"),
                      fld::join(p0.forwards, "; "));
   y += 34;
-  d.options = field(y, "Extra options:", "More ssh arguments, e.g. -C -o ServerAliveInterval=30", p0.options);
+  d.options = field(y, _("Extra options:"), _("More ssh arguments, e.g. -C -o ServerAliveInterval=30"), p0.options);
   y += 34;
-  d.command = field(y, "Remote command:", "Run this instead of a login shell, e.g. tmux new -A -s main", p0.command);
+  d.command = field(y, _("Remote command:"), _("Run this instead of a login shell, e.g. tmux new -A -s main"), p0.command);
   y += 34;
-  d.scheme = new Fl_Choice(130, y, 180, 28, "Colors:");
-  d.scheme->tooltip("Terminal colors for this connection, to tell remote sessions apart");
-  for (const char *s : {"Default", "Dark", "Light", "Red tint", "Green tint", "Blue tint"}) d.scheme->add(s);
+  d.scheme = new Fl_Choice(130, y, 180, 28, _("Colors:"));
+  d.scheme->tooltip(_("Terminal colors for this connection, to tell remote sessions apart"));
+  for (const char *s : {N_("Default"), N_("Dark"), N_("Light"), N_("Red tint"), N_("Green tint"), N_("Blue tint")}) d.scheme->add(_(s));
   const char *ids[] = {"", "dark", "light", "red", "green", "blue"};
   d.scheme->value(0);
   for (int i = 0; i < 6; i++)
     if (p0.scheme == ids[i]) d.scheme->value(i);
   y += 46;
-  d.name = field(y, "Save as:", "Name of the saved connection", initial ? p0.name : "");
+  d.name = field(y, _("Save as:"), _("Name of the saved connection"), initial ? p0.name : "");
   d.original_name = initial && !initial->from_ssh_config ? initial->name : "";
   y += 34;
-  Fl_Box *note = new Fl_Box(130, y, 300, 22, "Passwords are asked in the terminal, never stored.");
+  Fl_Box *note = new Fl_Box(130, y, 300, 22, _("Passwords are asked in the terminal, never stored."));
   note->labelsize(11);
   note->labelcolor(fld::palette().fg_dim);
   note->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   y += 34;
-  Fl_Button *cancel = new Fl_Button(W - 100, y, 88, 30, "Cancel");
+  Fl_Button *cancel = new Fl_Button(W - 100, y, 88, 30, _("Cancel"));
   cancel->callback([](Fl_Widget *w, void *) { w->window()->hide(); });
-  Fl_Button *save = new Fl_Button(W - 200, y, 92, 30, "Save");
+  Fl_Button *save = new Fl_Button(W - 200, y, 92, 30, _("Save"));
   save->callback([](Fl_Widget *w, void *v) {
     ConnectDialog *dd = (ConnectDialog *)v;
-    if (fld::trim(dd->host->value()).empty()) { fl_alert("Enter a host name or address."); return; }
+    if (fld::trim(dd->host->value()).empty()) { fl_alert("%s", _("Enter a host name or address.")); return; }
     dd->result = 2;
     w->window()->hide();
   }, &d);
-  Fl_Return_Button *go = new fld::ReturnButton(W - 316, y, 108, 30, "Connect");
+  Fl_Return_Button *go = new fld::ReturnButton(W - 316, y, 108, 30, _("Connect"));
   go->callback([](Fl_Widget *w, void *v) {
     ConnectDialog *dd = (ConnectDialog *)v;
-    if (fld::trim(dd->host->value()).empty()) { fl_alert("Enter a host name or address."); return; }
+    if (fld::trim(dd->host->value()).empty()) { fl_alert("%s", _("Enter a host name or address.")); return; }
     dd->result = fld::trim(dd->name->value()).empty() ? 1 : 3;
     w->window()->hide();
   }, &d);
@@ -203,7 +204,7 @@ void connect_dialog(const ssh::Profile *initial) {
 // ---- manage ------------------------------------------------------------------------
 
 void manage_dialog() {
-  Fl_Double_Window *win = new Fl_Double_Window(520, 360, "SSH Connections");
+  Fl_Double_Window *win = new Fl_Double_Window(520, 360, _("SSH Connections"));
   Fl_Hold_Browser *list = new Fl_Hold_Browser(12, 12, 380, 336);
   static std::vector<ssh::Profile> all;
   auto fill = [list]() {
@@ -230,16 +231,16 @@ void manage_dialog() {
   static std::function<const ssh::Profile *()> selected;
   selected = sel;
   int bx = 404, bw = 104, by = 12;
-  Fl_Return_Button *c = new fld::ReturnButton(bx, by, bw, 30, "Connect");
+  Fl_Return_Button *c = new fld::ReturnButton(bx, by, bw, 30, _("Connect"));
   c->callback([](Fl_Widget *, void *) { if (auto p = selected()) connect(*p); });
   list->callback([](Fl_Widget *, void *) {
     if (Fl::event_clicks() && selected()) connect(*selected());
   });
   by += 40;
-  Fl_Button *n = new Fl_Button(bx, by, bw, 30, "New…");
+  Fl_Button *n = new Fl_Button(bx, by, bw, 30, _("New…"));
   n->callback([](Fl_Widget *, void *) { connect_dialog(nullptr); refill(); });
   by += 36;
-  Fl_Button *e = new Fl_Button(bx, by, bw, 30, "Edit…");
+  Fl_Button *e = new Fl_Button(bx, by, bw, 30, _("Edit…"));
   e->callback([](Fl_Widget *, void *) {
     if (auto p = selected()) {
       ssh::Profile copy = *p;
@@ -248,15 +249,15 @@ void manage_dialog() {
     }
   });
   by += 36;
-  Fl_Button *del = new Fl_Button(bx, by, bw, 30, "Delete");
+  Fl_Button *del = new Fl_Button(bx, by, bw, 30, _("Delete"));
   del->callback([](Fl_Widget *, void *) {
     const ssh::Profile *p = selected();
     if (!p) return;
     if (p->from_ssh_config) {
-      fl_message("\"%s\" comes from ~/.ssh/config; edit that file to remove it.", fld::escape_at(p->name).c_str());
+      fl_message(_("\"%s\" comes from ~/.ssh/config; edit that file to remove it."), fld::escape_at(p->name).c_str());
       return;
     }
-    if (fl_choice("Delete the connection \"%s\"?", "Cancel", "Delete", nullptr, fld::escape_at(p->name).c_str()) != 1)
+    if (fl_choice(_("Delete the connection \"%s\"?"), _("Cancel"), _("Delete"), nullptr, fld::escape_at(p->name).c_str()) != 1)
       return;
     auto saved = ssh::load_profiles(profiles_path());
     std::string name = p->name;
@@ -266,11 +267,11 @@ void manage_dialog() {
   });
   by += 46;
   if (have_sshfs()) {
-    Fl_Button *b = new Fl_Button(bx, by, bw, 30, "Browse Files");
-    b->tooltip("Mount the host with sshfs and open it in Files");
+    Fl_Button *b = new Fl_Button(bx, by, bw, 30, _("Browse Files"));
+    b->tooltip(_("Mount the host with sshfs and open it in Files"));
     b->callback([](Fl_Widget *, void *) { if (auto p = selected()) browse_files(*p); });
   }
-  Fl_Button *close = new Fl_Button(bx, 318, bw, 30, "Close");
+  Fl_Button *close = new Fl_Button(bx, 318, bw, 30, _("Close"));
   close->callback([](Fl_Widget *w, void *) { w->window()->hide(); });
   win->resizable(list);
   win->end();
@@ -302,10 +303,10 @@ static std::vector<std::string> public_keys() {
 void copy_key_dialog() {
   auto keys = public_keys();
   if (keys.empty()) {
-    if (fl_choice("You have no SSH key yet. Create one now?", "Cancel", "Create Key", nullptr) == 1) generate_key();
+    if (fl_choice("%s", _("You have no SSH key yet. Create one now?"), _("Cancel"), _("Create Key"), nullptr) == 1) generate_key();
     return;
   }
-  const char *target = fl_input("Copy your public key to (user@host[:port]):", "");
+  const char *target = fl_input("%s", _("Copy your public key to (user@host[:port]):"), "");
   if (!target || !*target) return;
   ssh::Profile p = resolve(target);
   std::vector<std::string> cmd{"ssh-copy-id", "-i", keys[0]};
@@ -320,7 +321,7 @@ void copy_key_dialog() {
 void generate_key() {
   std::string key = fld::home_dir() + "/.ssh/id_ed25519";
   if (fld::file_exists(key)) {
-    fl_message("%s already exists.", fld::escape_at(fld::tilde(key)).c_str());
+    fl_message(_("%s already exists."), fld::escape_at(fld::tilde(key)).c_str());
     return;
   }
   fld::mkdir_p(fld::home_dir() + "/.ssh", 0700);
@@ -355,7 +356,7 @@ std::vector<std::string> sshfs_mounts() {
 void unmount(const std::string &mp) {
   std::string out;
   std::string tool = !fld::which("fusermount3").empty() ? "fusermount3" : "fusermount";
-  if (fld::run_capture({tool, "-u", mp}, out) != 0) fl_alert("Could not unmount %s:\n%s", mp.c_str(), out.c_str());
+  if (fld::run_capture({tool, "-u", mp}, out) != 0) fl_alert(_("Could not unmount %s:\n%s"), mp.c_str(), out.c_str());
   else rmdir(mp.c_str());
 }
 
@@ -378,7 +379,7 @@ void browse_files(const ssh::Profile &p) {
 }
 
 void browse_files_dialog() {
-  const char *target = fl_input("Browse files on (profile or user@host[:port]):", "");
+  const char *target = fl_input("%s", _("Browse files on (profile or user@host[:port]):"), "");
   if (target && *target) browse_files(resolve(target));
 }
 

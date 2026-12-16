@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "bt_ui.h"
 
 #include <FL/Fl.H>
@@ -22,11 +23,11 @@ namespace bt {
 
 std::string device_status(const Device &d) {
   std::string s;
-  if (d.busy) s = "Working…";
-  else if (d.connected) s = "Connected";
-  else if (d.blocked) s = "Blocked";
-  else if (d.paired) s = "Not connected";
-  else s = d.has_rssi ? "Nearby" : "Not paired";
+  if (d.busy) s = _("Working…");
+  else if (d.connected) s = _("Connected");
+  else if (d.blocked) s = _("Blocked");
+  else if (d.paired) s = _("Not connected");
+  else s = d.has_rssi ? _("Nearby") : _("Not paired");
   if (d.battery >= 0) s += " · battery " + std::to_string(d.battery) + "%";
   return s;
 }
@@ -58,42 +59,42 @@ struct AgentDialog {
 } // namespace
 
 void ask_agent(const AgentRequest &r, std::function<void(bool, const std::string &)> reply) {
-  std::string name = r.device_name.empty() ? "The device" : r.device_name;
-  std::string text, ok_label = "Pair";
+  std::string name = r.device_name.empty() ? _("The device") : r.device_name;
+  std::string text, ok_label = _("Pair");
   bool need_input = false, info_only = false;
   switch (r.kind) {
   case AgentRequest::PIN:
-    text = "Enter the PIN for \"" + name + "\" (often 0000 or 1234, or the code shown on the device):";
+    text = fld::format(_("Enter the PIN for \"%s\" (often 0000 or 1234, or the code shown on the device):"), {name});
     need_input = true;
     break;
   case AgentRequest::PASSKEY:
-    text = "Enter the 6-digit passkey shown on \"" + name + "\":";
+    text = fld::format(_("Enter the 6-digit passkey shown on \"%s\":"), {name});
     need_input = true;
     break;
   case AgentRequest::DISPLAY_PIN:
-    text = "Type the PIN " + r.value + " on \"" + name + "\" and press Enter there.";
+    text = fld::format(_("Type the PIN %1 on \"%2\" and press Enter there."), {r.value, name});
     info_only = true;
     break;
   case AgentRequest::DISPLAY_PASSKEY:
-    text = "Type the passkey " + r.value + " on \"" + name + "\" and press Enter there.";
+    text = fld::format(_("Type the passkey %1 on \"%2\" and press Enter there."), {r.value, name});
     info_only = true;
     break;
   case AgentRequest::CONFIRM:
-    text = "Does \"" + name + "\" show the passkey " + r.value + "?";
-    ok_label = "It Matches";
+    text = fld::format(_("Does \"%1\" show the passkey %2?"), {name, r.value});
+    ok_label = _("It Matches");
     break;
   case AgentRequest::AUTHORIZE:
-    text = "Allow \"" + name + "\" to pair with this computer?";
-    ok_label = "Allow";
+    text = fld::format(_("Allow \"%s\" to pair with this computer?"), {name});
+    ok_label = _("Allow");
     break;
   case AgentRequest::AUTHORIZE_SERVICE:
-    text = "Allow \"" + name + "\" to use a service of this computer?\n(" + r.value + ")";
-    ok_label = "Allow";
+    text = fld::format(_("Allow \"%1\" to use a service of this computer?\n(%2)"), {name, r.value});
+    ok_label = _("Allow");
     break;
   }
   AgentDialog *d = new AgentDialog;
   d->reply = std::move(reply);
-  d->win = new Fl_Double_Window(420, need_input ? 190 : 160, "Bluetooth Pairing");
+  d->win = new Fl_Double_Window(420, need_input ? 190 : 160, _("Bluetooth Pairing"));
   // own app id: fl-panel's windows would otherwise be taken for the panel
   d->win->xclass("fl-bluetooth");
   Fl_Box *ic = new Fl_Box(16, 16, 48, 48);
@@ -116,10 +117,10 @@ void ask_agent(const AgentRequest &r, std::function<void(bool, const std::string
     d->input->maximum_size(r.kind == AgentRequest::PASSKEY ? 6 : 16);
   }
   if (info_only) {
-    Fl_Return_Button *ok = new fld::ReturnButton(304, by, 100, 30, "Close");
+    Fl_Return_Button *ok = new fld::ReturnButton(304, by, 100, 30, _("Close"));
     ok->callback([](Fl_Widget *, void *p) { ((AgentDialog *)p)->answer(true); }, d);
   } else {
-    Fl_Button *no = new Fl_Button(176, by, 100, 30, "Cancel");
+    Fl_Button *no = new Fl_Button(176, by, 100, 30, _("Cancel"));
     no->callback([](Fl_Widget *, void *p) { ((AgentDialog *)p)->answer(false); }, d);
     Fl_Return_Button *ok = new fld::ReturnButton(284, by, 120, 30);
     ok->copy_label(ok_label.c_str());
@@ -135,32 +136,32 @@ void ask_agent(const AgentRequest &r, std::function<void(bool, const std::string
 // ---- BluetoothView -------------------------------------------------------------------
 
 BluetoothView::BluetoothView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
-  power_ = new fld::CheckButton(X, Y, 200, 30, "Bluetooth");
+  power_ = new fld::CheckButton(X, Y, 200, 30, _("Bluetooth"));
   power_->labelfont(FL_HELVETICA_BOLD);
   power_->labelsize(FL_NORMAL_SIZE + 2);
   power_->callback([](Fl_Widget *w, void *) {
     bool on = ((Fl_Check_Button *)w)->value();
-    Client::get().set_powered(on, [](const std::string &e) { show_error("Bluetooth could not be switched.", e); });
+    Client::get().set_powered(on, [](const std::string &e) { show_error(_("Bluetooth could not be switched."), e); });
   });
-  visible_ = new fld::CheckButton(X + W - 260, Y, 260, 30, "Visible to other devices");
+  visible_ = new fld::CheckButton(X + W - 260, Y, 260, 30, _("Visible to other devices"));
   visible_->callback([](Fl_Widget *w, void *) {
     Client::get().set_discoverable(((Fl_Check_Button *)w)->value(),
-                                   [](const std::string &e) { show_error("The setting could not be changed.", e); });
+                                   [](const std::string &e) { show_error(_("The setting could not be changed."), e); });
   });
   summary_ = new Fl_Box(X, Y + 30, W, 24);
   summary_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   summary_->labelcolor(fld::palette().fg_dim);
   int lh = (H - 60 - 24 - 24 - 44) / 2;
-  mine_label_ = new Fl_Box(X, Y + 60, W, 22, "My devices");
+  mine_label_ = new Fl_Box(X, Y + 60, W, 22, _("My devices"));
   mine_label_->labelfont(FL_HELVETICA_BOLD);
   mine_label_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   mine_ = new Fl_Hold_Browser(X, Y + 84, W, lh);
-  nearby_label_ = new Fl_Box(X, Y + 84 + lh + 4, W, 22, "Nearby devices");
+  nearby_label_ = new Fl_Box(X, Y + 84 + lh + 4, W, 22, _("Nearby devices"));
   nearby_label_->labelfont(FL_HELVETICA_BOLD);
   nearby_label_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-  unnamed_ = new fld::CheckButton(X + W - 220, Y + 84 + lh + 4, 220, 22, "Show unnamed devices");
+  unnamed_ = new fld::CheckButton(X + W - 220, Y + 84 + lh + 4, 220, 22, _("Show unnamed devices"));
   unnamed_->labelsize(12);
-  unnamed_->tooltip("Devices that send only a number or an address instead of a name");
+  unnamed_->tooltip(_("Devices that send only a number or an address instead of a name"));
   unnamed_->callback([](Fl_Widget *w, void *d) {
     BluetoothView *v = (BluetoothView *)d;
     v->show_unnamed_ = ((Fl_Check_Button *)w)->value();
@@ -175,7 +176,7 @@ BluetoothView::BluetoothView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) 
     b->when(FL_WHEN_CHANGED | FL_WHEN_NOT_CHANGED);
   }
   int by = Y + H - 34;
-  connect_ = new Fl_Button(X, by, 120, 30, "Connect");
+  connect_ = new Fl_Button(X, by, 120, 30, _("Connect"));
   connect_->callback([](Fl_Widget *, void *d) {
     BluetoothView *v = (BluetoothView *)d;
     const Device *dev = Client::get().state().device(v->selected_);
@@ -187,13 +188,13 @@ BluetoothView::BluetoothView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) 
       for (auto &x : Client::get().state_.devices)
         if (x.path == path) x.busy = false;
       v->refresh();
-      show_error("The device could not be connected.", e);
+      show_error(_("The device could not be connected."), e);
     };
     if (dev->connected) Client::get().disconnect(path, done);
     else Client::get().connect(path, done);
     v->refresh();
   }, this);
-  pair_ = new Fl_Button(X + 126, by, 120, 30, "Pair");
+  pair_ = new Fl_Button(X + 126, by, 120, 30, _("Pair"));
   pair_->callback([](Fl_Widget *, void *d) {
     BluetoothView *v = (BluetoothView *)d;
     const Device *dev = Client::get().state().device(v->selected_);
@@ -205,26 +206,26 @@ BluetoothView::BluetoothView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) 
       for (auto &x : Client::get().state_.devices)
         if (x.path == path) x.busy = false;
       v->refresh();
-      show_error("The device could not be paired.", e);
+      show_error(_("The device could not be paired."), e);
     });
     v->refresh();
   }, this);
-  forget_ = new Fl_Button(X + 252, by, 120, 30, "Forget");
+  forget_ = new Fl_Button(X + 252, by, 120, 30, _("Forget"));
   forget_->callback([](Fl_Widget *, void *d) {
     BluetoothView *v = (BluetoothView *)d;
     const Device *dev = Client::get().state().device(v->selected_);
     if (!dev) return;
-    if (fl_choice("Forget \"%s\"?\nIt has to be paired again to be used.", "Cancel", "Forget", nullptr,
+    if (fl_choice(_("Forget \"%s\"?\nIt has to be paired again to be used."), _("Cancel"), _("Forget"), nullptr,
                   dev->display_name().c_str()) != 1)
       return;
-    Client::get().remove(dev->path, [](const std::string &e) { show_error("The device could not be removed.", e); });
+    Client::get().remove(dev->path, [](const std::string &e) { show_error(_("The device could not be removed."), e); });
   }, this);
-  trusted_ = new fld::CheckButton(X + 384, by, 200, 30, "Trusted");
-  trusted_->tooltip("A trusted device may connect without asking");
+  trusted_ = new fld::CheckButton(X + 384, by, 200, 30, _("Trusted"));
+  trusted_->tooltip(_("A trusted device may connect without asking"));
   trusted_->callback([](Fl_Widget *w, void *d) {
     BluetoothView *v = (BluetoothView *)d;
     Client::get().set_trusted(v->selected_, ((Fl_Check_Button *)w)->value(),
-                              [](const std::string &e) { show_error("The setting could not be changed.", e); });
+                              [](const std::string &e) { show_error(_("The setting could not be changed."), e); });
   }, this);
   // right-click on a device: the same as the buttons below the lists
   for (Fl_Hold_Browser *b : {mine_, nearby_})
@@ -283,13 +284,13 @@ void BluetoothView::update_buttons() {
     trusted_->deactivate();
   } else {
     d->paired ? connect_->activate() : connect_->deactivate();
-    connect_->label(d->connected ? "Disconnect" : "Connect");
+    connect_->label(d->connected ? _("Disconnect") : _("Connect"));
     d->paired ? pair_->deactivate() : pair_->activate();
     forget_->activate();
     d->paired ? trusted_->activate() : trusted_->deactivate();
     trusted_->value(d->trusted);
   }
-  if (!d) connect_->label("Connect");
+  if (!d) connect_->label(_("Connect"));
 }
 
 void BluetoothView::refresh() {
@@ -302,7 +303,7 @@ void BluetoothView::refresh() {
     show ? w->show() : w->hide();
   show ? empty_->hide() : empty_->show();
   if (!st.running) {
-    empty_->label("The Bluetooth service is not running.\n\nInstall BlueZ (bluez) and start bluetooth.service.");
+    empty_->label(_("The Bluetooth service is not running.\n\nInstall BlueZ (bluez) and start bluetooth.service."));
     power_->deactivate();
     visible_->deactivate();
     summary_->label("");
@@ -311,7 +312,7 @@ void BluetoothView::refresh() {
     return;
   }
   if (!a) {
-    empty_->label("No Bluetooth adapter was found.");
+    empty_->label(_("No Bluetooth adapter was found."));
     power_->deactivate();
     visible_->deactivate();
     summary_->label("");
@@ -323,9 +324,10 @@ void BluetoothView::refresh() {
   power_->value(a->powered);
   a->powered ? visible_->activate() : visible_->deactivate();
   visible_->value(a->discoverable);
-  if (!a->powered) summary_s_ = st.rfkill_hard ? "Turned off by a hardware switch" : "Bluetooth is off";
-  else summary_s_ = "This computer is \"" + (a->alias.empty() ? a->name : a->alias) + "\"" +
-                    (a->discovering ? " · searching for devices…" : "");
+  if (!a->powered) summary_s_ = st.rfkill_hard ? _("Turned off by a hardware switch") : _("Bluetooth is off");
+  else summary_s_ = fld::format(a->discovering ? _("This computer is \"%s\" · searching for devices…")
+                                               : _("This computer is \"%s\""),
+                                {a->alias.empty() ? a->name : a->alias});
   summary_->copy_label(fld::escape_at(summary_s_).c_str());
   set_discovery(a->powered && visible_r());
   auto fill = [&](Fl_Hold_Browser *b, std::vector<std::string> &paths, bool paired) {
@@ -354,7 +356,7 @@ void BluetoothView::refresh() {
     b->column_widths(widths);
     if (keep) b->value(keep);
     // in the first column, where the eye starts (in the second it looked like a status)
-    if (paths.empty()) b->add(paired ? "No paired devices" : (a->powered ? "Searching…" : "Bluetooth is off"));
+    if (paths.empty()) b->add(paired ? _("No paired devices") : (a->powered ? _("Searching…") : _("Bluetooth is off")));
   };
   fill(mine_, mine_paths_, true);
   fill(nearby_, nearby_paths_, false);

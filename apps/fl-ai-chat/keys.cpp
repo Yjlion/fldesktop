@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "keys.h"
 
 #include <cstdlib>
@@ -69,10 +70,10 @@ bool store_key(const std::string &service, const std::string &key, std::string &
                             err))
       return true;
   } else {
-    err = "there is no keyring";
+    err = _("there is no keyring");
   }
 #else
-  err = "this build has no keyring support";
+  err = _("this build has no keyring support");
 #endif
   if (!key.empty()) g_session[service] = key;
   return key.empty();

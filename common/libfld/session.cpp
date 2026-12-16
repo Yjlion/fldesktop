@@ -60,10 +60,10 @@ namespace {
 
 std::atomic<int> g_power_pending{0};
 
-const char *power_verb(const std::string &action) {
-  if (action == "poweroff") return "shut down";
-  if (action == "reboot") return "restart";
-  return action == "hibernate" ? "hibernate" : "suspend";
+const char *power_failed(const std::string &action) {
+  if (action == "poweroff") return _("Could not shut down the computer.");
+  if (action == "reboot") return _("Could not restart the computer.");
+  return action == "hibernate" ? _("Could not hibernate the computer.") : _("Could not suspend the computer.");
 }
 
 struct PowerFailure {
@@ -72,7 +72,7 @@ struct PowerFailure {
 
 void show_power_failure(void *d) {
   std::unique_ptr<PowerFailure> f(static_cast<PowerFailure *>(d));
-  fl_alert(_("Could not %s the computer.\n\n%s"), power_verb(f->action), f->message.c_str());
+  fl_alert("%s\n\n%s", power_failed(f->action), f->message.c_str());
 }
 
 #ifdef FLD_HAVE_GIO
@@ -148,7 +148,7 @@ std::string do_power(const std::string &action) {
   }
 #endif
   auto argv = power_command(action, !which("loginctl").empty(), !which("systemctl").empty(), geteuid() == 0);
-  if (argv.empty()) return "Neither logind (systemd-logind or elogind) nor systemctl is available.";
+  if (argv.empty()) return _("Neither logind (systemd-logind or elogind) nor systemctl is available.");
   std::string out;
   int st = run_capture_input(argv, "", out, true);
   if (st == 0) return "";
@@ -232,11 +232,11 @@ void power_off() { run_power("poweroff"); }
 
 const char *power_label(PowerAction a) {
   switch (a) {
-    case PowerAction::Lock: return "Lock Screen";
-    case PowerAction::LogOut: return "Log Out";
-    case PowerAction::Suspend: return "Suspend";
-    case PowerAction::Reboot: return "Restart";
-    case PowerAction::PowerOff: return "Shut Down";
+    case PowerAction::Lock: return _("Lock Screen");
+    case PowerAction::LogOut: return _("Log Out");
+    case PowerAction::Suspend: return _("Suspend");
+    case PowerAction::Reboot: return _("Restart");
+    case PowerAction::PowerOff: return _("Shut Down");
   }
   return "";
 }

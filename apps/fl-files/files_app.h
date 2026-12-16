@@ -9,6 +9,7 @@
 #include "mdns.h"
 #endif
 #include "fld/json.h" // first: X11 headers define Bool
+#include "fld/i18n.h"
 // fl-files: file manager for fldesktop
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
@@ -102,7 +103,7 @@ inline const char *TRASH_URI = "trash:///";
 inline const char *NETWORK_URI = "network:///";
 
 // ---- GVfs locations (through gvfs-fuse) ----
-inline const char *kColNames[NUM_COLS] = {"Size", "Type", "Modified", "Permissions", "Owner", "Location"};
+inline const char *kColNames[NUM_COLS] = {N_("Size"), N_("Type"), N_("Modified"), N_("Permissions"), N_("Owner"), N_("Location")};
 static const SortKey kColSort[NUM_COLS] = {SORT_SIZE, SORT_TYPE, SORT_DATE, SORT_PERMS, SORT_OWNER, SORT_LOCATION};
 inline const char *kDateFormats[] = {"%Y-%m-%d %H:%M", "%d/%m/%Y %H:%M", "%m/%d/%Y %I:%M %p", "%b %e %Y %H:%M", "%c", nullptr};
 
@@ -645,9 +646,9 @@ public:
     return std::max(160, content_w() - used);
   }
   std::string column_title(int c) const {
-    if (in_trash() && c == COL_TYPE) return "Original Location";
-    if (in_trash() && c == COL_DATE) return "Deleted";
-    return kColNames[c];
+    if (in_trash() && c == COL_TYPE) return _("Original Location");
+    if (in_trash() && c == COL_DATE) return _("Deleted");
+    return _(kColNames[c]);
   }
   std::string cell_text(Entry &e, int c) {
     switch (c) {

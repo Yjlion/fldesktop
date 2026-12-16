@@ -1,4 +1,5 @@
 // fl-web: downloads
+#include "fld/i18n.h"
 #include "web_app.h"
 
 // ---------------------------------------------------------------------------
@@ -9,8 +10,8 @@ static Fl_Hold_Browser *g_dl_list;
 
 static std::string download_line(const Download &d) {
   std::string state;
-  if (d.failed) state = "Failed: " + d.error;
-  else if (d.done) state = "Done";
+  if (d.failed) state = fld::format(_("Failed: %s"), {d.error});
+  else if (d.done) state = _("Done");
   else {
     guint64 got = webkit_download_get_received_data_length(d.dl);
     guint64 total = 0;
@@ -38,7 +39,7 @@ static Download *selected_download() {
 
 void show_downloads() {
   if (!g_dl_win) {
-    g_dl_win = new Fl_Double_Window(560, 340, "Downloads");
+    g_dl_win = new Fl_Double_Window(560, 340, _("Downloads"));
     g_dl_list = new Fl_Hold_Browser(10, 10, 540, 280);
     static int cols[] = {360, 0};
     g_dl_list->column_widths(cols);
@@ -48,21 +49,21 @@ void show_downloads() {
         if (Download *d = selected_download())
           if (d->done) fld::open_path(d->path);
     });
-    Fl_Button *open = new Fl_Button(10, 300, 100, 30, "Open");
+    Fl_Button *open = new Fl_Button(10, 300, 100, 30, _("Open"));
     open->callback([](Fl_Widget *, void *) {
       if (Download *d = selected_download()) if (d->done) fld::open_path(d->path);
     });
-    Fl_Button *folder = new Fl_Button(116, 300, 120, 30, "Show in Folder");
+    Fl_Button *folder = new Fl_Button(116, 300, 120, 30, _("Show in Folder"));
     folder->callback([](Fl_Widget *, void *) {
       Download *d = selected_download();
       fld::spawn({"fl-files", d ? fld::dirname(d->path) : fld::user_dir("DOWNLOAD")});
     });
-    Fl_Button *cancel = new Fl_Button(242, 300, 100, 30, "Cancel");
+    Fl_Button *cancel = new Fl_Button(242, 300, 100, 30, _("Cancel"));
     cancel->callback([](Fl_Widget *, void *) {
       if (Download *d = selected_download()) if (!d->done && !d->failed) webkit_download_cancel(d->dl);
       glib_loop_poke();
     });
-    Fl_Button *clear = new Fl_Button(450, 300, 100, 30, "Clear List");
+    Fl_Button *clear = new Fl_Button(450, 300, 100, 30, _("Clear List"));
     clear->callback([](Fl_Widget *, void *) {
       g_downloads.erase(std::remove_if(g_downloads.begin(), g_downloads.end(), [](auto &d) {
         if (d->done || d->failed) { g_object_unref(d->dl); return true; }
@@ -100,12 +101,12 @@ void download_started(WebKitNetworkSession *, WebKitDownload *dl, gpointer) {
     if (dp->failed) return;
     dp->done = true;
     fld::Notification n;
-    n.app_name = "Web";
-    n.summary = "Download finished";
+    n.app_name = _("Web");
+    n.summary = _("Download finished");
     n.body = dp->name;
     n.icon = "folder-download";
     n.category = "transfer.complete";
-    n.actions = {{"default", "Open"}, {"folder", "Show in Folder"}};
+    n.actions = {{"default", _("Open")}, {"folder", _("Show in Folder")}};
     std::string path = dp->path;
     fld::notify(n, [path](const std::string &a) {
       if (a == "folder") fld::spawn({"fl-files", fld::dirname(path)});
@@ -116,7 +117,7 @@ void download_started(WebKitNetworkSession *, WebKitDownload *dl, gpointer) {
   g_signal_connect(dl, "failed", CB([](WebKitDownload *, GError *e, gpointer d) {
     Download *dp = (Download *)d;
     dp->failed = true;
-    dp->error = e && e->code == WEBKIT_DOWNLOAD_ERROR_CANCELLED_BY_USER ? "cancelled" : e ? e->message : "?";
+    dp->error = e && e->code == WEBKIT_DOWNLOAD_ERROR_CANCELLED_BY_USER ? _("cancelled") : e ? e->message : "?";
     refresh_downloads();
   }), dp);
   later([] { show_downloads(); });

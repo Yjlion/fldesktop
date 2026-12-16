@@ -1,4 +1,5 @@
 // fl-files: tabs
+#include "fld/i18n.h"
 #include "files_app.h"
 
 // ---------------------------------------------------------------------------
@@ -132,7 +133,7 @@ static void activate_tab_(int i, bool save) {
   if (t->find_bar != (bool)g_sbar->visible()) {
     if (t->find_bar) g_sbar->show(); else g_sbar->hide();
   }
-  g_s_go->label(g_search->running() ? "Stop" : "Search");
+  g_s_go->label(g_search->running() ? _("Stop") : _("Search"));
   update_view_button();
   update_zoom_slider();
   show_location();
@@ -166,7 +167,7 @@ void update_tabbar() {
     fld::TabInfo ti;
     ti.label = location_name(cwd, searching, cur ? g_search_desc : t->search_desc);
     std::string ru = remote_uri(cwd);
-    ti.tooltip = cwd == TRASH_URI ? "Trash" : cwd == NETWORK_URI ? "Network" : !ru.empty() ? ru : fld::tilde(cwd);
+    ti.tooltip = cwd == TRASH_URI ? _("Trash") : cwd == NETWORK_URI ? _("Network") : !ru.empty() ? ru : fld::tilde(cwd);
     ti.busy = t->search->running();
     tabs.push_back(ti);
   }
@@ -251,12 +252,12 @@ void leave_folder(const std::string &dir) {
 static void tab_menu(int i) {
   bool on_tab = i >= 0;
   int n = (int)g_tabs.size();
-  Fl_Menu_Item m[] = {{"New Tab", FL_CTRL + 't', nullptr, (void *)1},
-                      {"Duplicate Tab", 0, nullptr, (void *)2, on_tab ? 0 : FL_MENU_INACTIVE},
-                      {"Open in New Window", 0, nullptr, (void *)3, (on_tab ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER},
-                      {"Close Other Tabs", 0, nullptr, (void *)4, on_tab && n > 1 ? 0 : FL_MENU_INACTIVE},
-                      {"Close Tabs to the Right", 0, nullptr, (void *)5, on_tab && i < n - 1 ? 0 : FL_MENU_INACTIVE},
-                      {"Close Tab", FL_CTRL + 'w', nullptr, (void *)6, on_tab ? 0 : FL_MENU_INACTIVE},
+  Fl_Menu_Item m[] = {{_("New Tab"), FL_CTRL + 't', nullptr, (void *)1},
+                      {_("Duplicate Tab"), 0, nullptr, (void *)2, on_tab ? 0 : FL_MENU_INACTIVE},
+                      {_("Open in New Window"), 0, nullptr, (void *)3, (on_tab ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER},
+                      {_("Close Other Tabs"), 0, nullptr, (void *)4, on_tab && n > 1 ? 0 : FL_MENU_INACTIVE},
+                      {_("Close Tabs to the Right"), 0, nullptr, (void *)5, on_tab && i < n - 1 ? 0 : FL_MENU_INACTIVE},
+                      {_("Close Tab"), FL_CTRL + 'w', nullptr, (void *)6, on_tab ? 0 : FL_MENU_INACTIVE},
                       {nullptr}};
   const Fl_Menu_Item *r = m->popup(Fl::event_x(), Fl::event_y());
   if (!r) return;

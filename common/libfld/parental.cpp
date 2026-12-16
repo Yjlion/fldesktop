@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fld/parental.h"
 
 #include <sys/utsname.h>
@@ -219,7 +220,7 @@ GDBusConnection *bus(std::string &err) {
   GError *e = nullptr;
   GDBusConnection *c = g_bus_get_sync(b && !strcmp(b, "session") ? G_BUS_TYPE_SESSION : G_BUS_TYPE_SYSTEM, nullptr, &e);
   if (!c) {
-    err = e ? e->message : "no D-Bus";
+    err = e ? e->message : _("no D-Bus");
     g_clear_error(&e);
   }
   return c;
@@ -279,7 +280,7 @@ GVariant *get_all(GDBusConnection *c, const std::string &path, const char *iface
   if (g_variant_n_children(d) == 0) {
     g_variant_unref(d);
     s = Status::NotInstalled;
-    err = "malcontent is not installed";
+    err = _("malcontent is not installed");
     return nullptr;
   }
   s = Status::Ok;
@@ -334,7 +335,7 @@ void read_app_filter(GVariant *d, AppFilter &f) {
 
 Status load(unsigned uid, AppFilter &filter, SessionLimits &limits, std::string &err) {
   if (!installed()) {
-    err = "malcontent is not installed";
+    err = _("malcontent is not installed");
     return Status::NotInstalled;
   }
   GDBusConnection *c = bus(err);
@@ -369,7 +370,7 @@ Status load(unsigned uid, AppFilter &filter, SessionLimits &limits, std::string 
 
 Status save(unsigned uid, const AppFilter &f, const SessionLimits &limits, std::string &err) {
   if (!installed()) {
-    err = "malcontent is not installed";
+    err = _("malcontent is not installed");
     return Status::NotInstalled;
   }
   GDBusConnection *c = bus(err);
@@ -431,11 +432,11 @@ const AppFilter &current_user_filter() {
 #else // no GIO: malcontent can't be reached; nothing is filtered
 
 Status load(unsigned, AppFilter &, SessionLimits &, std::string &err) {
-  err = "this build has no D-Bus support";
+  err = _("this build has no D-Bus support");
   return Status::NotInstalled;
 }
 Status save(unsigned, const AppFilter &, const SessionLimits &, std::string &err) {
-  err = "this build has no D-Bus support";
+  err = _("this build has no D-Bus support");
   return Status::NotInstalled;
 }
 const AppFilter &current_user_filter() {

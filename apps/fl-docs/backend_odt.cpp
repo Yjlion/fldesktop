@@ -7,6 +7,7 @@
 // monospace); lists get bullets or numbers; tables are drawn as simple grids;
 // images keep their size. The text is laid out again by Pango, so lines and
 // pages break where they fit here, not where the writing program put them.
+#include "fld/i18n.h"
 #include <libxml/parser.h>
 #include <libxml/tree.h>
 
@@ -532,7 +533,7 @@ std::unique_ptr<Backend> open_odt(const std::string &path, std::string &err) {
   if (!read_members(path, want, files, err)) return nullptr;
   auto content = files.find("content.xml");
   if (content == files.end()) {
-    err = "The document has no content.xml.";
+    err = _("The document has no content.xml.");
     return nullptr;
   }
   Odt odt(files);
@@ -542,7 +543,7 @@ std::unique_ptr<Backend> open_odt(const std::string &path, std::string &err) {
   xmlDoc *c = parse_xml(content->second);
   if (!c) {
     if (styles) xmlFreeDoc(styles);
-    err = "The document's text cannot be read.";
+    err = _("The document's text cannot be read.");
     return nullptr;
   }
   xmlNode *croot = xmlDocGetRootElement(c);

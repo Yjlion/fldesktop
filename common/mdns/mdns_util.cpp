@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "mdns_util.h"
 
 #include <cctype>
@@ -56,13 +57,13 @@ std::string service_url(const Service &s) {
 
 std::string type_label(const std::string &t) {
   static const std::map<std::string, std::string> labels = {
-      {"_smb._tcp", "Windows share"}, {"_sftp-ssh._tcp", "SFTP"}, {"_ssh._tcp", "SSH"},
-      {"_webdav._tcp", "WebDAV"},     {"_webdavs._tcp", "WebDAV (secure)"}, {"_ftp._tcp", "FTP"},
-      {"_nfs._tcp", "NFS share"},     {"_ipp._tcp", "Printer"}, {"_ipps._tcp", "Printer (secure)"},
-      {"_rfb._tcp", "Remote desktop (VNC)"}, {"_rdp._tcp", "Remote desktop (RDP)"},
-      {"_uscan._tcp", "Scanner"},     {"_uscans._tcp", "Scanner (secure)"}};
+      {"_smb._tcp", N_("Windows share")}, {"_sftp-ssh._tcp", "SFTP"}, {"_ssh._tcp", "SSH"},
+      {"_webdav._tcp", "WebDAV"},     {"_webdavs._tcp", N_("WebDAV (secure)")}, {"_ftp._tcp", "FTP"},
+      {"_nfs._tcp", N_("NFS share")},     {"_ipp._tcp", N_("Printer")}, {"_ipps._tcp", N_("Printer (secure)")},
+      {"_rfb._tcp", N_("Remote desktop (VNC)")}, {"_rdp._tcp", N_("Remote desktop (RDP)")},
+      {"_uscan._tcp", N_("Scanner")},     {"_uscans._tcp", N_("Scanner (secure)")}};
   auto it = labels.find(t);
-  return it == labels.end() ? t : it->second;
+  return it == labels.end() ? t : std::string(_(it->second.c_str()));
 }
 
 std::string printer_model(const Service &s) {

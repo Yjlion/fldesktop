@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "printers_ui.h"
 #ifdef FLD_HAVE_MDNS
 #include "mdns.h"
@@ -45,18 +46,18 @@ std::string menu_escape(const std::string &l) {
 }
 
 bool ask_password_ui(const std::string &resource, std::string &user, std::string &pw) {
-  Fl_Double_Window w(400, 210, "Authentication Required");
+  Fl_Double_Window w(400, 210, _("Authentication Required"));
   Fl_Box *ic = new Fl_Box(16, 16, 40, 40);
   ic->image(fld::icon_first({"dialog-password", "system-lock-screen", "printer"}, 40));
   Fl_Box *m = new Fl_Box(68, 12, 316, 50,
-                         "Changing printer settings needs the password of an administrator (a member of the "
-                         "lpadmin group, or root).");
+                         _("Changing printer settings needs the password of an administrator (a member of the "
+                         "lpadmin group, or root)."));
   m->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
-  Fl_Input *u = new Fl_Input(160, 72, 224, 28, "User name:");
+  Fl_Input *u = new Fl_Input(160, 72, 224, 28, _("User name:"));
   u->value(user.c_str());
-  Fl_Secret_Input *p = new Fl_Secret_Input(160, 106, 224, 28, "Password:");
-  Fl_Button *cancel = new Fl_Button(176, 164, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new fld::ReturnButton(284, 164, 100, 30, "OK");
+  Fl_Secret_Input *p = new Fl_Secret_Input(160, 106, 224, 28, _("Password:"));
+  Fl_Button *cancel = new Fl_Button(176, 164, 100, 30, _("Cancel"));
+  Fl_Return_Button *ok = new fld::ReturnButton(284, 164, 100, 30, _("OK"));
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
@@ -189,7 +190,7 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
     devices->clear();
     for (auto &d : found) {
       std::string label = d.info.empty() ? d.uri : d.info;
-      if (!d.make_model.empty() && d.make_model != "Unknown" && d.make_model != label) label += " — " + d.make_model;
+      if (!d.make_model.empty() && d.make_model != _("Unknown") && d.make_model != label) label += " — " + d.make_model;
       devices->add(label.c_str());
       bool net = d.device_class == "network";
       devices->icon(devices->size(), fld::icon_first({net ? "printer-network" : "printer"}, 20));
@@ -199,7 +200,7 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
 
   void scan() {
     start_mdns();
-    set_status("Searching for printers…");
+    set_status(_("Searching for printers…"));
     rescan->deactivate();
     int gen = ++generation;
     auto self = shared_from_this();
@@ -227,8 +228,8 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
     cups_found = list;
     show_list();
     rescan->activate();
-    if (!err.empty()) set_status("Search failed: " + err);
-    else if (found.empty()) set_status("No printers found. Enter the printer's address below.");
+    if (!err.empty()) set_status(fld::format(_("Search failed: %s"), {err}));
+    else if (found.empty()) set_status(_("No printers found. Enter the printer's address below."));
     else set_status(std::to_string(found.size()) + " printers found. Pick one or enter an address.");
   }
 
@@ -237,9 +238,9 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
     if (i < 0 || i >= (int)found.size()) return;
     const Device &d = found[i];
     uri->value(d.uri.c_str());
-    std::string desc = !d.make_model.empty() && d.make_model != "Unknown" ? d.make_model : d.info;
+    std::string desc = !d.make_model.empty() && d.make_model != _("Unknown") ? d.make_model : d.info;
     info->value(desc.c_str());
-    name->value(queue_name(desc.empty() ? "Printer" : desc).c_str());
+    name->value(queue_name(desc.empty() ? _("Printer") : desc).c_str());
     location->value(d.location.c_str());
     device_id = d.device_id;
     load_drivers();
@@ -250,8 +251,8 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
     driverless = is_driverless_uri(u);
     driver->clear();
     drivers.clear();
-    if (driverless) driver->add("Driverless (IPP Everywhere)");
-    driver->add("Searching for drivers…");
+    if (driverless) driver->add(_("Driverless (IPP Everywhere)"));
+    driver->add(_("Searching for drivers…"));
     driver->value(0);
     driver->deactivate();
     std::string id = device_id, make = device_id_field(device_id, "MFG");
@@ -283,9 +284,9 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
   void drivers_done(const std::vector<Driver> &list) {
     drivers = list;
     driver->clear();
-    if (driverless) driver->add("Driverless (IPP Everywhere)");
+    if (driverless) driver->add(_("Driverless (IPP Everywhere)"));
     for (auto &d : drivers) driver->add(menu_escape(d.make_model.empty() ? d.name : d.make_model).c_str());
-    if (!driverless && drivers.empty()) driver->add("No driver found (try a driverless address)");
+    if (!driverless && drivers.empty()) driver->add(_("No driver found (try a driverless address)"));
     driver->value(0);
     driver->activate();
     if (!driverless && drivers.empty()) driver->deactivate();
@@ -304,22 +305,22 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
   void do_add() {
     std::string u = fld::trim(uri->value()), n = fld::trim(name->value());
     if (u.empty() || u.find(':') == std::string::npos) {
-      fl_alert("Enter the address of the printer, for example ipp://192.168.1.20/ipp/print or "
-               "socket://192.168.1.20.");
+      fl_alert("%s", _("Enter the address of the printer, for example ipp://192.168.1.20/ipp/print or "
+               "socket://192.168.1.20."));
       return;
     }
     if (n.empty() || queue_name(n) != n) {
-      fl_alert("The name may only use letters, digits, '-' and '_' (it becomes the queue name).");
+      fl_alert("%s", _("The name may only use letters, digits, '-' and '_' (it becomes the queue name)."));
       return;
     }
     std::string ppd = chosen_ppd();
     if (ppd.empty()) {
-      fl_alert("Choose a driver for this printer.");
+      fl_alert("%s", _("Choose a driver for this printer."));
       return;
     }
     busy = true;
     add->deactivate();
-    set_status("Adding the printer…");
+    set_status(_("Adding the printer…"));
     std::string i = info->value(), l = location->value();
     auto self = shared_from_this();
     std::thread([self, n, u, ppd, i, l] {
@@ -335,7 +336,7 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
             AddDialog *d = r->d.get();
             d->busy = false;
             d->add->activate();
-            if (show_error("The printer could not be added.", r->err)) {
+            if (show_error(_("The printer could not be added."), r->err)) {
               d->set_status("");
               return;
             }
@@ -352,12 +353,12 @@ struct AddDialog : std::enable_shared_from_this<AddDialog> {
 std::string add_printer_dialog() {
   auto dp = std::make_shared<AddDialog>();
   AddDialog &d = *dp;
-  Fl_Double_Window w(560, 520, "Add Printer");
+  Fl_Double_Window w(560, 520, _("Add Printer"));
   d.win = &w;
-  Fl_Box *h = new Fl_Box(16, 10, 440, 26, "Printers found");
+  Fl_Box *h = new Fl_Box(16, 10, 440, 26, _("Printers found"));
   h->labelfont(FL_HELVETICA_BOLD);
   h->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-  d.rescan = new Fl_Button(456, 10, 88, 26, "Search");
+  d.rescan = new Fl_Button(456, 10, 88, 26, _("Search"));
   d.rescan->callback([](Fl_Widget *, void *p) { ((AddDialog *)p)->scan(); }, &d);
   d.devices = new Fl_Hold_Browser(16, 40, 528, 170);
   d.devices->format_char(0);
@@ -367,30 +368,30 @@ std::string add_printer_dialog() {
   d.status->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   d.status->labelsize(12);
   d.status->labelcolor(fld::palette().fg_dim);
-  d.uri = new Fl_Input(130, 244, 414, 28, "Address:");
-  d.uri->tooltip("ipp://host/ipp/print, ipps://…, socket://host:9100, lpd://host/queue, usb://…");
+  d.uri = new Fl_Input(130, 244, 414, 28, _("Address:"));
+  d.uri->tooltip(_("ipp://host/ipp/print, ipps://…, socket://host:9100, lpd://host/queue, usb://…"));
   d.uri->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
   d.uri->callback([](Fl_Widget *, void *p) {
     AddDialog *a = (AddDialog *)p;
     a->device_id.clear();
     a->load_drivers();
   }, &d);
-  d.name = new Fl_Input(130, 280, 414, 28, "Name:");
-  d.info = new Fl_Input(130, 316, 414, 28, "Description:");
-  d.location = new Fl_Input(130, 352, 414, 28, "Location:");
-  d.driver = new Fl_Choice(130, 388, 414, 28, "Driver:");
-  d.driver->add("Pick a printer or enter an address");
+  d.name = new Fl_Input(130, 280, 414, 28, _("Name:"));
+  d.info = new Fl_Input(130, 316, 414, 28, _("Description:"));
+  d.location = new Fl_Input(130, 352, 414, 28, _("Location:"));
+  d.driver = new Fl_Choice(130, 388, 414, 28, _("Driver:"));
+  d.driver->add(_("Pick a printer or enter an address"));
   d.driver->value(0);
   d.driver->deactivate();
   Fl_Box *note = new Fl_Box(130, 418, 414, 40,
-                            "Most printers made since 2010 work driverless over the network (IPP Everywhere, "
-                            "AirPrint) and need no driver.");
+                            _("Most printers made since 2010 work driverless over the network (IPP Everywhere, "
+                            "AirPrint) and need no driver."));
   note->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   note->labelsize(12);
   note->labelcolor(fld::palette().fg_dim);
-  Fl_Button *cancel = new Fl_Button(328, 476, 104, 30, "Cancel");
+  Fl_Button *cancel = new Fl_Button(328, 476, 104, 30, _("Cancel"));
   cancel->callback([](Fl_Widget *w, void *) { w->window()->hide(); });
-  d.add = new fld::ReturnButton(440, 476, 104, 30, "Add");
+  d.add = new fld::ReturnButton(440, 476, 104, 30, _("Add"));
   d.add->callback([](Fl_Widget *, void *p) { ((AddDialog *)p)->do_add(); }, &d);
   w.end();
   w.set_modal();
@@ -417,7 +418,7 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
       v->fill_jobs();
     }
   }, this);
-  add_ = new Fl_Button(X, Y + H - 34, 108, 30, "Add…");
+  add_ = new Fl_Button(X, Y + H - 34, 108, 30, _("Add…"));
   add_->callback([](Fl_Widget *, void *d) {
     PrintersView *v = (PrintersView *)d;
     std::string n = add_printer_dialog();
@@ -426,15 +427,15 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
       v->refresh();
     }
   }, this);
-  remove_ = new Fl_Button(X + 112, Y + H - 34, 108, 30, "Remove");
+  remove_ = new Fl_Button(X + 112, Y + H - 34, 108, 30, _("Remove"));
   remove_->callback([](Fl_Widget *, void *d) {
     PrintersView *v = (PrintersView *)d;
     const Printer *p = v->printer();
     if (!p) return;
-    if (fl_choice("Remove the printer \"%s\"?\nIts waiting jobs are canceled.", "Cancel", "Remove", nullptr,
+    if (fl_choice(_("Remove the printer \"%s\"?\nIts waiting jobs are canceled."), _("Cancel"), _("Remove"), nullptr,
                   p->name.c_str()) != 1)
       return;
-    if (!show_error("The printer could not be removed.", delete_printer(p->name))) {
+    if (!show_error(_("The printer could not be removed."), delete_printer(p->name))) {
       v->current_.clear();
       v->refresh();
     }
@@ -451,54 +452,54 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   state_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   state_->labelcolor(fld::palette().fg_dim);
   int y = Y + 60;
-  info_ = new Fl_Input(dx + 110, y, dw - 110, 28, "Description:");
+  info_ = new Fl_Input(dx + 110, y, dw - 110, 28, _("Description:"));
   info_->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
-  location_ = new Fl_Input(dx + 110, y + 34, dw - 110, 28, "Location:");
+  location_ = new Fl_Input(dx + 110, y + 34, dw - 110, 28, _("Location:"));
   location_->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
   auto save_info = [](Fl_Widget *, void *d) {
     PrintersView *v = (PrintersView *)d;
     const Printer *p = v->printer();
     if (!p || (p->info == v->info_->value() && p->location == v->location_->value())) return;
-    show_error("The printer could not be changed.", set_info(p->name, v->info_->value(), v->location_->value()));
+    show_error(_("The printer could not be changed."), set_info(p->name, v->info_->value(), v->location_->value()));
     v->refresh();
   };
   info_->callback(save_info, this);
   location_->callback(save_info, this);
   model_ = new Fl_Box(dx + 110, y + 68, dw - 110, 22);
   model_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-  Fl_Box *ml = new Fl_Box(dx, y + 68, 106, 22, "Model:");
+  Fl_Box *ml = new Fl_Box(dx, y + 68, 106, 22, _("Model:"));
   ml->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
   conn_ = new Fl_Box(dx + 110, y + 92, dw - 110, 22);
   conn_->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
-  Fl_Box *cl = new Fl_Box(dx, y + 92, 106, 22, "Connection:");
+  Fl_Box *cl = new Fl_Box(dx, y + 92, 106, 22, _("Connection:"));
   cl->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
   y += 122;
-  enabled_ = new fld::CheckButton(dx + 110, y, 160, 26, "Enabled");
-  enabled_->tooltip("A paused printer keeps jobs waiting");
+  enabled_ = new fld::CheckButton(dx + 110, y, 160, 26, _("Enabled"));
+  enabled_->tooltip(_("A paused printer keeps jobs waiting"));
   enabled_->callback([](Fl_Widget *w, void *d) {
     PrintersView *v = (PrintersView *)d;
     if (const Printer *p = v->printer())
-      show_error("The printer could not be changed.", set_enabled(p->name, ((Fl_Check_Button *)w)->value()));
+      show_error(_("The printer could not be changed."), set_enabled(p->name, ((Fl_Check_Button *)w)->value()));
     v->refresh();
   }, this);
-  accepting_ = new fld::CheckButton(dx + 270, y, 170, 26, "Accepting jobs");
+  accepting_ = new fld::CheckButton(dx + 270, y, 170, 26, _("Accepting jobs"));
   accepting_->callback([](Fl_Widget *w, void *d) {
     PrintersView *v = (PrintersView *)d;
     if (const Printer *p = v->printer())
-      show_error("The printer could not be changed.", set_accepting(p->name, ((Fl_Check_Button *)w)->value()));
+      show_error(_("The printer could not be changed."), set_accepting(p->name, ((Fl_Check_Button *)w)->value()));
     v->refresh();
   }, this);
-  shared_ = new fld::CheckButton(dx + 110, y + 28, 260, 26, "Shared with other computers");
+  shared_ = new fld::CheckButton(dx + 110, y + 28, 260, 26, _("Shared with other computers"));
   shared_->callback([](Fl_Widget *w, void *d) {
     PrintersView *v = (PrintersView *)d;
     if (const Printer *p = v->printer())
-      show_error("The printer could not be changed.", set_shared(p->name, ((Fl_Check_Button *)w)->value()));
+      show_error(_("The printer could not be changed."), set_shared(p->name, ((Fl_Check_Button *)w)->value()));
     v->refresh();
   }, this);
   y += 62;
-  const char *labels[] = {"Paper size:", "Two-sided:", "Color:"};
+  const char *labels[] = {N_("Paper size:"), N_("Two-sided:"), N_("Color:")};
   for (int i = 0; i < 3; i++) {
-    opt_[i] = new Fl_Choice(dx + 110, y + i * 34, 220, 28, labels[i]);
+    opt_[i] = new Fl_Choice(dx + 110, y + i * 34, 220, 28, _(labels[i]));
     opt_[i]->callback([](Fl_Widget *w, void *d) {
       PrintersView *v = (PrintersView *)d;
       const Printer *p = v->printer();
@@ -510,25 +511,25 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
           if (o.key != want) continue;
           int c = ((Fl_Choice *)w)->value();
           if (c >= 0 && c < (int)o.choices.size())
-            show_error("The setting could not be changed.", set_option(p->name, o.key, o.choices[c].first));
+            show_error(_("The setting could not be changed."), set_option(p->name, o.key, o.choices[c].first));
         }
       }
     }, this);
   }
   y += 3 * 34 + 6;
-  default_ = new Fl_Button(dx + 110, y, 140, 30, "Set as Default");
+  default_ = new Fl_Button(dx + 110, y, 140, 30, _("Set as Default"));
   default_->callback([](Fl_Widget *, void *d) {
     PrintersView *v = (PrintersView *)d;
-    if (const Printer *p = v->printer()) show_error("The default printer could not be set.", set_default(p->name));
+    if (const Printer *p = v->printer()) show_error(_("The default printer could not be set."), set_default(p->name));
     v->refresh();
   }, this);
-  test_ = new Fl_Button(dx + 256, y, 140, 30, "Print Test Page");
+  test_ = new Fl_Button(dx + 256, y, 140, 30, _("Print Test Page"));
   test_->callback([](Fl_Widget *, void *d) {
     PrintersView *v = (PrintersView *)d;
     const Printer *p = v->printer();
     if (!p) return;
     Error e;
-    if (!print_test_page(p->name, &e)) show_error("The test page could not be printed.", e);
+    if (!print_test_page(p->name, &e)) show_error(_("The test page could not be printed."), e);
     v->refresh();
   }, this);
   y += 40;
@@ -537,17 +538,17 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   jobs_list_->format_char(0);
   jobs_list_->column_char('\t');
   jobs_list_->textsize(fld::ui_size(13));
-  Fl_Box *jl = new Fl_Box(dx, y, 100, 22, "Jobs");
+  Fl_Box *jl = new Fl_Box(dx, y, 100, 22, _("Jobs"));
   jl->labelfont(FL_HELVETICA_BOLD);
   jl->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-  show_done_ = new fld::CheckButton(dx + dw - 160, y, 160, 22, "Show finished");
+  show_done_ = new fld::CheckButton(dx + dw - 160, y, 160, 22, _("Show finished"));
   show_done_->callback([](Fl_Widget *, void *d) { ((PrintersView *)d)->fill_jobs(); }, this);
-  cancel_job_ = new Fl_Button(dx + dw - 120, Y + H - 34, 120, 30, "Cancel Job");
+  cancel_job_ = new Fl_Button(dx + dw - 120, Y + H - 34, 120, 30, _("Cancel Job"));
   cancel_job_->callback([](Fl_Widget *, void *d) {
     PrintersView *v = (PrintersView *)d;
     int i = v->jobs_list_->value() - 2; // first line is the header
     if (i < 0 || i >= (int)v->jobs_.size()) return;
-    show_error("The job could not be canceled.", cancel_job(v->jobs_[i].id));
+    show_error(_("The job could not be canceled."), cancel_job(v->jobs_[i].id));
     v->fill_jobs();
   }, this);
   detail_->end();
@@ -569,7 +570,7 @@ PrintersView::PrintersView(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H) {
   install_password_prompt();
   // CUPS can take a second or more to answer (a printer that is being looked
   // for on the network): ask once the window is on the screen
-  empty_->label("Looking for printers…");
+  empty_->label(_("Looking for printers…"));
   Fl::add_timeout(0.05, first_refresh, this);
   Fl::add_timeout(3.0, timer, this);
 }
@@ -630,7 +631,7 @@ void PrintersView::refresh() {
     empty_->copy_label((err + "\n\nInstall and start CUPS (cups package, cups.service) to print.").c_str());
     add_->deactivate();
   } else {
-    empty_->label("No printers are set up.\nClick \"Add…\" to add one.");
+    empty_->label(_("No printers are set up.\nClick \"Add…\" to add one."));
     add_->activate();
   }
 }
@@ -668,7 +669,7 @@ void PrintersView::fill_detail() {
   state_->label(state_s_.c_str());
   if (Fl::focus() != info_) info_->value(p->info.c_str());
   if (Fl::focus() != location_) location_->value(p->location.c_str());
-  model_s_ = fld::escape_at(p->make_model.empty() ? "Unknown" : p->make_model);
+  model_s_ = fld::escape_at(p->make_model.empty() ? _("Unknown") : p->make_model);
   model_->label(model_s_.c_str());
   conn_s_ = fld::escape_at(p->device_uri.empty() ? p->uri : p->device_uri);
   conn_->label(conn_s_.c_str());
@@ -710,7 +711,7 @@ void PrintersView::fill_jobs() {
   widths[1] = std::max(120, jobs_list_->w() - 60 - 110 - 80 - 140);
   widths[3] = 80;
   jobs_list_->column_widths(widths);
-  jobs_list_->add("Job\tDocument\tState\tSize\tSubmitted");
+  jobs_list_->add(_("Job\tDocument\tState\tSize\tSubmitted"));
   for (auto &j : jobs_) {
     std::string line = std::to_string(j.id) + "\t" + (j.title.empty() ? "(untitled)" : j.title) + "\t" +
                        job_state_text(j.state) + "\t" + fld::human_size((unsigned long long)j.size_kb * 1024) +
@@ -718,7 +719,7 @@ void PrintersView::fill_jobs() {
     jobs_list_->add(line.c_str());
   }
   if (keep > 1 && keep <= jobs_list_->size()) jobs_list_->value(keep);
-  if (jobs_.empty()) jobs_list_->add("\tNo jobs");
+  if (jobs_.empty()) jobs_list_->add(_("\tNo jobs"));
 }
 
 void PrintersView::resize(int X, int Y, int W, int H) { Fl_Group::resize(X, Y, W, H); }

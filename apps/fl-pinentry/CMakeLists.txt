@@ -1,6 +1,7 @@
 # pinentry-fldesktop: GnuPG's passphrase prompt (its own Assuan, no libassuan)
 add_library(fl-pinentry-util STATIC assuan.cpp)
 target_include_directories(fl-pinentry-util PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(fl-pinentry-util PUBLIC fld)
 add_executable(pinentry-fldesktop main.cpp)
 target_link_libraries(pinentry-fldesktop PRIVATE fl-pinentry-util fld)
 if(TARGET fld-secret) # passphrases kept in the password manager, when gpg-agent allows it

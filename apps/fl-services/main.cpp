@@ -1,5 +1,6 @@
 // fl-services: the system's services (systemd or OpenRC). Start, stop and
 // restart them and choose which start at boot; systemd's user services too.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -161,7 +162,7 @@ void load(const std::string &then = "") {
   unsigned gen = ++g_load_gen;
   bool user = user_scope();
   svc::Init init = g_init;
-  if (g_all.empty()) status("Loading services…");
+  if (g_all.empty()) status(_("Loading services…"));
   std::thread([gen, user, init, then] {
     std::string out, files;
     std::vector<svc::Service> all;
@@ -209,7 +210,7 @@ void act(const std::string &action) {
   std::string name = s->name;
   if ((action == "stop" || action == "disable") &&
       (name == "dbus" || name == "systemd-logind" || name == "elogind" || name == "greetd" || name == "display-manager")) {
-    if (fl_choice("Stopping %s can end this session. Go on?", "Cancel", "Go On", nullptr, name.c_str()) != 1) return;
+    if (fl_choice(_("Stopping %s can end this session. Go on?"), _("Cancel"), _("Go On"), nullptr, name.c_str()) != 1) return;
   }
   std::vector<std::string> cmd;
   if (g_init == svc::Init::Systemd) {
@@ -242,7 +243,7 @@ void act(const std::string &action) {
           fl_cursor(FL_CURSOR_DEFAULT);
           if (r->rc != 0) {
             std::string m = fld::trim(r->out);
-            if (m.empty()) m = "it did not work";
+            if (m.empty()) m = _("it did not work");
             // the reason often is in the status
             load(r->action + " " + r->name + " failed: " + m);
           } else {
@@ -262,19 +263,19 @@ int main(int argc, char **argv) {
   Fl::lock();
   g_init = svc::detect_init();
   const int W = 1000, H = 640;
-  g_win = new Fl_Double_Window(W, H, "Services");
+  g_win = new Fl_Double_Window(W, H, _("Services"));
   int y = 8;
-  g_scope = new Fl_Choice(84, y, 180, 28, "Services:");
-  g_scope->add("System");
-  if (g_init == svc::Init::Systemd) g_scope->add("Mine (user)");
+  g_scope = new Fl_Choice(84, y, 180, 28, _("Services:"));
+  g_scope->add(_("System"));
+  if (g_init == svc::Init::Systemd) g_scope->add(_("Mine (user)"));
   g_scope->value(0);
   g_scope->callback([](Fl_Widget *, void *) { load(); });
-  g_search = new Fl_Input(330, y, 300, 28, "Find:");
+  g_search = new Fl_Input(330, y, 300, 28, _("Find:"));
   g_search->when(FL_WHEN_CHANGED);
   g_search->callback([](Fl_Widget *, void *) { fill(); });
-  g_running_only = new fld::CheckButton(644, y, 160, 28, "Only running");
+  g_running_only = new fld::CheckButton(644, y, 160, 28, _("Only running"));
   g_running_only->callback([](Fl_Widget *, void *) { fill(); });
-  Fl_Button *reload = new Fl_Button(W - 100, y, 92, 28, "Reload");
+  Fl_Button *reload = new Fl_Button(W - 100, y, 92, 28, _("Reload"));
   reload->callback([](Fl_Widget *, void *) { load(); });
   y += 36;
   int bx = 8;
@@ -285,13 +286,13 @@ int main(int argc, char **argv) {
     bx += 100;
     return b;
   };
-  g_start = btn("Start", "Start the service now", "start");
-  g_stop = btn("Stop", "Stop the service now", "stop");
-  g_restart = btn("Restart", "Stop and start it again", "restart");
+  g_start = btn(_("Start"), _("Start the service now"), "start");
+  g_stop = btn(_("Stop"), _("Stop the service now"), "stop");
+  g_restart = btn(_("Restart"), _("Stop and start it again"), "restart");
   bx += 12;
-  g_enable = btn("Enable", g_init == svc::Init::OpenRC ? "Start it at boot (default runlevel)" : "Start it at boot, and now",
+  g_enable = btn(_("Enable"), g_init == svc::Init::OpenRC ? _("Start it at boot (default runlevel)") : _("Start it at boot, and now"),
                  "enable");
-  g_disable = btn("Disable", g_init == svc::Init::OpenRC ? "Do not start it at boot" : "Do not start it at boot; stop it",
+  g_disable = btn(_("Disable"), g_init == svc::Init::OpenRC ? _("Do not start it at boot") : _("Do not start it at boot; stop it"),
                   "disable");
   y += 38;
   Fl_Tile *tile = new Fl_Tile(0, y, W, H - y - 26);
@@ -307,7 +308,7 @@ int main(int argc, char **argv) {
   fld::set_context_menu(g_list, [](fld::Menu &m) {
     m.button(g_start).button(g_stop).button(g_restart).divider().button(g_enable).button(g_disable).divider();
     const svc::Service *s = selected();
-    m.item("Copy Name", [] {
+    m.item(_("Copy Name"), [] {
       if (const svc::Service *s = selected()) Fl::copy(s->name.c_str(), (int)s->name.size(), 1);
     }, s ? 0 : FL_MENU_INACTIVE);
   });
@@ -327,7 +328,7 @@ int main(int argc, char **argv) {
   fld::set_window_icon(g_win, "fl-services");
   g_win->show();
   if (g_init == svc::Init::Unknown) {
-    status("Neither systemd nor OpenRC runs here: services cannot be managed.");
+    status(_("Neither systemd nor OpenRC runs here: services cannot be managed."));
   } else {
     load();
   }

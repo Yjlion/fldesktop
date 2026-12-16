@@ -1,4 +1,5 @@
 // fl-media-player: the playlist sidebar
+#include "fld/i18n.h"
 #include "player_app.h"
 
 
@@ -27,20 +28,20 @@ void fill_playlist() {
                        "\t@r" + len;
     g_list->add(line.c_str());
   }
-  if (pl.empty()) g_list->add("@iDrop files here or press + to add");
+  if (pl.empty()) g_list->add(_("@iDrop files here or press + to add"));
   g_list->topline(std::max(1, std::min(top, g_list->size())));
   if (g_player->current() >= 0) g_list->select(g_player->current() + 1);
 }
 
 void update_order_buttons() {
   g_shuffle_btn->value(g_player->shuffle());
-  g_shuffle_btn->tooltip(g_player->shuffle() ? "Shuffle: on" : "Shuffle: off");
-  static const char *rep[] = {"Repeat: off", "Repeat: all", "Repeat: one"};
+  g_shuffle_btn->tooltip(g_player->shuffle() ? _("Shuffle: on") : _("Shuffle: off"));
+  static const char *rep[] = {N_("Repeat: off"), N_("Repeat: all"), N_("Repeat: one")};
   media::Repeat r = g_player->repeat();
   g_repeat_btn->value(r != media::Repeat::Off);
-  g_repeat_btn->tooltip(rep[(int)r]);
+  g_repeat_btn->tooltip(_(rep[(int)r]));
   set_icon(g_repeat_btn, "media-playlist-repeat",
-           r == media::Repeat::One ? "1" : "Rep");
+           r == media::Repeat::One ? "1" : _("Rep"));
   g_shuffle_btn->redraw();
   g_repeat_btn->redraw();
 }
@@ -72,14 +73,14 @@ void save_playlist() {
   std::string dir = fld::user_dir("MUSIC");
   if (dir.empty() || !fld::is_dir(dir)) dir = fld::home_dir();
   Fl_File_Chooser fc((dir + "/Playlist.m3u").c_str(), "M3U playlist (*.{m3u,m3u8})\tPLS playlist (*.pls)",
-                     Fl_File_Chooser::CREATE, "Save Playlist");
+                     Fl_File_Chooser::CREATE, _("Save Playlist"));
   fc.show();
   while (fc.shown()) Fl::wait();
   if (!fc.value()) return;
   std::string path = fc.value();
   if (!media::is_playlist(path)) path += ".m3u";
   std::string err;
-  if (g_player->save_playlist(path, err)) g_surface->show_message("Saved " + fld::basename(path));
+  if (g_player->save_playlist(path, err)) g_surface->show_message(fld::format(_("Saved %s"), {fld::basename(path)}));
   else fl_alert("%s", err.c_str());
 }
 
@@ -87,14 +88,14 @@ void playlist_menu(int mx, int my) {
   int sel = g_list->value() - 1;
   bool have = sel >= 0 && sel < g_player->count();
   Fl_Menu_Item m[] = {
-      {"Play", 0, nullptr, (void *)1, have ? 0 : FL_MENU_INACTIVE},
-      {"Remove", FL_Delete, nullptr, (void *)2, have ? 0 : FL_MENU_INACTIVE},
-      {"Move Up", 0, nullptr, (void *)3, have && sel > 0 ? 0 : FL_MENU_INACTIVE},
-      {"Move Down", 0, nullptr, (void *)4, (have && sel + 1 < g_player->count() ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER},
-      {"Add Files…", 0, nullptr, (void *)5},
-      {"Open Playlist…", 0, nullptr, (void *)6},
-      {"Save Playlist…", 0, nullptr, (void *)7, g_player->count() ? 0 : FL_MENU_INACTIVE},
-      {"Clear", 0, nullptr, (void *)8, g_player->count() ? 0 : FL_MENU_INACTIVE},
+      {_("Play"), 0, nullptr, (void *)1, have ? 0 : FL_MENU_INACTIVE},
+      {_("Remove"), FL_Delete, nullptr, (void *)2, have ? 0 : FL_MENU_INACTIVE},
+      {_("Move Up"), 0, nullptr, (void *)3, have && sel > 0 ? 0 : FL_MENU_INACTIVE},
+      {_("Move Down"), 0, nullptr, (void *)4, (have && sel + 1 < g_player->count() ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER},
+      {_("Add Files…"), 0, nullptr, (void *)5},
+      {_("Open Playlist…"), 0, nullptr, (void *)6},
+      {_("Save Playlist…"), 0, nullptr, (void *)7, g_player->count() ? 0 : FL_MENU_INACTIVE},
+      {_("Clear"), 0, nullptr, (void *)8, g_player->count() ? 0 : FL_MENU_INACTIVE},
       {nullptr}};
   const Fl_Menu_Item *r = m->popup(mx, my);
   if (!r) return;

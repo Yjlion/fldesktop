@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "secret.h"
 
 #include <FL/Fl.H>
@@ -111,7 +112,7 @@ bool run_prompt(const std::string &prompt, std::string &err) {
     Fl::wait(0.05);
   }
   g_dbus_connection_signal_unsubscribe(g_bus, sub);
-  if (w.dismissed) err = "Cancelled";
+  if (w.dismissed) err = _("Cancelled");
   return !w.dismissed;
 }
 
@@ -148,7 +149,7 @@ bool connect(std::string &err) {
   // the service may be D-Bus activated (gnome-keyring-daemon)
   GVariant *r = call(kPath, "org.freedesktop.DBus.Peer", "Ping", nullptr, nullptr, err);
   if (!r) {
-    err = "No password store (Secret Service) is running. Install GNOME Keyring or KeePassXC.";
+    err = _("No password store (Secret Service) is running. Install GNOME Keyring or KeePassXC.");
     return false;
   }
   g_variant_unref(r);

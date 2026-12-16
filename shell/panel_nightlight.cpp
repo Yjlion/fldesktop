@@ -51,7 +51,7 @@ bool nightlight_available() { return !fld::which("fl-nightlight").empty(); }
 void nightlight_menu_items(fld::Menu &m) {
   if (!nightlight_available()) return;
   bool on = enabled();
-  m.toggle("Night Light", on, [on] { set_enabled(!on); });
+  m.toggle(_("Night Light"), on, [on] { set_enabled(!on); });
 }
 
 fld::FlatButton *nightlight_indicator_create() {

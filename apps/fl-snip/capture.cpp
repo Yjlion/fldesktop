@@ -8,7 +8,7 @@
 
 bool grab_screen(Capture &cap, std::string &err) {
   if (fld::which("grim").empty()) {
-    err = "fl-snip needs grim to take screenshots.";
+    err = _("fl-snip needs grim to take screenshots.");
     return false;
   }
   fl_open_display();
@@ -26,7 +26,7 @@ bool grab_screen(Capture &cap, std::string &err) {
   cmd.push_back("-");
   std::string out;
   if (fld::run_capture(cmd, out) != 0 || !snip::parse_ppm(out, cap.img)) {
-    err = "grim could not take a screenshot.";
+    err = _("grim could not take a screenshot.");
     return false;
   }
   cap.lx = x1;
@@ -301,13 +301,13 @@ private:
     bar_->box(FL_ROUNDED_BOX);
     bar_->color(fld::palette().bg);
     static const struct { Mode m; Glyph g; const char *tip; } modes[] = {
-        {Mode::Rect, Glyph::Rect, "Rectangle (R)"},
-        {Mode::Freeform, Glyph::Freeform, "Freeform (F)"},
-        {Mode::Window, Glyph::Window, "Window (W)"},
-        {Mode::Full, Glyph::Full, "Full screen (S)"}};
+        {Mode::Rect, Glyph::Rect, N_("Rectangle (R)")},
+        {Mode::Freeform, Glyph::Freeform, N_("Freeform (F)")},
+        {Mode::Window, Glyph::Window, N_("Window (W)")},
+        {Mode::Full, Glyph::Full, N_("Full screen (S)")}};
     int x = bar_->x() + 4;
     for (auto &md : modes) {
-      auto *b = new GlyphButton(x, bar_->y() + 4, B, B, md.g, md.tip);
+      auto *b = new GlyphButton(x, bar_->y() + 4, B, B, md.g, _(md.tip));
       b->color(fld::palette().bg);
       b->active_look(md.m == mode_);
       b->callback([](Fl_Widget *w, void *d) {
@@ -317,9 +317,9 @@ private:
       mode_btns_.push_back(b);
       x += B + 4;
     }
-    auto *cancel = new Fl_Button(x + 8, bar_->y() + 8, 84, B - 8, "Cancel");
+    auto *cancel = new Fl_Button(x + 8, bar_->y() + 8, 84, B - 8, _("Cancel"));
     cancel->callback([](Fl_Widget *w, void *) { ((Overlay *)w->window())->finish(false); });
-    cancel->tooltip("Esc");
+    cancel->tooltip(_("Esc"));
     bar_->end();
   }
 

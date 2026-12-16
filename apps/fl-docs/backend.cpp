@@ -1,4 +1,5 @@
 // fl-docs: choosing the backend for a file
+#include "fld/i18n.h"
 #include "backend.h"
 
 #include <unistd.h>
@@ -23,10 +24,10 @@ std::string temp_pdf_path() {
 std::unique_ptr<Backend> open_document(const std::string &path, std::string &err, const PasswordFn &password) {
   std::string head;
   if (!fld::read_file(path, head, 4096)) {
-    err = "The file cannot be read.";
+    err = _("The file cannot be read.");
     return nullptr;
   }
-  const char *unknown = "This is not a PDF, EPUB, OpenDocument text, Markdown or comic book file, or it is damaged.";
+  const char *unknown = _("This is not a PDF, EPUB, OpenDocument text, Markdown or comic book file, or it is damaged.");
   Format f = sniff(head, path);
   switch (f) {
   case Format::Pdf: return open_pdf(path, err, password);
@@ -35,7 +36,7 @@ std::unique_ptr<Backend> open_document(const std::string &path, std::string &err
   case Format::Odt: return open_odt(path, err);
   case Format::Markdown: return open_markdown(path, err);
   case Format::OdfOther:
-    err = "Only OpenDocument text documents can be shown, not spreadsheets, presentations or drawings.";
+    err = _("Only OpenDocument text documents can be shown, not spreadsheets, presentations or drawings.");
     return nullptr;
   case Format::Zip:
   case Format::Archive: {
@@ -58,7 +59,7 @@ std::unique_ptr<Backend> open_document(const std::string &path, std::string &err
   case Format::OdfOther:
   case Format::Zip:
   case Format::Archive:
-    err = "This fl-docs was built for PDF only.";
+    err = _("This fl-docs was built for PDF only.");
     return nullptr;
 #endif
   case Format::Unknown: break;

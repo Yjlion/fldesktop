@@ -84,10 +84,10 @@ public:
   std::vector<nsfl::View *> tabs;
   int cur = -1;
 
-  Win(int W, int H) : Fl_Double_Window(W, H, "Web") {
+  Win(int W, int H) : Fl_Double_Window(W, H, _("Web")) {
     const fld::Palette &p = fld::palette();
     tabbar = new fld::TabBar(0, 0, W, TAB_H);
-    tabbar->empty_label = "New Tab";
+    tabbar->empty_label = _("New Tab");
     tabbar->on_select = [this](int i) { select(i); };
     tabbar->on_close = [this](int i) { close_tab(i); };
     tabbar->on_new = [this] { new_tab(""); };
@@ -100,16 +100,16 @@ public:
     };
     bar = new fld::Toolbar(0, TAB_H, W, TB);
     bar->color(p.bg2);
-    back_b = bar->add_button("go-previous", "Back (Alt+Left; right click: the list)",
+    back_b = bar->add_button("go-previous", _("Back (Alt+Left; right click: the list)"),
                              [](Fl_Widget *, void *d) { ((Win *)d)->back_forward_click(-1); }, this);
-    fwd_b = bar->add_button("go-next", "Forward (Alt+Right; right click: the list)",
+    fwd_b = bar->add_button("go-next", _("Forward (Alt+Right; right click: the list)"),
                             [](Fl_Widget *, void *d) { ((Win *)d)->back_forward_click(1); }, this);
-    reload_b = bar->add_button("view-refresh", "Reload (F5)",
+    reload_b = bar->add_button("view-refresh", _("Reload (F5)"),
                                [](Fl_Widget *, void *d) { ((Win *)d)->reload_or_stop(); }, this);
-    home_b = bar->add_button("go-home", "Home (Alt+Home)",
+    home_b = bar->add_button("go-home", _("Home (Alt+Home)"),
                              [](Fl_Widget *, void *d) { ((Win *)d)->load(home_page()); }, this);
     // the page's security in front of the address: page information
-    site_b = bar->add_button("text-html", "Page Information",
+    site_b = bar->add_button("text-html", _("Page Information"),
                              [](Fl_Widget *, void *d) { ((Win *)d)->page_info(); }, this);
     int ux = bar->next_x() + 2;
     url = new UrlInput(ux, TAB_H + 7, W - ux - 84, 28);
@@ -228,7 +228,7 @@ public:
     }
     tabbar->set_tabs(info, cur);
     nsfl::View *v = view();
-    std::string t = v && !v->title().empty() ? v->title() + " – Web" : "Web";
+    std::string t = v && !v->title().empty() ? fld::format(_("%s – Web"), {v->title()}) : std::string(_("Web"));
     copy_label(t.c_str());
   }
 
@@ -241,7 +241,7 @@ public:
     if (v->can_forward()) fwd_b->activate();
     else fwd_b->deactivate();
     reload_b->icon_name(v->loading() ? "process-stop" : "view-refresh");
-    reload_b->tooltip(v->loading() ? "Stop (Escape)" : "Reload (F5)");
+    reload_b->tooltip(v->loading() ? _("Stop (Escape)") : _("Reload (F5)"));
     status->copy_label(fld::escape_at(v->status()).c_str());
     refresh_site();
   }
@@ -250,21 +250,21 @@ public:
   void refresh_site() {
     nsfl::View *v = view();
     if (!v) return;
-    const char *icon = "text-html", *tip = "Page Information";
+    const char *icon = "text-html", *tip = _("Page Information");
     switch (nsfl::page_state(v)) {
-    case nsfl::PageState::Secure: icon = "security-high", tip = "Secure Connection: Page Information"; break;
+    case nsfl::PageState::Secure: icon = "security-high", tip = _("Secure Connection: Page Information"); break;
     case nsfl::PageState::Warning:
-      icon = "security-medium", tip = "Secure Connection with Problems: Page Information";
+      icon = "security-medium", tip = _("Secure Connection with Problems: Page Information");
       break;
-    case nsfl::PageState::Insecure: icon = "security-low", tip = "Not Secure: Page Information"; break;
-    case nsfl::PageState::Local: icon = "folder", tip = "A File on This Computer: Page Information"; break;
+    case nsfl::PageState::Insecure: icon = "security-low", tip = _("Not Secure: Page Information"); break;
+    case nsfl::PageState::Local: icon = "folder", tip = _("A File on This Computer: Page Information"); break;
     default: break;
     }
     site_b->icon_name(icon);
     site_b->tooltip(tip);
     bool on = nsfl::bookmarked(v);
     star_b->icon_name(on ? "starred" : "non-starred");
-    star_b->tooltip(on ? "Remove the Bookmark (Ctrl+D)" : "Bookmark This Page (Ctrl+D)");
+    star_b->tooltip(on ? _("Remove the Bookmark (Ctrl+D)") : _("Bookmark This Page (Ctrl+D)"));
     bar->redraw();
   }
 
@@ -277,7 +277,7 @@ public:
     if (!v || v->url().empty()) return;
     bool on = nsfl::bookmarked(v);
     if (!nsfl::bookmark(v, !on)) status->copy_label(_("The bookmark could not be saved"));
-    else status->copy_label(on ? "Bookmark removed" : "Bookmarked");
+    else status->copy_label(on ? _("Bookmark removed") : _("Bookmarked"));
     refresh_site();
   }
 
@@ -494,20 +494,20 @@ public:
       m.push_back(it);
     };
     if (!link.empty()) {
-      add("Open Link in New Tab", OPEN_TAB);
-      add("Open Link in New Window", OPEN_WINDOW);
-      add("Copy Link Address", COPY_LINK);
-      add("Save Link As File", SAVE_LINK, FL_MENU_DIVIDER);
+      add(_("Open Link in New Tab"), OPEN_TAB);
+      add(_("Open Link in New Window"), OPEN_WINDOW);
+      add(_("Copy Link Address"), COPY_LINK);
+      add(_("Save Link As File"), SAVE_LINK, FL_MENU_DIVIDER);
     }
     if (!image.empty()) {
-      add("Copy Image Address", COPY_IMAGE);
-      add("Save Image", SAVE_IMAGE, FL_MENU_DIVIDER);
+      add(_("Copy Image Address"), COPY_IMAGE);
+      add(_("Save Image"), SAVE_IMAGE, FL_MENU_DIVIDER);
     }
-    add("Back", BACK, v->can_back() ? 0 : FL_MENU_INACTIVE);
-    add("Forward", FORWARD, v->can_forward() ? 0 : FL_MENU_INACTIVE);
-    add("Reload", RELOAD, FL_MENU_DIVIDER);
-    add("Copy", COPY);
-    add("Select All", SELECT_ALL);
+    add(_("Back"), BACK, v->can_back() ? 0 : FL_MENU_INACTIVE);
+    add(_("Forward"), FORWARD, v->can_forward() ? 0 : FL_MENU_INACTIVE);
+    add(_("Reload"), RELOAD, FL_MENU_DIVIDER);
+    add(_("Copy"), COPY);
+    add(_("Select All"), SELECT_ALL);
     m.push_back(Fl_Menu_Item{});
     const Fl_Menu_Item *r = m[0].popup(Fl::event_x(), Fl::event_y());
     if (!r) return;
@@ -538,18 +538,20 @@ public:
     if (dot != std::string::npos && dot > 0) stem = base.substr(0, dot), ext = base.substr(dot);
     std::string p = dir + "/" + base;
     for (int i = 2; fld::file_exists(p) && i < 1000; i++) p = dir + "/" + stem + " (" + std::to_string(i) + ")" + ext;
-    for (auto *w : g_wins) w->status->copy_label(fld::escape_at("Downloading " + fld::basename(p) + "…").c_str());
+    for (auto *w : g_wins) w->status->copy_label(fld::escape_at(fld::format(_("Downloading %s…"), {fld::basename(p)})).c_str());
     return p;
   }
 
   void download_done(const std::string &path, bool ok, const std::string &error) override {
-    std::string msg = ok ? "Saved " + path : "Download failed: " + fld::basename(path) + (error.empty() ? "" : " (" + error + ")");
+    std::string msg = ok ? fld::format(_("Saved %s"), {path})
+                     : error.empty() ? fld::format(_("Download failed: %s"), {fld::basename(path)})
+                                     : fld::format(_("Download failed: %1 (%2)"), {fld::basename(path), error});
     for (auto *w : g_wins) w->status->copy_label(fld::escape_at(msg).c_str());
   }
 
   std::string choose_file() override {
     fld::FileDialogOptions o;
-    o.title = "Choose a File";
+    o.title = _("Choose a File");
     fld::FileDialogResult r = fld::run_file_dialog(o);
     return r.ok && !r.paths.empty() ? r.paths[0] : "";
   }
@@ -579,7 +581,7 @@ void Win::main_menu() {
   Fl_Menu_Item m[] = {
       {_("New Tab"), FL_CTRL + 't', nullptr, (void *)NEW_TAB},
       {_("New Window"), FL_CTRL + 'n', nullptr, (void *)NEW_WINDOW, FL_MENU_DIVIDER},
-      {on ? "Remove Bookmark" : "Bookmark This Page", FL_CTRL + 'd', nullptr, (void *)BOOKMARK},
+      {on ? _("Remove Bookmark") : _("Bookmark This Page"), FL_CTRL + 'd', nullptr, (void *)BOOKMARK},
       {_("Bookmarks"), FL_CTRL + FL_SHIFT + 'o', nullptr, (void *)BOOKMARKS},
       {_("History"), FL_CTRL + 'h', nullptr, (void *)HISTORY},
       {_("Back and Forward…"), FL_CTRL + FL_SHIFT + 'h', nullptr, (void *)LOCAL_HISTORY},
@@ -620,9 +622,9 @@ void Win::main_menu() {
     }
     break;
   case ABOUT:
-    fld::about_dialog("Web (NetSurf)", "fl-netsurf",
-                      "A light web browser: NetSurf's page engine in the desktop's look.\n"
-                      "NetSurf is free software by the NetSurf developers (GPL 2).");
+    fld::about_dialog(_("Web (NetSurf)"), "fl-netsurf",
+                      _("A light web browser: NetSurf's page engine in the desktop's look.\n"
+                      "NetSurf is free software by the NetSurf developers (GPL 2)."));
     break;
   case QUIT: quit_all(); break;
   }

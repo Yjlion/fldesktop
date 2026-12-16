@@ -1,4 +1,5 @@
 // fl-cliphist store (see cliphist_store.h)
+#include "fld/i18n.h"
 #include "cliphist_store.h"
 
 #include <fcntl.h>
@@ -152,7 +153,7 @@ uint64_t Store::add(const std::string &mime, const std::string &data, size_t max
   n.mime = mime;
   n.size = data.size();
   int w, h;
-  if (n.is_image()) n.preview = png_size(data, &w, &h) ? "Image " + std::to_string(w) + "×" + std::to_string(h) : "Image";
+  if (n.is_image()) n.preview = png_size(data, &w, &h) ? fld::format(_("Image %1×%2"), {std::to_string(w), std::to_string(h)}) : std::string(_("Image"));
   else n.preview = text_preview(data);
   if (!write_atomic(dir_ + "/" + std::to_string(n.id), data)) {
     unlock(fd);

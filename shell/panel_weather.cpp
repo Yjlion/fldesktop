@@ -105,14 +105,14 @@ void choose_place() {
   }
   int pick = 0;
   if (places.size() > 1) {
-    Fl_Double_Window d(380, 260, "Which One?");
+    Fl_Double_Window d(380, 260, _("Which One?"));
     d.set_modal();
     Fl_Hold_Browser list(10, 10, 360, 200);
     for (auto &p : places)
       list.add(fld::escape_at(p.name + (p.region.empty() ? "" : ", " + p.region) + ", " + p.country).c_str());
     list.select(1);
-    Fl_Button cancel(160, 220, 100, 30, "Cancel");
-    Fl_Return_Button ok(268, 220, 102, 30, "Choose");
+    Fl_Button cancel(160, 220, 100, 30, _("Cancel"));
+    Fl_Return_Button ok(268, 220, 102, 30, _("Choose"));
     int result = 0;
     cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 2; }, &result);
     ok.callback([](Fl_Widget *, void *r) { *(int *)r = 1; }, &result);
@@ -154,8 +154,9 @@ void popup(Fl_Widget *w, void *) {
   Fl_Box *b = new Fl_Box(88, 32, 200, 30, big.c_str());
   b->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   b->labelsize(18);
-  more = "Feels like " + applets::degrees(g_w.feels) + ", wind " + std::to_string((int)std::lround(g_w.wind)) +
-         (g_fahrenheit ? " mph" : " km/h") + (g_w.humidity >= 0 ? ", humidity " + std::to_string(g_w.humidity) + "%" : "");
+  more = fld::format(_("Feels like %1, wind %2"), {applets::degrees(g_w.feels),
+                                                   std::to_string((int)std::lround(g_w.wind)) + (g_fahrenheit ? " mph" : " km/h")});
+  if (g_w.humidity >= 0) more += fld::format(_(", humidity %s%%"), {std::to_string(g_w.humidity)});
   Fl_Box *m = new Fl_Box(88, 62, 200, 34, more.c_str());
   m->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   m->labelsize(11);
@@ -204,7 +205,7 @@ void weather_menu_items(fld::Menu &m) {
 fld::FlatButton *weather_create() {
   fld::Ini ini;
   ini.load(ini_path());
-  g_btn = make_btn(64, "weather-overcast", "Weather", popup);
+  g_btn = make_btn(64, "weather-overcast", _("Weather"), popup);
   g_btn->hide();
   g_city = ini.get("Weather", "City", "");
   g_lat = atof(ini.get("Weather", "Latitude", "0").c_str());

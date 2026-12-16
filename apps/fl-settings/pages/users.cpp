@@ -327,8 +327,8 @@ public:
     NewUser n;
     if (!ask_new_user(accounts, n)) return;
     selected = n.name;
-    run({{{"add", n.name, n.full, n.admin ? "1" : "0"}, n.password + "\n"}}, "Adding " + n.name + "…",
-        "Added " + n.name + ".");
+    run({{{"add", n.name, n.full, n.admin ? "1" : "0"}, n.password + "\n"}}, format(_("Adding %s…"), {n.name}),
+        format(_("Added %s."), {n.name}));
   }
 
   void remove_user() {
@@ -343,16 +343,16 @@ public:
     if (!ask_remove(*a, remove_home)) return;
     std::string name = a->name;
     selected.clear();
-    run({{{"delete", name, remove_home ? "remove-home" : "keep"}, ""}}, "Removing " + name + "…",
-        "Removed " + name + ".");
+    run({{{"delete", name, remove_home ? "remove-home" : "keep"}, ""}}, format(_("Removing %s…"), {name}),
+        format(_("Removed %s."), {name}));
   }
 
   void change_password() {
     const Account *a = current();
     if (!a) return;
     std::string pw;
-    if (!ask_password("Password of " + a->name, pw)) return;
-    run({{{"password", a->name}, pw + "\n"}}, "Changing the password…", "The password of " + a->name + " was changed.");
+    if (!ask_password(format(_("Password of %s"), {a->name}), pw)) return;
+    run({{{"password", a->name}, pw + "\n"}}, _("Changing the password…"), format(_("The password of %s was changed."), {a->name}));
   }
 
   void choose_picture() {

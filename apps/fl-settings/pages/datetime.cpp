@@ -174,13 +174,13 @@ public:
 
   void set_ntp() {
     bool on = ntp->value();
-    change("Changing network time", {"timedatectl", "set-ntp", on ? "true" : "false"}, {"ntp", on ? "on" : "off"});
+    change(_("Changing network time"), {"timedatectl", "set-ntp", on ? "true" : "false"}, {"ntp", on ? "on" : "off"});
   }
   void set_time() {
-    change("Setting the time", {"timedatectl", "set-time", manual->value()}, {"set-time", manual->value()});
+    change(_("Setting the time"), {"timedatectl", "set-time", manual->value()}, {"set-time", manual->value()});
   }
   void set_zone(const std::string &z) {
-    change("Changing the time zone", {"timedatectl", "set-timezone", z}, {"timezone", z});
+    change(_("Changing the time zone"), {"timedatectl", "set-timezone", z}, {"timezone", z});
   }
 };
 

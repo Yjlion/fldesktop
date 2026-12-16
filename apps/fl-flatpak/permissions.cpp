@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "fld/i18n.h"
 #include "fld/ini.h"
 #include "fld/util.h"
 
@@ -9,29 +10,29 @@ namespace fp {
 
 const std::vector<PermItem> &perm_items() {
   static const std::vector<PermItem> items = {
-      {"shared", "network", "Network access"},
-      {"shared", "ipc", "Inter-process communication with the host"},
-      {"sockets", "wayland", "Wayland windowing system"},
-      {"sockets", "x11", "X11 windowing system"},
-      {"sockets", "fallback-x11", "X11 when Wayland is not available"},
-      {"sockets", "pulseaudio", "Sound (PulseAudio / PipeWire)"},
-      {"sockets", "session-bus", "All of the session bus"},
-      {"sockets", "system-bus", "All of the system bus"},
-      {"sockets", "ssh-auth", "SSH agent"},
-      {"sockets", "cups", "Printing system (CUPS)"},
-      {"sockets", "pcsc", "Smart cards"},
-      {"sockets", "gpg-agent", "GPG agent"},
-      {"devices", "dri", "GPU acceleration"},
-      {"devices", "input", "Input devices (joysticks)"},
-      {"devices", "usb", "USB devices"},
-      {"devices", "kvm", "Virtualization (KVM)"},
-      {"devices", "shm", "Shared memory"},
-      {"devices", "all", "All devices (webcams, game pads...)"},
-      {"features", "bluetooth", "Bluetooth"},
-      {"features", "devel", "Development syscalls (debuggers)"},
-      {"features", "multiarch", "Programs of other architectures"},
-      {"features", "canbus", "CAN bus sockets"},
-      {"features", "per-app-dev-shm", "Own /dev/shm"},
+      {"shared", "network", _("Network access")},
+      {"shared", "ipc", _("Inter-process communication with the host")},
+      {"sockets", "wayland", _("Wayland windowing system")},
+      {"sockets", "x11", _("X11 windowing system")},
+      {"sockets", "fallback-x11", _("X11 when Wayland is not available")},
+      {"sockets", "pulseaudio", _("Sound (PulseAudio / PipeWire)")},
+      {"sockets", "session-bus", _("All of the session bus")},
+      {"sockets", "system-bus", _("All of the system bus")},
+      {"sockets", "ssh-auth", _("SSH agent")},
+      {"sockets", "cups", _("Printing system (CUPS)")},
+      {"sockets", "pcsc", _("Smart cards")},
+      {"sockets", "gpg-agent", _("GPG agent")},
+      {"devices", "dri", _("GPU acceleration")},
+      {"devices", "input", _("Input devices (joysticks)")},
+      {"devices", "usb", _("USB devices")},
+      {"devices", "kvm", _("Virtualization (KVM)")},
+      {"devices", "shm", _("Shared memory")},
+      {"devices", "all", _("All devices (webcams, game pads...)")},
+      {"features", "bluetooth", _("Bluetooth")},
+      {"features", "devel", _("Development syscalls (debuggers)")},
+      {"features", "multiarch", _("Programs of other architectures")},
+      {"features", "canbus", _("CAN bus sockets")},
+      {"features", "per-app-dev-shm", _("Own /dev/shm")},
   };
   return items;
 }
@@ -177,22 +178,22 @@ std::string filesystem_label(const std::string &fs) {
   std::string base = fs_base(fs), mode;
   if (fs.size() > base.size()) mode = fs.substr(base.size() + 1);
   static const std::pair<const char *, const char *> names[] = {
-      {"host", "All files"},
-      {"host-os", "System libraries and programs"},
-      {"host-etc", "System configuration"},
-      {"home", "Home folder"},
-      {"xdg-desktop", "Desktop folder"},
-      {"xdg-documents", "Documents folder"},
-      {"xdg-download", "Downloads folder"},
-      {"xdg-music", "Music folder"},
-      {"xdg-pictures", "Pictures folder"},
-      {"xdg-videos", "Videos folder"},
-      {"xdg-public-share", "Public folder"},
-      {"xdg-templates", "Templates folder"},
-      {"xdg-config", "Configuration (~/.config)"},
-      {"xdg-cache", "Cache (~/.cache)"},
-      {"xdg-data", "Data (~/.local/share)"},
-      {"xdg-run", "Runtime folder"},
+      {"host", N_("All files")},
+      {"host-os", N_("System libraries and programs")},
+      {"host-etc", N_("System configuration")},
+      {"home", N_("Home folder")},
+      {"xdg-desktop", N_("Desktop folder")},
+      {"xdg-documents", N_("Documents folder")},
+      {"xdg-download", N_("Downloads folder")},
+      {"xdg-music", N_("Music folder")},
+      {"xdg-pictures", N_("Pictures folder")},
+      {"xdg-videos", N_("Videos folder")},
+      {"xdg-public-share", N_("Public folder")},
+      {"xdg-templates", N_("Templates folder")},
+      {"xdg-config", N_("Configuration (~/.config)")},
+      {"xdg-cache", N_("Cache (~/.cache)")},
+      {"xdg-data", N_("Data (~/.local/share)")},
+      {"xdg-run", N_("Runtime folder")},
   };
   std::string label = base;
   std::string head = base, tail;
@@ -202,9 +203,9 @@ std::string filesystem_label(const std::string &fs) {
     tail = base.substr(slash);
   }
   for (auto &n : names)
-    if (head == n.first) label = std::string(n.second) + (tail.empty() ? "" : " " + tail.substr(1));
-  if (mode == "ro") label += " (read only)";
-  else if (mode == "create") label += " (created if needed)";
+    if (head == n.first) label = std::string(_(n.second)) + (tail.empty() ? "" : " " + tail.substr(1));
+  if (mode == "ro") label += _(" (read only)");
+  else if (mode == "create") label += _(" (created if needed)");
   return label;
 }
 

@@ -1,4 +1,5 @@
 // fl-edit: text editor for fldesktop
+#include "fld/i18n.h"
 #include "edit_app.h"
 
 Fl_Double_Window *g_win;
@@ -187,10 +188,10 @@ void open_file(const std::string &p) {
 
 static bool save_as(Doc *d) {
   std::string start = d->path.empty() ? fld::home_dir() + "/" : d->path;
-  const char *f = fl_file_chooser("Save As", "*", start.c_str(), 0);
+  const char *f = fl_file_chooser(_("Save As"), "*", start.c_str(), 0);
   if (!f) return false;
   if (fld::file_exists(f) && fld::abs_path(f) != d->path &&
-      fl_choice("\"%s\" already exists. Replace it?", "Cancel", "Replace", nullptr, fld::basename(f).c_str()) != 1)
+      fl_choice(_("\"%s\" already exists. Replace it?"), _("Cancel"), _("Replace"), nullptr, fld::basename(f).c_str()) != 1)
     return false;
   if (!d->save(f)) return false;
   add_recent(d->path);
@@ -206,7 +207,7 @@ bool save(Doc *d) {
 static bool confirm_close(Doc *d) {
   if (!d->modified) return true;
   show_doc(d);
-  int c = fl_choice("Save changes to \"%s\" before closing?", "Cancel", "Save", "Don't Save",
+  int c = fl_choice(_("Save changes to \"%s\" before closing?"), _("Cancel"), _("Save"), _("Don't Save"),
                     d->display_name().c_str());
   if (c == 0) return false;
   if (c == 1) return save(d);
@@ -293,7 +294,7 @@ static void menu_cb(Fl_Widget *, void *v) {
     case 90: fld::spawn({fld::self_program("fl-edit"), "--new-window"}); break;
     case 2: {
       std::string dir = d && !d->path.empty() ? fld::dirname(d->path) : fld::home_dir();
-      Fl_File_Chooser fc(dir.c_str(), "*", Fl_File_Chooser::MULTI, "Open Files");
+      Fl_File_Chooser fc(dir.c_str(), "*", Fl_File_Chooser::MULTI, _("Open Files"));
       fc.show();
       while (fc.shown()) Fl::wait();
       for (int i = 1; i <= fc.count(); i++) if (fc.value(i)) open_file(fc.value(i));
@@ -303,7 +304,7 @@ static void menu_cb(Fl_Widget *, void *v) {
     case 4: if (d) save_as(d); break;
     case 5:
       if (d && !d->path.empty() &&
-          (!d->modified || fl_choice("Discard your changes and reload?", "Cancel", "Reload", nullptr) == 1))
+          (!d->modified || fl_choice("%s", _("Discard your changes and reload?"), _("Cancel"), _("Reload"), nullptr) == 1))
         d->load(d->path);
       break;
     case 6: if (d) close_doc(d); break;
@@ -359,7 +360,7 @@ static void menu_cb(Fl_Widget *, void *v) {
       update_status();
       break;
     case 44: S.restore_session = !S.restore_session; save_settings(); break;
-    case 50: fld::about_dialog("Text Editor", "fl-edit", "A text and code editor built with FLTK."); break;
+    case 50: fld::about_dialog(_("Text Editor"), "fl-edit", _("A text and code editor built with FLTK.")); break;
     case 60: if (d) { if (!d->path.empty()) fld::spawn({"fl-term", "--workdir", fld::dirname(d->path)}); else fld::spawn({"fl-term"}); } break;
   }
   if (d && id >= 10 && id < 20) update_status();
@@ -416,23 +417,24 @@ void sync_menus() {
 }
 
 static void rebuild_recent_menu() {
-  int idx = g_menu->find_index("&File/Open &Recent");
+  // the submenu's path as added in build_menu (translated)
+  const std::string recent = _("&File/Open &Recent");
+  int idx = g_menu->find_index(recent.c_str());
   if (idx < 0) return;
   g_menu->clear_submenu(idx);
   if (S.recent.empty()) {
-    g_menu->add("&File/Open &Recent/(empty)", 0, nullptr, nullptr, FL_MENU_INACTIVE);
+    g_menu->add((recent + "/" + _("(empty)")).c_str(), 0, nullptr, nullptr, FL_MENU_INACTIVE);
     return;
   }
   for (auto &r : S.recent) {
-    std::string label = "&File/Open &Recent/" + fld::tilde(r);
+    std::string name = fld::tilde(r);
     // escape menu path separators and shortcuts
     std::string esc;
-    for (size_t i = std::string("&File/Open &Recent/").size(); i < label.size(); i++) {
-      char c = label[i];
+    for (char c : name) {
       if (c == '/' || c == '\\' || c == '&' || c == '_' || c == '@') esc += '\\';
       esc += c;
     }
-    g_menu->add(("&File/Open &Recent/" + esc).c_str(), 0, recent_cb, (void *)strdup(r.c_str()));
+    g_menu->add((recent + "/" + esc).c_str(), 0, recent_cb, (void *)strdup(r.c_str()));
   }
 }
 
@@ -475,7 +477,7 @@ static void close_right(Doc *from) {
 static void doc_to_window(Doc *d) {
   if (doc_index(d) < 0) return;
   if (d->path.empty() || d->modified) {
-    if (fl_choice("\"%s\" has to be saved before it can move to a new window.", "Cancel", "Save", nullptr,
+    if (fl_choice(_("\"%s\" has to be saved before it can move to a new window."), _("Cancel"), _("Save"), nullptr,
                   d->display_name().c_str()) != 1 || !save(d))
       return;
   }
@@ -560,14 +562,14 @@ static void doc_moved_away(int i) {
 
 static void reload_doc(Doc *d) {
   if (d && !d->path.empty() &&
-      (!d->modified || fl_choice("Discard your changes and reload?", "Cancel", "Reload", nullptr) == 1))
+      (!d->modified || fl_choice("%s", _("Discard your changes and reload?"), _("Cancel"), _("Reload"), nullptr) == 1))
     d->load(d->path);
 }
 
 static void tab_menu(int i) {
   fld::Menu m;
   if (i < 0 || i >= (int)g_docs.size()) {
-    m.item("New", [] { new_doc(); }, 0, FL_CTRL + 'n');
+    m.item(_("New"), [] { new_doc(); }, 0, FL_CTRL + 'n');
     m.popup();
     return;
   }
@@ -575,26 +577,26 @@ static void tab_menu(int i) {
   if (d != current()) show_doc(d);
   int n = (int)g_docs.size();
   bool saved = !d->path.empty();
-  m.item("New", [] { new_doc(); }, 0, FL_CTRL + 'n').divider();
-  m.item("Save", [d] { later([d] { if (doc_index(d) >= 0) save(d); }); }, 0, FL_CTRL + 's');
-  m.item("Save As…", [d] { later([d] { if (doc_index(d) >= 0) save_as(d); }); }, 0, FL_CTRL + FL_SHIFT + 's');
-  m.item("Reload", [d] { later([d] { if (doc_index(d) >= 0) reload_doc(d); }); }, saved ? 0 : FL_MENU_INACTIVE);
+  m.item(_("New"), [] { new_doc(); }, 0, FL_CTRL + 'n').divider();
+  m.item(_("Save"), [d] { later([d] { if (doc_index(d) >= 0) save(d); }); }, 0, FL_CTRL + 's');
+  m.item(_("Save As…"), [d] { later([d] { if (doc_index(d) >= 0) save_as(d); }); }, 0, FL_CTRL + FL_SHIFT + 's');
+  m.item(_("Reload"), [d] { later([d] { if (doc_index(d) >= 0) reload_doc(d); }); }, saved ? 0 : FL_MENU_INACTIVE);
   m.divider();
-  m.item("Copy Path", [d] { Fl::copy(d->path.c_str(), (int)d->path.size(), 1); }, saved ? 0 : FL_MENU_INACTIVE);
-  m.item("Open Containing Folder", [d] { fld::spawn({"fl-files", fld::dirname(d->path)}); }, saved ? 0 : FL_MENU_INACTIVE);
-  m.item("Open Terminal Here", [d] {
+  m.item(_("Copy Path"), [d] { Fl::copy(d->path.c_str(), (int)d->path.size(), 1); }, saved ? 0 : FL_MENU_INACTIVE);
+  m.item(_("Open Containing Folder"), [d] { fld::spawn({"fl-files", fld::dirname(d->path)}); }, saved ? 0 : FL_MENU_INACTIVE);
+  m.item(_("Open Terminal Here"), [d] {
     if (!d->path.empty()) fld::spawn({"fl-term", "--workdir", fld::dirname(d->path)});
     else fld::spawn({"fl-term"});
   });
   m.divider();
-  m.item("Move Tab Left", [i] { fld::move_element(g_docs, i, i - 1); refresh_tabbar(); }, i > 0 ? 0 : FL_MENU_INACTIVE);
-  m.item("Move Tab Right", [i] { fld::move_element(g_docs, i, i + 1); refresh_tabbar(); },
+  m.item(_("Move Tab Left"), [i] { fld::move_element(g_docs, i, i - 1); refresh_tabbar(); }, i > 0 ? 0 : FL_MENU_INACTIVE);
+  m.item(_("Move Tab Right"), [i] { fld::move_element(g_docs, i, i + 1); refresh_tabbar(); },
          i + 1 < n ? 0 : FL_MENU_INACTIVE);
-  m.item("Move to New Window", [d] { later([d] { doc_to_window(d); }); }, n > 1 ? 0 : FL_MENU_INACTIVE);
+  m.item(_("Move to New Window"), [d] { later([d] { doc_to_window(d); }); }, n > 1 ? 0 : FL_MENU_INACTIVE);
   m.divider();
-  m.item("Close", [d] { later([d] { if (doc_index(d) >= 0) close_doc(d); }); }, 0, FL_CTRL + 'w');
-  m.item("Close Others", [d] { later([d] { if (doc_index(d) >= 0) close_others(d); }); }, n > 1 ? 0 : FL_MENU_INACTIVE);
-  m.item("Close Tabs to the Right", [d] { later([d] { if (doc_index(d) >= 0) close_right(d); }); },
+  m.item(_("Close"), [d] { later([d] { if (doc_index(d) >= 0) close_doc(d); }); }, 0, FL_CTRL + 'w');
+  m.item(_("Close Others"), [d] { later([d] { if (doc_index(d) >= 0) close_others(d); }); }, n > 1 ? 0 : FL_MENU_INACTIVE);
+  m.item(_("Close Tabs to the Right"), [d] { later([d] { if (doc_index(d) >= 0) close_right(d); }); },
          i + 1 < n ? 0 : FL_MENU_INACTIVE);
   m.popup();
 }
@@ -617,28 +619,28 @@ void editor_menu(Doc *d) {
         d->buf->replace(wa, wb, s.c_str());
         d->ed->insert_position(wa + (int)s.size());
       });
-    if (sug.empty()) m.item("(no suggestions)", [] {}, FL_MENU_INACTIVE);
+    if (sug.empty()) m.item(_("(no suggestions)"), [] {}, FL_MENU_INACTIVE);
     m.divider();
-    m.item(("Add \"" + fld::escape_at(word) + "\" to the Dictionary").c_str(), [word] {
+    m.item(fld::format(_("Add \"%s\" to the Dictionary"), {fld::escape_at(word)}).c_str(), [word] {
       checker()->add_to_dictionary(word);
       for (Doc *x : g_docs) x->rehighlight();
     });
-    m.item("Ignore", [word] {
+    m.item(_("Ignore"), [word] {
       checker()->ignore(word);
       for (Doc *x : g_docs) x->rehighlight();
     }).divider();
   }
 #endif
-  m.item("Undo", run(10), b->can_undo() ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'z');
-  m.item("Redo", run(11), b->can_redo() ? 0 : FL_MENU_INACTIVE, FL_CTRL + FL_SHIFT + 'z').divider();
-  m.item("Cut", run(12), sel ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'x');
-  m.item("Copy", run(13), sel ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'c');
-  m.item("Paste", run(14), 0, FL_CTRL + 'v');
-  m.item("Delete", [d] { Fl_Text_Editor::kf_delete(0, d->ed); }, sel ? 0 : FL_MENU_INACTIVE).divider();
-  m.item("Select All", run(15), 0, FL_CTRL + 'a').divider();
-  m.item("Find…", [run] { later(run(16)); }, 0, FL_CTRL + 'f');
-  m.item("Replace…", [run] { later(run(19)); }, 0, FL_CTRL + 'h');
-  m.item("Go to Line…", [run] { later(run(20)); }, 0, FL_CTRL + 'g');
+  m.item(_("Undo"), run(10), b->can_undo() ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'z');
+  m.item(_("Redo"), run(11), b->can_redo() ? 0 : FL_MENU_INACTIVE, FL_CTRL + FL_SHIFT + 'z').divider();
+  m.item(_("Cut"), run(12), sel ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'x');
+  m.item(_("Copy"), run(13), sel ? 0 : FL_MENU_INACTIVE, FL_CTRL + 'c');
+  m.item(_("Paste"), run(14), 0, FL_CTRL + 'v');
+  m.item(_("Delete"), [d] { Fl_Text_Editor::kf_delete(0, d->ed); }, sel ? 0 : FL_MENU_INACTIVE).divider();
+  m.item(_("Select All"), run(15), 0, FL_CTRL + 'a').divider();
+  m.item(_("Find…"), [run] { later(run(16)); }, 0, FL_CTRL + 'f');
+  m.item(_("Replace…"), [run] { later(run(19)); }, 0, FL_CTRL + 'h');
+  m.item(_("Go to Line…"), [run] { later(run(20)); }, 0, FL_CTRL + 'g');
   m.popup();
   update_status();
 }
@@ -682,76 +684,81 @@ int main(int argc, char **argv) {
   load_settings();
   make_styles();
   const int W = 900, H = 640, MH = 28, SH = 24;
-  g_win = new EditorWindow(W, H, "Text Editor");
+  g_win = new EditorWindow(W, H, _("Text Editor"));
   g_menu = new fld::MenuBar(0, 0, W, MH);
   g_menu->box(FL_FLAT_BOX);
-  g_menu->add("&File/&New", FL_CTRL + 'n', menu_cb, (void *)1);
-  g_menu->add("&File/New &Window", FL_CTRL + FL_SHIFT + 'n', menu_cb, (void *)90);
-  g_menu->add("&File/&Open…", FL_CTRL + 'o', menu_cb, (void *)2);
-  g_menu->add("&File/Open &Recent", 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER);
-  g_menu->add("&File/&Save", FL_CTRL + 's', menu_cb, (void *)3);
-  g_menu->add("&File/Save &As…", FL_CTRL + FL_SHIFT + 's', menu_cb, (void *)4);
-  g_menu->add("&File/Re&load", 0, menu_cb, (void *)5, FL_MENU_DIVIDER);
-  g_menu->add("&File/Open &Terminal Here", 0, menu_cb, (void *)60, FL_MENU_DIVIDER);
-  g_menu->add("&File/&Close Tab", FL_CTRL + 'w', menu_cb, (void *)6);
-  g_menu->add("&File/&Quit", FL_CTRL + 'q', menu_cb, (void *)7);
-  g_menu->add("&Edit/&Undo", FL_CTRL + 'z', menu_cb, (void *)10);
-  g_menu->add("&Edit/&Redo", FL_CTRL + FL_SHIFT + 'z', menu_cb, (void *)11, FL_MENU_DIVIDER);
-  g_menu->add("&Edit/Cu&t", FL_CTRL + 'x', menu_cb, (void *)12);
-  g_menu->add("&Edit/&Copy", FL_CTRL + 'c', menu_cb, (void *)13);
-  g_menu->add("&Edit/&Paste", FL_CTRL + 'v', menu_cb, (void *)14);
-  g_menu->add("&Edit/Select &All", FL_CTRL + 'a', menu_cb, (void *)15, FL_MENU_DIVIDER);
-  g_menu->add("&Edit/&Find…", FL_CTRL + 'f', menu_cb, (void *)16);
-  g_menu->add("&Edit/Find &Next", FL_F + 3, menu_cb, (void *)17);
-  g_menu->add("&Edit/Find Pre&vious", FL_SHIFT + FL_F + 3, menu_cb, (void *)18);
-  g_menu->add("&Edit/R&eplace…", FL_CTRL + 'h', menu_cb, (void *)19);
-  g_menu->add("&Edit/&Go to Line…", FL_CTRL + 'g', menu_cb, (void *)20, FL_MENU_DIVIDER);
-  g_menu->add("&Edit/Add Next &Occurrence", FL_CTRL + 'd', menu_cb, (void *)21);
-  g_menu->add("&Edit/Add Caret A&bove", FL_CTRL + FL_ALT + FL_Up, menu_cb, (void *)22);
-  g_menu->add("&Edit/Add Caret Be&low", FL_CTRL + FL_ALT + FL_Down, menu_cb, (void *)23);
-  g_menu->add("&Code/&Complete", FL_CTRL + ' ', menu_cb, (void *)24);
-  g_menu->add("&Code/Go to &Definition", FL_F + 12, menu_cb, (void *)25);
-  g_menu->add("&Code/&Rename Symbol…", FL_F + 2, menu_cb, (void *)29);
-  g_menu->add("&Code/&Format Document", FL_CTRL + FL_SHIFT + 'i', menu_cb, (void *)28, FL_MENU_DIVIDER);
-  g_menu->add("&Code/&Next Problem", FL_F + 8, menu_cb, (void *)26);
-  g_menu->add("&Code/&Previous Problem", FL_SHIFT + FL_F + 8, menu_cb, (void *)27, FL_MENU_DIVIDER);
-  g_menu->add("&Code/&Language Servers", 0, menu_cb, (void *)43, FL_MENU_TOGGLE | (S.lsp ? FL_MENU_VALUE : 0));
-  g_menu->add("&View/&Line Numbers", 0, menu_cb, (void *)30, FL_MENU_TOGGLE | (S.line_numbers ? FL_MENU_VALUE : 0));
-  g_menu->add("&View/&Word Wrap", FL_ALT + 'z', menu_cb, (void *)31, FL_MENU_TOGGLE | (S.wrap ? FL_MENU_VALUE : 0));
-  g_menu->add("&View/&Syntax Highlighting", 0, menu_cb, (void *)32, FL_MENU_TOGGLE | (S.highlight ? FL_MENU_VALUE : 0));
-  g_menu->add("&View/&Highlight Matching Brackets", 0, menu_cb, (void *)41, FL_MENU_TOGGLE | (S.brackets ? FL_MENU_VALUE : 0));
-  g_menu->add("&View/&Minimap", 0, menu_cb, (void *)42, FL_MENU_TOGGLE | (S.minimap ? FL_MENU_VALUE : 0));
-  g_menu->add("&View/&Git Changes", 0, menu_cb, (void *)46, FL_MENU_TOGGLE | (S.git_gutter ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&File/&New"), FL_CTRL + 'n', menu_cb, (void *)1);
+  g_menu->add(_("&File/New &Window"), FL_CTRL + FL_SHIFT + 'n', menu_cb, (void *)90);
+  g_menu->add(_("&File/&Open…"), FL_CTRL + 'o', menu_cb, (void *)2);
+  g_menu->add(_("&File/Open &Recent"), 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER);
+  g_menu->add(_("&File/&Save"), FL_CTRL + 's', menu_cb, (void *)3);
+  g_menu->add(_("&File/Save &As…"), FL_CTRL + FL_SHIFT + 's', menu_cb, (void *)4);
+  g_menu->add(_("&File/Re&load"), 0, menu_cb, (void *)5, FL_MENU_DIVIDER);
+  g_menu->add(_("&File/Open &Terminal Here"), 0, menu_cb, (void *)60, FL_MENU_DIVIDER);
+  g_menu->add(_("&File/&Close Tab"), FL_CTRL + 'w', menu_cb, (void *)6);
+  g_menu->add(_("&File/&Quit"), FL_CTRL + 'q', menu_cb, (void *)7);
+  g_menu->add(_("&Edit/&Undo"), FL_CTRL + 'z', menu_cb, (void *)10);
+  g_menu->add(_("&Edit/&Redo"), FL_CTRL + FL_SHIFT + 'z', menu_cb, (void *)11, FL_MENU_DIVIDER);
+  g_menu->add(_("&Edit/Cu&t"), FL_CTRL + 'x', menu_cb, (void *)12);
+  g_menu->add(_("&Edit/&Copy"), FL_CTRL + 'c', menu_cb, (void *)13);
+  g_menu->add(_("&Edit/&Paste"), FL_CTRL + 'v', menu_cb, (void *)14);
+  g_menu->add(_("&Edit/Select &All"), FL_CTRL + 'a', menu_cb, (void *)15, FL_MENU_DIVIDER);
+  g_menu->add(_("&Edit/&Find…"), FL_CTRL + 'f', menu_cb, (void *)16);
+  g_menu->add(_("&Edit/Find &Next"), FL_F + 3, menu_cb, (void *)17);
+  g_menu->add(_("&Edit/Find Pre&vious"), FL_SHIFT + FL_F + 3, menu_cb, (void *)18);
+  g_menu->add(_("&Edit/R&eplace…"), FL_CTRL + 'h', menu_cb, (void *)19);
+  g_menu->add(_("&Edit/&Go to Line…"), FL_CTRL + 'g', menu_cb, (void *)20, FL_MENU_DIVIDER);
+  g_menu->add(_("&Edit/Add Next &Occurrence"), FL_CTRL + 'd', menu_cb, (void *)21);
+  g_menu->add(_("&Edit/Add Caret A&bove"), FL_CTRL + FL_ALT + FL_Up, menu_cb, (void *)22);
+  g_menu->add(_("&Edit/Add Caret Be&low"), FL_CTRL + FL_ALT + FL_Down, menu_cb, (void *)23);
+  g_menu->add(_("&Code/&Complete"), FL_CTRL + ' ', menu_cb, (void *)24);
+  g_menu->add(_("&Code/Go to &Definition"), FL_F + 12, menu_cb, (void *)25);
+  g_menu->add(_("&Code/&Rename Symbol…"), FL_F + 2, menu_cb, (void *)29);
+  g_menu->add(_("&Code/&Format Document"), FL_CTRL + FL_SHIFT + 'i', menu_cb, (void *)28, FL_MENU_DIVIDER);
+  g_menu->add(_("&Code/&Next Problem"), FL_F + 8, menu_cb, (void *)26);
+  g_menu->add(_("&Code/&Previous Problem"), FL_SHIFT + FL_F + 8, menu_cb, (void *)27, FL_MENU_DIVIDER);
+  g_menu->add(_("&Code/&Language Servers"), 0, menu_cb, (void *)43, FL_MENU_TOGGLE | (S.lsp ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&View/&Line Numbers"), 0, menu_cb, (void *)30, FL_MENU_TOGGLE | (S.line_numbers ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&View/&Word Wrap"), FL_ALT + 'z', menu_cb, (void *)31, FL_MENU_TOGGLE | (S.wrap ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&View/&Syntax Highlighting"), 0, menu_cb, (void *)32, FL_MENU_TOGGLE | (S.highlight ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&View/&Highlight Matching Brackets"), 0, menu_cb, (void *)41, FL_MENU_TOGGLE | (S.brackets ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&View/&Minimap"), 0, menu_cb, (void *)42, FL_MENU_TOGGLE | (S.minimap ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&View/&Git Changes"), 0, menu_cb, (void *)46, FL_MENU_TOGGLE | (S.git_gutter ? FL_MENU_VALUE : 0));
 #ifdef FLD_HAVE_SPELL
-  g_menu->add("&View/Check S&pelling", FL_F + 7, menu_cb, (void *)45, FL_MENU_TOGGLE | (S.spell ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&View/Check S&pelling"), FL_F + 7, menu_cb, (void *)45, FL_MENU_TOGGLE | (S.spell ? FL_MENU_VALUE : 0));
 #endif
-  g_menu->add("&View/&Language/&Automatic", 0, language_cb, (void *)-1L, FL_MENU_RADIO | FL_MENU_DIVIDER);
+  // the submenus' paths come from their translated first items
+  auto submenu = [](const char *first) { std::string p = first; return p.substr(0, p.rfind('/') + 1); };
+  const char *lang_auto = _("&View/&Language/&Automatic");
+  const std::string lang_menu = submenu(lang_auto);
+  g_menu->add(lang_auto, 0, language_cb, (void *)-1L, FL_MENU_RADIO | FL_MENU_DIVIDER);
   for (auto l : syntax::all_languages()) {
-    std::string label = std::string("&View/&Language/") + syntax::language_name(l);
     std::string esc;
-    for (char c : label.substr(16)) {
-      if (c == '/' || c == '\\' || c == '&' || c == '_' || c == '@') esc += '\\';
-      esc += c;
+    for (const char *c = _(syntax::language_name(l)); *c; c++) {
+      if (*c == '/' || *c == '\\' || *c == '&' || *c == '_' || *c == '@') esc += '\\';
+      esc += *c;
     }
-    g_menu->add((label.substr(0, 16) + esc).c_str(), 0, language_cb, (void *)(long)l, FL_MENU_RADIO);
+    g_menu->add((lang_menu + esc).c_str(), 0, language_cb, (void *)(long)l, FL_MENU_RADIO);
   }
-  g_menu->add("&View/&Color Theme/&Automatic", 0, theme_cb, (void *)-1L, FL_MENU_RADIO | FL_MENU_DIVIDER);
+  const char *theme_auto = _("&View/&Color Theme/&Automatic");
+  const std::string theme_menu = submenu(theme_auto);
+  g_menu->add(theme_auto, 0, theme_cb, (void *)-1L, FL_MENU_RADIO | FL_MENU_DIVIDER);
   for (size_t i = 0; i < syntax::themes().size(); i++) {
     g_theme_ids.push_back(syntax::themes()[i].id);
-    g_menu->add((std::string("&View/&Color Theme/") + syntax::themes()[i].name).c_str(), 0, theme_cb, (void *)(long)i,
+    g_menu->add((theme_menu + syntax::themes()[i].name).c_str(), 0, theme_cb, (void *)(long)i,
                 FL_MENU_RADIO | (i + 1 == syntax::themes().size() ? FL_MENU_DIVIDER : 0));
   }
-  g_menu->add("&View/Zoom &In", FL_CTRL + '=', menu_cb, (void *)33);
-  g_menu->add("&View/Zoom &Out", FL_CTRL + '-', menu_cb, (void *)34);
-  g_menu->add("&View/&Normal Size", FL_CTRL + '0', menu_cb, (void *)35);
-  g_menu->add("&Options/Insert &Spaces for Tab", 0, menu_cb, (void *)36, FL_MENU_TOGGLE | (S.spaces ? FL_MENU_VALUE : 0));
-  g_menu->add("&Options/&Auto Indent", 0, menu_cb, (void *)37, FL_MENU_TOGGLE | (S.auto_indent ? FL_MENU_VALUE : 0));
-  g_menu->add("&Options/&Reopen Files at Start", 0, menu_cb, (void *)44,
+  g_menu->add(_("&View/Zoom &In"), FL_CTRL + '=', menu_cb, (void *)33);
+  g_menu->add(_("&View/Zoom &Out"), FL_CTRL + '-', menu_cb, (void *)34);
+  g_menu->add(_("&View/&Normal Size"), FL_CTRL + '0', menu_cb, (void *)35);
+  g_menu->add(_("&Options/Insert &Spaces for Tab"), 0, menu_cb, (void *)36, FL_MENU_TOGGLE | (S.spaces ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&Options/&Auto Indent"), 0, menu_cb, (void *)37, FL_MENU_TOGGLE | (S.auto_indent ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&Options/&Reopen Files at Start"), 0, menu_cb, (void *)44,
               FL_MENU_TOGGLE | (S.restore_session ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER);
-  g_menu->add("&Options/Tab Width/2", 0, menu_cb, (void *)38, FL_MENU_RADIO | (S.tab_width == 2 ? FL_MENU_VALUE : 0));
-  g_menu->add("&Options/Tab Width/4", 0, menu_cb, (void *)39, FL_MENU_RADIO | (S.tab_width == 4 ? FL_MENU_VALUE : 0));
-  g_menu->add("&Options/Tab Width/8", 0, menu_cb, (void *)40, FL_MENU_RADIO | (S.tab_width == 8 ? FL_MENU_VALUE : 0));
-  g_menu->add("&Help/&About", 0, menu_cb, (void *)50);
+  g_menu->add(_("&Options/Tab Width/2"), 0, menu_cb, (void *)38, FL_MENU_RADIO | (S.tab_width == 2 ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&Options/Tab Width/4"), 0, menu_cb, (void *)39, FL_MENU_RADIO | (S.tab_width == 4 ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&Options/Tab Width/8"), 0, menu_cb, (void *)40, FL_MENU_RADIO | (S.tab_width == 8 ? FL_MENU_VALUE : 0));
+  g_menu->add(_("&Help/&About"), 0, menu_cb, (void *)50);
   rebuild_recent_menu();
 
   const int TH = fld::TabBar::preferred_height();

@@ -90,7 +90,7 @@ public:
                    wm.ini.get_bool("accessibility", "sticky_keys", false));
     int bms = wm.ini.get_int("accessibility", "bounce_keys", 0);
     f.row("", 28, wx, wy, ww);
-    const char *blabel = "Bounce keys: ignore repeats within";
+    const char *blabel = _("Bounce keys: ignore repeats within");
     fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
     int bw = (int)fl_width(blabel) + 34; // the label grows with the text size
     bounce = new fld::CheckButton(wx, wy, bw, 28, blabel);

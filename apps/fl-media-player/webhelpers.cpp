@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "webhelpers.h"
 
 #include <FL/Fl.H>
@@ -48,7 +49,7 @@ std::string sha256_of_file(const std::string &path) {
 // curl: everything a desktop has, and it follows GitHub's redirects
 bool fetch(const std::string &url, std::string &out, std::string &err, bool api = false) {
   if (fld::which("curl").empty()) {
-    err = "curl is not installed";
+    err = _("curl is not installed");
     return false;
   }
   std::vector<std::string> cmd = {"curl", "-fsSL", "--max-time", "300", "--retry", "2"};
@@ -59,7 +60,7 @@ bool fetch(const std::string &url, std::string &out, std::string &err, bool api 
   cmd.push_back(url);
   int rc = fld::run_capture(cmd, out);
   if (rc != 0) {
-    err = "the download from " + url + " failed (curl exit status " + std::to_string(rc) + ")";
+    err = fld::format(_("the download from %1 failed (curl exit status %2)"), {url, std::to_string(rc)});
     return false;
   }
   return true;
@@ -67,13 +68,13 @@ bool fetch(const std::string &url, std::string &out, std::string &err, bool api 
 
 // verified, then swapped in at once (a running yt-dlp keeps its old file)
 std::string install(const std::string &data, const std::string &path, const std::string &sum) {
-  if (sha256_of(data) != sum) return "the download is damaged (wrong checksum), so it was not installed";
+  if (sha256_of(data) != sum) return _("the download is damaged (wrong checksum), so it was not installed");
   fld::mkdir_p(bin_dir(), 0700);
   std::string tmp = path + ".new";
-  if (!fld::write_file(tmp, data)) return "could not save it to " + tmp;
+  if (!fld::write_file(tmp, data)) return fld::format(_("could not save it to %s"), {tmp});
   if (chmod(tmp.c_str(), 0755) != 0 || rename(tmp.c_str(), path.c_str()) != 0) {
     unlink(tmp.c_str());
-    return "could not install it to " + path;
+    return fld::format(_("could not install it to %s"), {path});
   }
   return "";
 }
@@ -165,11 +166,11 @@ void update(std::function<void(bool, bool, const std::string &)> done) {
     } else {
       std::string sums;
       if (!fetch(std::string(kYtdlpBase) + "SHA2-256SUMS", sums, err)) {
-        errors.push_back("could not check for a new yt-dlp: " + err);
+        errors.push_back(fld::format(_("could not check for a new yt-dlp: %s"), {err}));
       } else {
         std::string sum = sha256_in_sums(sums, "yt-dlp");
         if (sum.empty()) {
-          errors.push_back("could not check for a new yt-dlp: the checksum list has an unexpected format");
+          errors.push_back(_("could not check for a new yt-dlp: the checksum list has an unexpected format"));
         } else if (sha256_of_file(managed_ytdlp()) != sum) {
           std::string data;
           if (!fetch(std::string(kYtdlpBase) + "yt-dlp", data, err)) errors.push_back("yt-dlp: " + err);
@@ -184,9 +185,9 @@ void update(std::function<void(bool, bool, const std::string &)> done) {
     if (!asset.empty()) {
       std::string json, tag, sum, url;
       if (!fetch(kQjsApi, json, err, true)) {
-        errors.push_back("could not check for a new QuickJS-ng: " + err);
+        errors.push_back(fld::format(_("could not check for a new QuickJS-ng: %s"), {err}));
       } else if (!qjs_release_asset(json, asset, tag, sum, url)) {
-        errors.push_back("could not check for a new QuickJS-ng: the release information has an unexpected format");
+        errors.push_back(_("could not check for a new QuickJS-ng: the release information has an unexpected format"));
       } else if (sha256_of_file(managed_qjs()) == sum) {
         s.qjs_version = tag;
       } else {
@@ -207,7 +208,7 @@ void update(std::function<void(bool, bool, const std::string &)> done) {
         g_versions.erase(managed_ytdlp());
       }
       std::string v = version_of(managed_ytdlp());
-      if (v.empty()) errors.push_back("the downloaded yt-dlp does not run: is Python 3.10 or newer installed?");
+      if (v.empty()) errors.push_back(_("the downloaded yt-dlp does not run: is Python 3.10 or newer installed?"));
       else s.ytdlp_version = v;
     }
     if (errors.empty()) s.checked = (long long)time(nullptr);

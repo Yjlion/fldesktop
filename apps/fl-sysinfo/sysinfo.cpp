@@ -1,4 +1,6 @@
+#include "fld/i18n.h"
 #include "sysinfo.h"
+#include <fld/i18n.h>
 #include <fld/util.h>
 
 #include <dirent.h>
@@ -126,7 +128,7 @@ std::string human_size(uint64_t bytes) {
     u++;
   }
   char buf[64];
-  if (u == 0) snprintf(buf, sizeof buf, "%llu bytes", (unsigned long long)bytes);
+  if (u == 0) snprintf(buf, sizeof buf, _("%llu bytes"), (unsigned long long)bytes);
   else snprintf(buf, sizeof buf, v < 10 ? "%.1f %s" : "%.0f %s", v, units[u]);
   return buf;
 }
@@ -210,7 +212,7 @@ std::string cpu_summary(const std::string &root) {
   std::string t;
   read_file(root + "/proc/cpuinfo", t);
   CpuInfo ci = parse_cpuinfo(t);
-  std::string m = ci.model.empty() ? "Unknown processor" : ci.model;
+  std::string m = ci.model.empty() ? _("Unknown processor") : ci.model;
   return ci.logical > 1 ? m + " × " + std::to_string(ci.logical) : m;
 }
 
@@ -305,7 +307,7 @@ std::string format_uptime(double seconds) {
   unit(d, "day");
   unit(h, "hour");
   if (d == 0) unit(m, "minute");
-  return parts.empty() ? "less than a minute" : join(parts, ", ");
+  return parts.empty() ? _("less than a minute") : join(parts, ", ");
 }
 
 void IdDatabase::parse(const std::string &text) {
@@ -379,40 +381,40 @@ std::string pci_class_name(unsigned cls) {
   switch (base) {
     case 0x01:
       switch (sub) {
-        case 0x01: return "IDE controller";
-        case 0x04: return "RAID controller";
-        case 0x06: return "SATA controller";
-        case 0x08: return "NVMe controller";
+        case 0x01: return _("IDE controller");
+        case 0x04: return _("RAID controller");
+        case 0x06: return _("SATA controller");
+        case 0x08: return _("NVMe controller");
       }
-      return "Storage controller";
-    case 0x02: return sub == 0x80 ? "Network controller" : sub == 0x00 ? "Ethernet controller" : "Network controller";
-    case 0x03: return sub == 0x00 ? "VGA compatible controller" : sub == 0x02 ? "3D controller" : "Display controller";
-    case 0x04: return sub == 0x03 ? "Audio device" : "Multimedia controller";
-    case 0x05: return "Memory controller";
+      return _("Storage controller");
+    case 0x02: return sub == 0x80 ? _("Network controller") : sub == 0x00 ? _("Ethernet controller") : _("Network controller");
+    case 0x03: return sub == 0x00 ? _("VGA compatible controller") : sub == 0x02 ? _("3D controller") : _("Display controller");
+    case 0x04: return sub == 0x03 ? _("Audio device") : _("Multimedia controller");
+    case 0x05: return _("Memory controller");
     case 0x06:
       switch (sub) {
-        case 0x00: return "Host bridge";
-        case 0x01: return "ISA bridge";
-        case 0x04: return "PCI bridge";
+        case 0x00: return _("Host bridge");
+        case 0x01: return _("ISA bridge");
+        case 0x04: return _("PCI bridge");
       }
-      return "Bridge";
-    case 0x07: return "Communication controller";
-    case 0x08: return "System peripheral";
-    case 0x09: return "Input device controller";
+      return _("Bridge");
+    case 0x07: return _("Communication controller");
+    case 0x08: return _("System peripheral");
+    case 0x09: return _("Input device controller");
     case 0x0c:
       switch (sub) {
-        case 0x03: return "USB controller";
-        case 0x05: return "SMBus";
-        case 0x0a: return "Thunderbolt controller";
+        case 0x03: return _("USB controller");
+        case 0x05: return _("SMBus");
+        case 0x0a: return _("Thunderbolt controller");
       }
-      return "Serial bus controller";
-    case 0x0d: return "Wireless controller";
-    case 0x10: return "Encryption controller";
-    case 0x11: return "Signal processing controller";
-    case 0x12: return "Processing accelerator";
-    case 0x13: return "Non-essential instrumentation";
+      return _("Serial bus controller");
+    case 0x0d: return _("Wireless controller");
+    case 0x10: return _("Encryption controller");
+    case 0x11: return _("Signal processing controller");
+    case 0x12: return _("Processing accelerator");
+    case 0x13: return _("Non-essential instrumentation");
   }
-  return "Device";
+  return _("Device");
 }
 
 int battery_health(uint64_t full, uint64_t design) {
@@ -423,65 +425,65 @@ int battery_health(uint64_t full, uint64_t design) {
 // ---- pages ---------------------------------------------------------------------
 
 Page overview(const std::string &root) {
-  Page p{"overview", "Overview", "computer", {}};
-  Group sys{"System", {}};
+  Page p{"overview", _("Overview"), "computer", {}};
+  Group sys{_("System"), {}};
   std::string vendor = dmi(root, "sys_vendor"), product = dmi(root, "product_name"),
               version = dmi(root, "product_version");
   std::string computer = vendor + (vendor.empty() || product.empty() ? "" : " ") + product;
   if (!version.empty() && product.find(version) == std::string::npos && version.size() < 24)
     computer += " (" + version + ")";
-  add(sys, "Computer", computer);
-  add(sys, "Operating system", os_pretty(root));
+  add(sys, _("Computer"), computer);
+  add(sys, _("Operating system"), os_pretty(root));
   struct utsname u;
   if (root.empty() && uname(&u) == 0) {
-    add(sys, "Kernel", std::string(u.sysname) + " " + u.release);
-    add(sys, "Architecture", u.machine);
+    add(sys, _("Kernel"), std::string(u.sysname) + " " + u.release);
+    add(sys, _("Architecture"), u.machine);
   } else {
-    add(sys, "Kernel", read_line(root + "/proc/sys/kernel/osrelease"));
+    add(sys, _("Kernel"), read_line(root + "/proc/sys/kernel/osrelease"));
   }
-  add(sys, "Desktop", std::string("fldesktop ") + FLD_VERSION);
+  add(sys, _("Desktop"), std::string("fldesktop ") + FLD_VERSION);
   if (root.empty()) {
     const char *st = getenv("XDG_SESSION_TYPE");
     std::string session = st && *st ? st : getenv("WAYLAND_DISPLAY") ? "wayland" : getenv("DISPLAY") ? "x11" : "";
     if (session == "wayland") session = "Wayland";
     else if (session == "x11") session = "X11";
-    add(sys, "Session", session);
+    add(sys, _("Session"), session);
     char host[256] = "";
     gethostname(host, sizeof host - 1);
-    add(sys, "Computer name", host);
-  } else add(sys, "Computer name", read_line(root + "/proc/sys/kernel/hostname"));
+    add(sys, _("Computer name"), host);
+  } else add(sys, _("Computer name"), read_line(root + "/proc/sys/kernel/hostname"));
   std::string up = read_line(root + "/proc/uptime");
-  if (!up.empty()) add(sys, "Running for", format_uptime(atof(up.c_str())));
+  if (!up.empty()) add(sys, _("Running for"), format_uptime(atof(up.c_str())));
   add_group(p, sys);
 
-  Group hw{"Hardware", {}};
-  add(hw, "Processor", cpu_summary(root));
+  Group hw{_("Hardware"), {}};
+  add(hw, _("Processor"), cpu_summary(root));
   std::string mt;
   read_file(root + "/proc/meminfo", mt);
   auto mem = parse_meminfo(mt);
-  if (mem["MemTotal"]) add(hw, "Memory", human_size(mem["MemTotal"]));
+  if (mem["MemTotal"]) add(hw, _("Memory"), human_size(mem["MemTotal"]));
   std::vector<std::string> g;
   for (auto &gp : gpus(root)) g.push_back(gp.name);
-  add(hw, "Graphics", join(g, "\n"));
+  add(hw, _("Graphics"), join(g, "\n"));
   struct statvfs v;
   if (statvfs((root.empty() ? "/" : root.c_str()), &v) == 0) {
     uint64_t total = (uint64_t)v.f_blocks * v.f_frsize, avail = (uint64_t)v.f_bavail * v.f_frsize;
-    add(hw, "Disk", human_size(total) + " (" + human_size(avail) + " free)");
+    add(hw, _("Disk"), fld::format(_("%s (%s free)"), {human_size(total), human_size(avail)}));
   }
   add_group(p, hw);
 
-  Group fw{"Firmware", {}};
+  Group fw{_("Firmware"), {}};
   std::string bios = dmi(root, "bios_vendor");
   std::string bv = dmi(root, "bios_version"), bd = dmi(root, "bios_date");
-  add(fw, "BIOS", bios + (bv.empty() ? "" : " " + bv) + (bd.empty() ? "" : ", " + bd));
-  add(fw, "Mainboard", dmi(root, "board_vendor") + (dmi(root, "board_name").empty() ? "" : " " + dmi(root, "board_name")));
-  add(fw, "Boot", exists(root + "/sys/firmware/efi") ? "UEFI" : (bios.empty() ? "" : "BIOS (legacy)"));
+  add(fw, _("BIOS"), bios + (bv.empty() ? "" : " " + bv) + (bd.empty() ? "" : ", " + bd));
+  add(fw, _("Mainboard"), dmi(root, "board_vendor") + (dmi(root, "board_name").empty() ? "" : " " + dmi(root, "board_name")));
+  add(fw, _("Boot"), exists(root + "/sys/firmware/efi") ? "UEFI" : (bios.empty() ? "" : _("BIOS (legacy)")));
   add_group(p, fw);
   return p;
 }
 
 Page processor(const std::string &root) {
-  Page p{"processor", "Processor", "cpu", {}};
+  Page p{"processor", _("Processor"), "cpu", {}};
   std::string t;
   read_file(root + "/proc/cpuinfo", t);
   CpuInfo ci = parse_cpuinfo(t);
@@ -502,35 +504,35 @@ Page processor(const std::string &root) {
   std::string online = read_line(cpu + "/online");
   int on = online.empty() ? threads : count_cpu_list(online);
 
-  Group g{"Processor", {}};
-  add(g, "Name", ci.model.empty() ? "Unknown" : ci.model);
+  Group g{_("Processor"), {}};
+  add(g, _("Name"), ci.model.empty() ? _("Unknown") : ci.model);
   std::string vendor = ci.vendor == "GenuineIntel" ? "Intel" : ci.vendor == "AuthenticAMD" ? "AMD" : ci.vendor;
-  add(g, "Vendor", vendor);
-  if (packages.size() > 1) add(g, "Sockets", std::to_string(packages.size()));
-  if (!cores.empty()) add(g, "Cores", std::to_string(cores.size()));
-  add(g, "Threads", std::to_string(threads) + (on != threads ? " (" + std::to_string(on) + " online)" : ""));
+  add(g, _("Vendor"), vendor);
+  if (packages.size() > 1) add(g, _("Sockets"), std::to_string(packages.size()));
+  if (!cores.empty()) add(g, _("Cores"), std::to_string(cores.size()));
+  add(g, _("Threads"), std::to_string(threads) + (on != threads ? fld::format(_(" (%s online)"), {std::to_string(on)}) : ""));
   std::string fl = " " + ci.flags + " ";
-  if (fl.find(" vmx ") != std::string::npos) add(g, "Virtualization", "Intel VT-x");
-  else if (fl.find(" svm ") != std::string::npos) add(g, "Virtualization", "AMD-V");
-  if (fl.find(" hypervisor ") != std::string::npos) add(g, "Runs in", "a virtual machine");
+  if (fl.find(" vmx ") != std::string::npos) add(g, _("Virtualization"), "Intel VT-x");
+  else if (fl.find(" svm ") != std::string::npos) add(g, _("Virtualization"), "AMD-V");
+  if (fl.find(" hypervisor ") != std::string::npos) add(g, _("Runs in"), _("a virtual machine"));
   add_group(p, g);
 
   // speeds
-  Group f{"Speed", {}};
+  Group f{_("Speed"), {}};
   std::string fq = cpu + "/cpu0/cpufreq/";
   uint64_t mn = read_u64(fq + "cpuinfo_min_freq"), mx = read_u64(fq + "cpuinfo_max_freq");
-  if (mx) add(f, "Range", format_khz(mn) + " – " + format_khz(mx));
-  add(f, "Governor", read_line(fq + "scaling_governor"));
-  add(f, "Driver", read_line(fq + "scaling_driver"));
+  if (mx) add(f, _("Range"), format_khz(mn) + " – " + format_khz(mx));
+  add(f, _("Governor"), read_line(fq + "scaling_governor"));
+  add(f, _("Driver"), read_line(fq + "scaling_driver"));
   for (auto &c : cpus) {
     uint64_t cur = read_u64(cpu + "/" + c + "/cpufreq/scaling_cur_freq");
     if (cur) add(f, "CPU " + c.substr(3), format_khz(cur));
   }
-  if (f.rows.empty() && ci.mhz > 0) add(f, "Current", format_khz((uint64_t)(ci.mhz * 1000)));
+  if (f.rows.empty() && ci.mhz > 0) add(f, _("Current"), format_khz((uint64_t)(ci.mhz * 1000)));
   add_group(p, f);
 
   // caches (of cpu0; instances = threads / threads sharing one)
-  Group cg{"Caches", {}};
+  Group cg{_("Caches"), {}};
   std::string cache = cpu + "/cpu0/cache";
   for (auto &ix : list_dir(cache)) {
     if (!starts_with(ix, "index")) continue;
@@ -540,12 +542,12 @@ Page processor(const std::string &root) {
     if (level.empty() || !size) continue;
     int shared = std::max(1, count_cpu_list(read_line(d + "shared_cpu_list")));
     int count = std::max(1, threads / shared);
-    std::string name = "L" + level + (type == "Data" ? " data" : type == "Instruction" ? " instruction" : "");
+    std::string name = "L" + level + (type == "Data" ? _(" data") : type == "Instruction" ? _(" instruction") : "");
     add(cg, name, human_size(size) + (count > 1 ? " × " + std::to_string(count) : ""));
   }
   add_group(p, cg);
 
-  Group vg{"Security", {}};
+  Group vg{_("Security"), {}};
   std::string vul = cpu + "/vulnerabilities";
   for (auto &v : list_dir(vul)) {
     std::string name = v;
@@ -554,34 +556,34 @@ Page processor(const std::string &root) {
   }
   add_group(p, vg);
 
-  Group fg{"Features", {}};
-  add(fg, "Flags", ci.flags);
+  Group fg{_("Features"), {}};
+  add(fg, _("Flags"), ci.flags);
   add_group(p, fg);
   return p;
 }
 
 Page memory(const std::string &root) {
-  Page p{"memory", "Memory", "media-flash", {}};
+  Page p{"memory", _("Memory"), "media-flash", {}};
   std::string t;
   read_file(root + "/proc/meminfo", t);
   auto m = parse_meminfo(t);
-  Group g{"Memory", {}};
+  Group g{_("Memory"), {}};
   uint64_t total = m["MemTotal"], avail = m.count("MemAvailable") ? m["MemAvailable"] : m["MemFree"];
-  add(g, "Total", human_size(total));
+  add(g, _("Total"), human_size(total));
   if (total) {
     uint64_t used = total > avail ? total - avail : 0;
     char pct[32];
     snprintf(pct, sizeof pct, " (%.0f%%)", 100.0 * used / total);
-    add(g, "In use", human_size(used) + pct);
+    add(g, _("In use"), human_size(used) + pct);
   }
-  add(g, "Available", human_size(avail));
-  add(g, "Cached", human_size(m["Cached"] + m["Buffers"]));
-  if (m["Shmem"]) add(g, "Shared", human_size(m["Shmem"]));
+  add(g, _("Available"), human_size(avail));
+  add(g, _("Cached"), human_size(m["Cached"] + m["Buffers"]));
+  if (m["Shmem"]) add(g, _("Shared"), human_size(m["Shmem"]));
   add_group(p, g);
 
-  Group s{"Swap", {}};
-  add(s, "Total", m["SwapTotal"] ? human_size(m["SwapTotal"]) : "none");
-  if (m["SwapTotal"]) add(s, "In use", human_size(m["SwapTotal"] - m["SwapFree"]));
+  Group s{_("Swap"), {}};
+  add(s, _("Total"), m["SwapTotal"] ? human_size(m["SwapTotal"]) : _("none"));
+  if (m["SwapTotal"]) add(s, _("In use"), human_size(m["SwapTotal"] - m["SwapFree"]));
   std::string sw;
   if (read_file(root + "/proc/swaps", sw)) {
     auto lines = split(sw, '\n');
@@ -591,15 +593,15 @@ Page memory(const std::string &root) {
       uint64_t size = 0;
       if (!(in >> name >> type >> size)) continue;
       std::string base = name.substr(name.rfind('/') + 1);
-      add(s, base, human_size(size * 1024) + ", " + (starts_with(base, "zram") ? "compressed in memory" : type));
+      add(s, base, human_size(size * 1024) + ", " + (starts_with(base, "zram") ? _("compressed in memory") : type));
     }
   }
   add_group(p, s);
 
   if (m["HugePages_Total"]) {
-    Group h{"Huge pages", {}};
-    add(h, "Pages", std::to_string(m["HugePages_Total"]) + " (" + std::to_string(m["HugePages_Free"]) + " free)");
-    add(h, "Page size", human_size(m["Hugepagesize"]));
+    Group h{_("Huge pages"), {}};
+    add(h, _("Pages"), fld::format(_("%s (%s free)"), {std::to_string(m["HugePages_Total"]), std::to_string(m["HugePages_Free"])}));
+    add(h, _("Page size"), human_size(m["Hugepagesize"]));
     add_group(p, h);
   }
   return p;
@@ -643,7 +645,7 @@ bool on_path(const std::string &prog) {
 } // namespace
 
 Group parse_eglinfo(const std::string &text) {
-  Group g{"OpenGL", {}};
+  Group g{_("OpenGL"), {}};
   // several platforms (Wayland, GBM, device, ...): the first one with a renderer
   size_t start = 0, end = std::string::npos;
   for (;;) {
@@ -662,27 +664,27 @@ Group parse_eglinfo(const std::string &text) {
       if (m.count(k)) return m[k];
     return std::string();
   };
-  add(g, "Renderer", pick({"OpenGL core profile renderer", "OpenGL compatibility profile renderer", "OpenGL ES profile renderer"}));
-  add(g, "Vendor", pick({"OpenGL core profile vendor", "OpenGL compatibility profile vendor", "OpenGL ES profile vendor"}));
-  add(g, "OpenGL", pick({"OpenGL core profile version", "OpenGL compatibility profile version"}));
-  add(g, "OpenGL ES", pick({"OpenGL ES profile version"}));
-  add(g, "Shading language", pick({"OpenGL core profile shading language version"}));
-  add(g, "EGL", pick({"EGL version string"}) + (m.count("EGL vendor string") ? " (" + m["EGL vendor string"] + ")" : ""));
+  add(g, _("Renderer"), pick({"OpenGL core profile renderer", "OpenGL compatibility profile renderer", "OpenGL ES profile renderer"}));
+  add(g, _("Vendor"), pick({"OpenGL core profile vendor", "OpenGL compatibility profile vendor", "OpenGL ES profile vendor"}));
+  add(g, _("OpenGL"), pick({"OpenGL core profile version", "OpenGL compatibility profile version"}));
+  add(g, _("OpenGL ES"), pick({"OpenGL ES profile version"}));
+  add(g, _("Shading language"), pick({"OpenGL core profile shading language version"}));
+  add(g, _("EGL"), pick({"EGL version string"}) + (m.count("EGL vendor string") ? " (" + m["EGL vendor string"] + ")" : ""));
   return g;
 }
 
 Group parse_glxinfo(const std::string &text) {
-  Group g{"OpenGL", {}};
+  Group g{_("OpenGL"), {}};
   auto m = colon_values(text);
-  add(g, "Renderer", m["OpenGL renderer string"]);
-  add(g, "Vendor", m["OpenGL vendor string"]);
-  add(g, "OpenGL", m.count("OpenGL core profile version string") ? m["OpenGL core profile version string"]
+  add(g, _("Renderer"), m["OpenGL renderer string"]);
+  add(g, _("Vendor"), m["OpenGL vendor string"]);
+  add(g, _("OpenGL"), m.count("OpenGL core profile version string") ? m["OpenGL core profile version string"]
                                                                   : m["OpenGL version string"]);
-  add(g, "OpenGL ES", m["OpenGL ES profile version string"]);
-  add(g, "Shading language", m["OpenGL core profile shading language version string"]);
-  add(g, "Direct rendering", m["direct rendering"]);
-  if (m.count("Accelerated")) add(g, "Hardware accelerated", m["Accelerated"]);
-  add(g, "Video memory", m["Video memory"]);
+  add(g, _("OpenGL ES"), m["OpenGL ES profile version string"]);
+  add(g, _("Shading language"), m["OpenGL core profile shading language version string"]);
+  add(g, _("Direct rendering"), m["direct rendering"]);
+  if (m.count("Accelerated")) add(g, _("Hardware accelerated"), m["Accelerated"]);
+  add(g, _("Video memory"), m["Video memory"]);
   return g;
 }
 
@@ -695,19 +697,19 @@ std::vector<Group> parse_vulkaninfo(const std::string &text) {
   auto flush = [&]() {
     if (!cur) return;
     static const std::map<std::string, std::string> types = {
-        {"PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU", "Integrated GPU"},
-        {"PHYSICAL_DEVICE_TYPE_DISCRETE_GPU", "Discrete GPU"},
-        {"PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU", "Virtual GPU"},
-        {"PHYSICAL_DEVICE_TYPE_CPU", "Software (processor)"},
-        {"PHYSICAL_DEVICE_TYPE_OTHER", "Other"}};
-    cur->title = "Vulkan: " + (dev.count("deviceName") ? dev["deviceName"] : std::string("device"));
+        {"PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU", _("Integrated GPU")},
+        {"PHYSICAL_DEVICE_TYPE_DISCRETE_GPU", _("Discrete GPU")},
+        {"PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU", _("Virtual GPU")},
+        {"PHYSICAL_DEVICE_TYPE_CPU", _("Software (processor)")},
+        {"PHYSICAL_DEVICE_TYPE_OTHER", _("Other")}};
+    cur->title = "Vulkan: " + (dev.count("deviceName") ? dev["deviceName"] : std::string(_("device")));
     auto t = types.find(dev["deviceType"]);
-    add(*cur, "Type", t != types.end() ? t->second : dev["deviceType"]);
-    add(*cur, "Vulkan", dev["apiVersion"]);
-    add(*cur, "Driver", dev["driverName"]);
-    add(*cur, "Driver version", dev.count("driverInfo") ? dev["driverInfo"] : dev["driverVersion"]);
-    add(*cur, "Conformance", dev["conformanceVersion"]);
-    if (!instance.empty()) add(*cur, "Loader (instance)", instance);
+    add(*cur, _("Type"), t != types.end() ? t->second : dev["deviceType"]);
+    add(*cur, _("Vulkan"), dev["apiVersion"]);
+    add(*cur, _("Driver"), dev["driverName"]);
+    add(*cur, _("Driver version"), dev.count("driverInfo") ? dev["driverInfo"] : dev["driverVersion"]);
+    add(*cur, _("Conformance"), dev["conformanceVersion"]);
+    if (!instance.empty()) add(*cur, _("Loader (instance)"), instance);
     dev.clear();
   };
   while (std::getline(in, line)) {
@@ -715,7 +717,7 @@ std::vector<Group> parse_vulkaninfo(const std::string &text) {
     if (starts_with(t, "Vulkan Instance Version:")) instance = trim(t.substr(24));
     else if (t.size() > 3 && starts_with(t, "GPU") && t.back() == ':' && isdigit((unsigned char)t[3])) {
       flush();
-      v.push_back({"Vulkan", {}});
+      v.push_back({_("Vulkan"), {}});
       cur = &v.back();
     } else if (cur) {
       size_t eq = t.find('=');
@@ -727,9 +729,9 @@ std::vector<Group> parse_vulkaninfo(const std::string &text) {
 }
 
 std::string describe_renderer(const std::string &name) {
-  if (name == "gles2") return "Graphics card (OpenGL ES)";
-  if (name == "vulkan") return "Graphics card (Vulkan)";
-  if (name == "pixman") return "Software (processor)";
+  if (name == "gles2") return _("Graphics card (OpenGL ES)");
+  if (name == "vulkan") return _("Graphics card (Vulkan)");
+  if (name == "pixman") return _("Software (processor)");
   return name;
 }
 
@@ -740,18 +742,18 @@ std::shared_future<std::vector<Group>> g_probe;
 std::vector<Group> probe_graphics() {
   std::vector<Group> out;
   bool egl = on_path("eglinfo"), glx = on_path("glxinfo");
-  Group gl{"OpenGL", {}};
+  Group gl{_("OpenGL"), {}};
   if (egl && getenv("WAYLAND_DISPLAY")) gl = parse_eglinfo(run_tool({"eglinfo", "-B"}));
   if (gl.rows.empty() && glx) gl = parse_glxinfo(run_tool({"glxinfo", "-B"}));
   if (gl.rows.empty() && egl) gl = parse_eglinfo(run_tool({"eglinfo", "-B"}));
-  if (gl.rows.empty() && !egl && !glx) add(gl, "Details", "Install mesa-utils to see the OpenGL renderer");
+  if (gl.rows.empty() && !egl && !glx) add(gl, _("Details"), _("Install mesa-utils to see the OpenGL renderer"));
   if (!gl.rows.empty()) out.push_back(gl);
   if (on_path("vulkaninfo")) {
     auto vk = parse_vulkaninfo(run_tool({"vulkaninfo", "--summary"}));
-    if (vk.empty()) vk.push_back({"Vulkan", {{"Devices", "none (no Vulkan driver)"}}});
+    if (vk.empty()) vk.push_back({_("Vulkan"), {{_("Devices"), _("none (no Vulkan driver)")}}});
     for (auto &g : vk) out.push_back(g);
   } else {
-    out.push_back({"Vulkan", {{"Details", "Install vulkan-tools to see the Vulkan devices"}}});
+    out.push_back({_("Vulkan"), {{_("Details"), _("Install vulkan-tools to see the Vulkan devices")}}});
   }
   return out;
 }
@@ -772,13 +774,13 @@ bool graphics_probe_ready() {
 }
 
 Page graphics(const std::string &root) {
-  Page p{"graphics", "Graphics", "video-display", {}};
+  Page p{"graphics", _("Graphics"), "video-display", {}};
   std::string base = root + "/sys/class/drm";
   for (auto &gp : gpus(root)) {
     Group g{gp.name, {}};
-    add(g, "Driver", gp.driver);
-    add(g, "PCI slot", gp.slot.find(':') != std::string::npos ? gp.slot : "");
-    if (gp.vram) add(g, "Video memory", human_size(gp.vram));
+    add(g, _("Driver"), gp.driver);
+    add(g, _("PCI slot"), gp.slot.find(':') != std::string::npos ? gp.slot : "");
+    if (gp.vram) add(g, _("Video memory"), human_size(gp.vram));
     // outputs: card0-HDMI-A-1
     for (auto &c : list_dir(base)) {
       if (!starts_with(c, gp.card + "-")) continue;
@@ -787,24 +789,24 @@ Page graphics(const std::string &root) {
       std::string name = c.substr(gp.card.size() + 1);
       std::string mode = read_line(d + "modes");
       std::string v = status == "connected" ? "connected" + (mode.empty() ? "" : ", " + mode) : status;
-      if (read_line(d + "enabled") == "enabled" && status != "connected") v += " (enabled)";
+      if (read_line(d + "enabled") == "enabled" && status != "connected") v += _(" (enabled)");
       add(g, name, v);
     }
     add_group(p, g);
   }
-  if (p.groups.empty()) p.groups.push_back({"Graphics", {{"Devices", "none found"}}});
+  if (p.groups.empty()) p.groups.push_back({_("Graphics"), {{_("Devices"), _("none found")}}});
   if (root.empty()) { // the running system: the desktop's renderer, OpenGL, Vulkan
-    if (const char *r = getenv("FLWM_RENDERER")) p.groups.push_back({"Desktop", {{"Drawn by", describe_renderer(r)}}});
+    if (const char *r = getenv("FLWM_RENDERER")) p.groups.push_back({_("Desktop"), {{_("Drawn by"), describe_renderer(r)}}});
     if (graphics_probe_ready())
       for (auto &g : g_probe.get()) p.groups.push_back(g);
     else
-      p.groups.push_back({"OpenGL and Vulkan", {{"Details", "Reading…"}}});
+      p.groups.push_back({_("OpenGL and Vulkan"), {{_("Details"), _("Reading…")}}});
   }
   return p;
 }
 
 Page storage(const std::string &root) {
-  Page p{"storage", "Storage", "drive-harddisk", {}};
+  Page p{"storage", _("Storage"), "drive-harddisk", {}};
   std::string base = root + "/sys/block";
   for (auto &b : list_dir(base)) {
     if (starts_with(b, "loop") || starts_with(b, "ram")) continue;
@@ -813,30 +815,30 @@ Page storage(const std::string &root) {
     if (!sectors) continue;
     std::string model = trim(read_line(d + "device/model")), vendor = trim(read_line(d + "device/vendor"));
     std::string kind = starts_with(b, "nvme")      ? "NVMe SSD"
-                       : starts_with(b, "zram")    ? "Compressed memory (zram)"
-                       : starts_with(b, "dm-")     ? "Device mapper volume"
-                       : starts_with(b, "mmcblk")  ? "SD/MMC card"
-                       : starts_with(b, "sr")      ? "Optical drive"
-                       : read_line(d + "queue/rotational") == "1" ? "Hard disk"
+                       : starts_with(b, "zram")    ? _("Compressed memory (zram)")
+                       : starts_with(b, "dm-")     ? _("Device mapper volume")
+                       : starts_with(b, "mmcblk")  ? _("SD/MMC card")
+                       : starts_with(b, "sr")      ? _("Optical drive")
+                       : read_line(d + "queue/rotational") == "1" ? _("Hard disk")
                                                                   : "SSD";
     std::string title = "/dev/" + b;
     std::string name = (vendor.empty() || vendor == "ATA" ? "" : vendor + " ") + model;
     if (!name.empty()) title += " — " + name;
     Group g{title, {}};
-    add(g, "Kind", kind + (read_line(d + "removable") == "1" ? ", removable" : ""));
-    add(g, "Size", disk_size(sectors * 512));
-    add(g, "Serial", read_line(d + "device/serial"));
-    add(g, "Firmware", read_line(d + "device/firmware_rev"));
+    add(g, _("Kind"), kind + (read_line(d + "removable") == "1" ? _(", removable") : ""));
+    add(g, _("Size"), disk_size(sectors * 512));
+    add(g, _("Serial"), read_line(d + "device/serial"));
+    add(g, _("Firmware"), read_line(d + "device/firmware_rev"));
     std::vector<std::string> parts;
     for (auto &c : list_dir(base + "/" + b))
       if (starts_with(c, b) && exists(d + c + "/partition")) parts.push_back(c);
-    if (!parts.empty()) add(g, "Partitions", std::to_string(parts.size()));
+    if (!parts.empty()) add(g, _("Partitions"), std::to_string(parts.size()));
     add_group(p, g);
   }
   // mounted file systems
   std::string mt;
   if (read_file(root + "/proc/mounts", mt)) {
-    Group g{"File systems", {}};
+    Group g{_("File systems"), {}};
     std::set<std::string> seen;
     for (auto &l : split(mt, '\n')) {
       std::istringstream in(l);
@@ -851,11 +853,11 @@ Page storage(const std::string &root) {
           i += 3;
         } else m += mp[i];
       }
-      std::string v = fs + " on " + m;
+      std::string v = fld::format(_("%s on %s"), {fs, m});
       struct statvfs sv;
       if (root.empty() && statvfs(m.c_str(), &sv) == 0 && sv.f_blocks) {
         uint64_t total = (uint64_t)sv.f_blocks * sv.f_frsize, avail = (uint64_t)sv.f_bavail * sv.f_frsize;
-        v += ", " + human_size(total) + " (" + human_size(avail) + " free)";
+        v += ", " + fld::format(_("%s (%s free)"), {human_size(total), human_size(avail)});
       }
       add(g, dev, v);
     }
@@ -865,7 +867,7 @@ Page storage(const std::string &root) {
 }
 
 Page network(const std::string &root) {
-  Page p{"network", "Network", "network-wired", {}};
+  Page p{"network", _("Network"), "network-wired", {}};
   // addresses (only of the running system)
   std::map<std::string, std::vector<std::string>> addrs;
   struct ifaddrs *ifa = nullptr;
@@ -888,29 +890,29 @@ Page network(const std::string &root) {
     if (n == "lo") continue;
     std::string d = base + "/" + n + "/";
     std::string kind = exists(d + "wireless") || exists(d + "phy80211") ? "Wi-Fi"
-                       : exists(d + "bridge")                          ? "Bridge"
-                       : exists(d + "device")                          ? "Wired"
-                                                                       : "Virtual";
+                       : exists(d + "bridge")                          ? _("Bridge")
+                       : exists(d + "device")                          ? _("Wired")
+                                                                       : _("Virtual");
     if (n.compare(0, 2, "wg") == 0 || n.compare(0, 3, "tun") == 0) kind = "VPN";
     Group g{n, {}};
-    add(g, "Kind", kind);
+    add(g, _("Kind"), kind);
     std::string state = read_line(d + "operstate");
-    add(g, "State", state == "up" ? "connected" : state == "down" ? "disconnected" : state);
+    add(g, _("State"), state == "up" ? "connected" : state == "down" ? "disconnected" : state);
     bool ok = false;
     uint64_t speed = read_u64(d + "speed", &ok);
     if (ok && speed && speed < 1000000 && state == "up")
-      add(g, "Speed", speed >= 1000 ? std::to_string(speed / 1000) + " Gbit/s" : std::to_string(speed) + " Mbit/s");
-    add(g, "Hardware address", read_line(d + "address"));
-    add(g, "Driver", link_name(d + "device/driver"));
-    for (auto &a : addrs[n]) add(g, a.find(':') != std::string::npos ? "IPv6 address" : "IPv4 address", a);
+      add(g, _("Speed"), speed >= 1000 ? std::to_string(speed / 1000) + " Gbit/s" : std::to_string(speed) + " Mbit/s");
+    add(g, _("Hardware address"), read_line(d + "address"));
+    add(g, _("Driver"), link_name(d + "device/driver"));
+    for (auto &a : addrs[n]) add(g, a.find(':') != std::string::npos ? _("IPv6 address") : _("IPv4 address"), a);
     add_group(p, g);
   }
   return p;
 }
 
 Page devices(const std::string &root) {
-  Page p{"devices", "Devices", "preferences-desktop-peripherals", {}};
-  Group pci{"PCI", {}};
+  Page p{"devices", _("Devices"), "preferences-desktop-peripherals", {}};
+  Group pci{_("PCI"), {}};
   std::string pb = root + "/sys/bus/pci/devices";
   for (auto &s : list_dir(pb)) {
     std::string d = pb + "/" + s + "/";
@@ -928,7 +930,7 @@ Page devices(const std::string &root) {
   }
   add_group(p, pci);
 
-  Group usb{"USB", {}};
+  Group usb{_("USB"), {}};
   std::string ub = root + "/sys/bus/usb/devices";
   for (auto &s : list_dir(ub)) {
     std::string d = ub + "/" + s + "/";
@@ -947,11 +949,11 @@ Page devices(const std::string &root) {
     if (!speed.empty()) name += " (" + (speed == "480" ? std::string("USB 2") : speed == "12" || speed == "1.5" ? "USB 1"
                                         : atoi(speed.c_str()) >= 5000 ? "USB 3" : speed + " Mbit/s") + ")";
     std::string bus = read_line(d + "busnum"), dev = read_line(d + "devnum");
-    add(usb, bus.empty() ? s : "Bus " + bus + " device " + dev, name);
+    add(usb, bus.empty() ? s : fld::format(_("Bus %s device %s"), {bus, dev}), name);
   }
   add_group(p, usb);
 
-  Group in{"Input", {}};
+  Group in{_("Input"), {}};
   std::string ib = root + "/sys/class/input";
   std::set<std::string> names;
   for (auto &s : list_dir(ib)) {
@@ -962,12 +964,12 @@ Page devices(const std::string &root) {
   for (size_t i = 0; i < in.rows.size(); i++) in.rows[i].key = std::to_string(i + 1);
   add_group(p, in);
 
-  Group snd{"Sound", {}};
+  Group snd{_("Sound"), {}};
   std::string cards;
   if (read_file(root + "/proc/asound/cards", cards)) {
     for (auto &l : split(cards, '\n')) {
       size_t c = l.find(" - ");
-      if (c != std::string::npos && l.find('[') != std::string::npos) add(snd, "Card " + trim(l.substr(0, l.find('['))), trim(l.substr(c + 3)));
+      if (c != std::string::npos && l.find('[') != std::string::npos) add(snd, fld::format(_("Card %s"), {trim(l.substr(0, l.find('[')))}), trim(l.substr(c + 3)));
     }
   }
   add_group(p, snd);
@@ -975,19 +977,19 @@ Page devices(const std::string &root) {
 }
 
 Page power(const std::string &root) {
-  Page p{"power", "Power & Sensors", "battery", {}};
+  Page p{"power", _("Power & Sensors"), "battery", {}};
   std::string pb = root + "/sys/class/power_supply";
   for (auto &s : list_dir(pb)) {
     std::string d = pb + "/" + s + "/";
     std::string type = read_line(d + "type");
     if (type == "Battery") {
       if (read_line(d + "scope") == "Device") continue; // a mouse's battery
-      Group g{"Battery " + s, {}};
+      Group g{fld::format(_("Battery %s"), {s}), {}};
       std::string model = read_line(d + "manufacturer") + " " + read_line(d + "model_name");
-      add(g, "Model", trim(model));
-      add(g, "State", read_line(d + "status"));
+      add(g, _("Model"), trim(model));
+      add(g, _("State"), read_line(d + "status"));
       std::string cap = read_line(d + "capacity");
-      if (!cap.empty()) add(g, "Charge", cap + "%");
+      if (!cap.empty()) add(g, _("Charge"), cap + "%");
       uint64_t full = read_u64(d + "energy_full"), design = read_u64(d + "energy_full_design");
       bool energy = full || design;
       if (!energy) {
@@ -997,17 +999,17 @@ Page power(const std::string &root) {
       int health = battery_health(full, design);
       if (health) {
         char buf[96];
-        if (energy) snprintf(buf, sizeof buf, "%d%% (%.1f of %.1f Wh)", health, full / 1e6, design / 1e6);
-        else snprintf(buf, sizeof buf, "%d%% (%.0f of %.0f mAh)", health, full / 1e3, design / 1e3);
-        add(g, "Health", buf);
+        if (energy) snprintf(buf, sizeof buf, _("%d%% (%.1f of %.1f Wh)"), health, full / 1e6, design / 1e6);
+        else snprintf(buf, sizeof buf, _("%d%% (%.0f of %.0f mAh)"), health, full / 1e3, design / 1e3);
+        add(g, _("Health"), buf);
       }
       bool ok = false;
       uint64_t cycles = read_u64(d + "cycle_count", &ok);
-      if (ok && cycles) add(g, "Charge cycles", std::to_string(cycles));
-      add(g, "Technology", read_line(d + "technology"));
+      if (ok && cycles) add(g, _("Charge cycles"), std::to_string(cycles));
+      add(g, _("Technology"), read_line(d + "technology"));
       add_group(p, g);
     } else if (type == "Mains") {
-      Group g{"Power supply " + s, {{"Plugged in", read_line(d + "online") == "1" ? "yes" : "no"}}};
+      Group g{fld::format(_("Power supply %s"), {s}), {{_("Plugged in"), read_line(d + "online") == "1" ? _("yes") : _("no")}}};
       add_group(p, g);
     }
   }
@@ -1016,7 +1018,7 @@ Page power(const std::string &root) {
   for (auto &h : list_dir(hb)) {
     std::string d = hb + "/" + h + "/";
     std::string name = read_line(d + "name");
-    Group g{"Sensors: " + (name.empty() ? h : name), {}};
+    Group g{fld::format(_("Sensors: %s"), {name.empty() ? h : name}), {}};
     for (auto &f : list_dir(hb + "/" + h)) {
       bool temp = starts_with(f, "temp"), fan = starts_with(f, "fan");
       if (!(temp || fan) || f.size() < 7 || f.compare(f.size() - 6, 6, "_input") != 0) continue;
@@ -1025,7 +1027,7 @@ Page power(const std::string &root) {
       long long v = (long long)read_u64(d + f, &ok);
       if (!ok) continue;
       std::string label = read_line(d + stem + "_label");
-      if (label.empty()) label = temp ? "Temperature " + stem.substr(4) : "Fan " + stem.substr(3);
+      if (label.empty()) label = temp ? fld::format(_("Temperature %s"), {stem.substr(4)}) : fld::format(_("Fan %s"), {stem.substr(3)});
       char buf[48];
       if (temp) snprintf(buf, sizeof buf, "%.1f °C", v / 1000.0);
       else snprintf(buf, sizeof buf, "%lld rpm", v);
@@ -1033,7 +1035,7 @@ Page power(const std::string &root) {
     }
     add_group(p, g);
   }
-  if (p.groups.empty()) p.groups.push_back({"Power", {{"Batteries and sensors", "none found"}}});
+  if (p.groups.empty()) p.groups.push_back({_("Power"), {{_("Batteries and sensors"), _("none found")}}});
   return p;
 }
 
@@ -1115,7 +1117,7 @@ std::vector<Group> parse_dmidecode(const std::string &text, bool serials) {
   };
   auto serial_rows = [&](const DmiRecord &r, Group &g) {
     if (!serials) return;
-    rows(r, g, {{"Serial Number", "Serial number"}, {"UUID", "UUID"}, {"Asset Tag", "Asset tag"}});
+    rows(r, g, {{"Serial Number", _("Serial number")}, {"UUID", _("UUID")}, {"Asset Tag", _("Asset tag")}});
   };
   auto push = [&](Group g) {
     if (!g.rows.empty()) out.push_back(std::move(g));
@@ -1124,43 +1126,43 @@ std::vector<Group> parse_dmidecode(const std::string &text, bool serials) {
     Group g;
     switch (r.type) {
     case 0:
-      g.title = "BIOS";
-      rows(r, g, {{"Vendor", "Vendor"}, {"Version", "Version"}, {"Release Date", "Release date"},
-                  {"BIOS Revision", "Revision"}, {"Firmware Revision", "Embedded controller"}, {"ROM Size", "ROM size"}});
+      g.title = _("BIOS");
+      rows(r, g, {{"Vendor", _("Vendor")}, {"Version", _("Version")}, {"Release Date", _("Release date")},
+                  {"BIOS Revision", _("Revision")}, {"Firmware Revision", _("Embedded controller")}, {"ROM Size", _("ROM size")}});
       push(g);
       break;
     case 1:
-      g.title = "System";
-      rows(r, g, {{"Manufacturer", "Manufacturer"}, {"Product Name", "Product"}, {"Version", "Version"},
-                  {"Family", "Family"}, {"SKU Number", "SKU"}, {"Wake-up Type", "Wake-up type"}});
+      g.title = _("System");
+      rows(r, g, {{"Manufacturer", _("Manufacturer")}, {"Product Name", _("Product")}, {"Version", _("Version")},
+                  {"Family", _("Family")}, {"SKU Number", _("SKU")}, {"Wake-up Type", _("Wake-up type")}});
       serial_rows(r, g);
       push(g);
       break;
     case 2:
-      g.title = "Mainboard";
-      rows(r, g, {{"Manufacturer", "Manufacturer"}, {"Product Name", "Product"}, {"Version", "Version"}});
+      g.title = _("Mainboard");
+      rows(r, g, {{"Manufacturer", _("Manufacturer")}, {"Product Name", _("Product")}, {"Version", _("Version")}});
       serial_rows(r, g);
       push(g);
       break;
     case 3:
-      g.title = "Chassis";
-      rows(r, g, {{"Manufacturer", "Manufacturer"}, {"Type", "Type"}, {"Version", "Version"},
-                  {"Height", "Height"}, {"Number Of Power Cords", "Power cords"}});
+      g.title = _("Chassis");
+      rows(r, g, {{"Manufacturer", _("Manufacturer")}, {"Type", _("Type")}, {"Version", _("Version")},
+                  {"Height", _("Height")}, {"Number Of Power Cords", _("Power cords")}});
       serial_rows(r, g);
       push(g);
       break;
     case 4: {
       std::string sock = r.get("Socket Designation");
-      g.title = "Processor" + (dmi_junk(sock) ? "" : " (" + sock + ")");
+      g.title = _("Processor") + (dmi_junk(sock) ? "" : " (" + sock + ")");
       if (starts_with(r.get("Status"), "Unpopulated")) {
-        g.rows.push_back({"Status", "Empty socket"});
+        g.rows.push_back({_("Status"), _("Empty socket")});
         push(g);
         break;
       }
-      rows(r, g, {{"Version", "Model"}, {"Manufacturer", "Manufacturer"}, {"Family", "Family"},
-                  {"Upgrade", "Socket"}, {"Max Speed", "Maximum speed"}, {"Current Speed", "Current speed"},
-                  {"External Clock", "External clock"}, {"Core Count", "Cores"}, {"Thread Count", "Threads"},
-                  {"Voltage", "Voltage"}});
+      rows(r, g, {{"Version", _("Model")}, {"Manufacturer", _("Manufacturer")}, {"Family", _("Family")},
+                  {"Upgrade", _("Socket")}, {"Max Speed", _("Maximum speed")}, {"Current Speed", _("Current speed")},
+                  {"External Clock", _("External clock")}, {"Core Count", _("Cores")}, {"Thread Count", _("Threads")},
+                  {"Voltage", _("Voltage")}});
       serial_rows(r, g);
       push(g);
       break;
@@ -1175,9 +1177,9 @@ std::vector<Group> parse_dmidecode(const std::string &text, bool serials) {
       if (!dmi_junk(sys) && sys != "Unified") v += ", " + sys;
       Group *cg = nullptr;
       for (auto &o : out)
-        if (o.title == "Caches") cg = &o;
-      if (!cg) { out.push_back({"Caches", {}}); cg = &out.back(); }
-      cg->rows.push_back({dmi_junk(name) ? "Cache" : name, v});
+        if (o.title == _("Caches")) cg = &o;
+      if (!cg) { out.push_back({_("Caches"), {}}); cg = &out.back(); }
+      cg->rows.push_back({dmi_junk(name) ? _("Cache") : name, v});
       break;
     }
     case 9: {
@@ -1186,41 +1188,41 @@ std::vector<Group> parse_dmidecode(const std::string &text, bool serials) {
       if (v.empty()) break;
       Group *sg = nullptr;
       for (auto &o : out)
-        if (o.title == "Expansion slots") sg = &o;
-      if (!sg) { out.push_back({"Expansion slots", {}}); sg = &out.back(); }
-      sg->rows.push_back({dmi_junk(name) ? "Slot" : name, v});
+        if (o.title == _("Expansion slots")) sg = &o;
+      if (!sg) { out.push_back({_("Expansion slots"), {}}); sg = &out.back(); }
+      sg->rows.push_back({dmi_junk(name) ? _("Slot") : name, v});
       break;
     }
     case 16: {
       // a memory array (system memory, not a cache or flash)
       std::string use = r.get("Use");
       if (!use.empty() && use != "System Memory") break;
-      g.title = "Memory";
-      rows(r, g, {{"Maximum Capacity", "Maximum capacity"}, {"Number Of Devices", "Slots"},
-                  {"Error Correction Type", "Error correction"}, {"Location", "Location"}});
+      g.title = _("Memory");
+      rows(r, g, {{"Maximum Capacity", _("Maximum capacity")}, {"Number Of Devices", _("Slots")},
+                  {"Error Correction Type", _("Error correction")}, {"Location", _("Location")}});
       push(g);
       break;
     }
     case 17: {
       std::string loc = dmi_join({r.get("Locator"), r.get("Bank Locator")}, " / ");
-      if (loc.empty()) loc = "Memory module";
+      if (loc.empty()) loc = _("Memory module");
       std::string size = r.get("Size");
       if (size == "No Module Installed" || size == "0" || dmi_junk(size)) {
         // empty slots: one line each in the "Memory" group
         Group *mg = nullptr;
         for (auto &o : out)
-          if (o.title == "Memory") mg = &o;
-        if (!mg) { out.push_back({"Memory", {}}); mg = &out.back(); }
-        mg->rows.push_back({loc, "Empty"});
+          if (o.title == _("Memory")) mg = &o;
+        if (!mg) { out.push_back({_("Memory"), {}}); mg = &out.back(); }
+        mg->rows.push_back({loc, _("Empty")});
         break;
       }
-      g.title = "Memory module (" + loc + ")";
-      g.rows.push_back({"Size", size});
+      g.title = fld::format(_("Memory module (%s)"), {loc});
+      g.rows.push_back({_("Size"), size});
       std::string type = dmi_join({r.get("Type"), r.get("Type Detail") == "None" ? "" : r.get("Type Detail")}, " ");
-      if (!type.empty()) g.rows.push_back({"Type", type});
-      rows(r, g, {{"Form Factor", "Form factor"}, {"Speed", "Speed"}, {"Configured Memory Speed", "Configured speed"},
-                  {"Manufacturer", "Manufacturer"}, {"Part Number", "Part number"}, {"Rank", "Rank"},
-                  {"Configured Voltage", "Voltage"}, {"Data Width", "Data width"}});
+      if (!type.empty()) g.rows.push_back({_("Type"), type});
+      rows(r, g, {{"Form Factor", _("Form factor")}, {"Speed", _("Speed")}, {"Configured Memory Speed", _("Configured speed")},
+                  {"Manufacturer", _("Manufacturer")}, {"Part Number", _("Part number")}, {"Rank", _("Rank")},
+                  {"Configured Voltage", _("Voltage")}, {"Data Width", _("Data width")}});
       serial_rows(r, g);
       push(g);
       break;
@@ -1244,7 +1246,7 @@ void set_show_serials(bool on) { g_serials = on; }
 bool show_serials() { return g_serials; }
 
 Page firmware(const std::string &root) {
-  Page p{"dmi", "Hardware", "computer", {}};
+  Page p{"dmi", _("Hardware"), "computer", {}};
   std::string text;
   {
     std::lock_guard<std::mutex> l(g_dmi_mu);
@@ -1258,31 +1260,31 @@ Page firmware(const std::string &root) {
   p.groups = parse_dmidecode(text, g_serials);
   if (!p.groups.empty()) return p;
   // without dmidecode: what the kernel shows everyone
-  Group sys{"System", {}};
-  add(sys, "Manufacturer", dmi(root, "sys_vendor"));
-  add(sys, "Product", dmi(root, "product_name"));
-  add(sys, "Version", dmi(root, "product_version"));
-  add(sys, "Family", dmi(root, "product_family"));
-  add(sys, "SKU", dmi(root, "product_sku"));
+  Group sys{_("System"), {}};
+  add(sys, _("Manufacturer"), dmi(root, "sys_vendor"));
+  add(sys, _("Product"), dmi(root, "product_name"));
+  add(sys, _("Version"), dmi(root, "product_version"));
+  add(sys, _("Family"), dmi(root, "product_family"));
+  add(sys, _("SKU"), dmi(root, "product_sku"));
   add_group(p, sys);
-  Group board{"Mainboard", {}};
-  add(board, "Manufacturer", dmi(root, "board_vendor"));
-  add(board, "Product", dmi(root, "board_name"));
-  add(board, "Version", dmi(root, "board_version"));
+  Group board{_("Mainboard"), {}};
+  add(board, _("Manufacturer"), dmi(root, "board_vendor"));
+  add(board, _("Product"), dmi(root, "board_name"));
+  add(board, _("Version"), dmi(root, "board_version"));
   add_group(p, board);
-  Group bios{"BIOS", {}};
-  add(bios, "Vendor", dmi(root, "bios_vendor"));
-  add(bios, "Version", dmi(root, "bios_version"));
-  add(bios, "Release date", dmi(root, "bios_date"));
-  add(bios, "Revision", dmi(root, "bios_release"));
+  Group bios{_("BIOS"), {}};
+  add(bios, _("Vendor"), dmi(root, "bios_vendor"));
+  add(bios, _("Version"), dmi(root, "bios_version"));
+  add(bios, _("Release date"), dmi(root, "bios_date"));
+  add(bios, _("Revision"), dmi(root, "bios_release"));
   add_group(p, bios);
-  Group ch{"Chassis", {}};
-  add(ch, "Manufacturer", dmi(root, "chassis_vendor"));
-  add(ch, "Version", dmi(root, "chassis_version"));
+  Group ch{_("Chassis"), {}};
+  add(ch, _("Manufacturer"), dmi(root, "chassis_vendor"));
+  add(ch, _("Version"), dmi(root, "chassis_version"));
   add_group(p, ch);
-  p.groups.push_back({"More details",
-                      {{"Memory slots, caches",
-                        "only the administrator can read them:\n“Read All Details…” above, or sudo fl-sysinfo --report"}}});
+  p.groups.push_back({_("More details"),
+                      {{_("Memory slots, caches"),
+                        _("only the administrator can read them:\n“Read All Details…” above, or sudo fl-sysinfo --report")}}});
   return p;
 }
 

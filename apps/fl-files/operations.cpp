@@ -1,4 +1,5 @@
 // fl-files: undo, the properties and batch rename dialogs, opening and the context menus
+#include "fld/i18n.h"
 #include "files_app.h"
 
 // ---------------------------------------------------------------------------
@@ -75,7 +76,7 @@ void undo() {
     }
   }
   refresh();
-  if (!errs.empty()) fl_alert("Could not undo everything:\n%s", fld::join(errs, "\n").c_str());
+  if (!errs.empty()) fl_alert(_("Could not undo everything:\n%s"), fld::join(errs, "\n").c_str());
 }
 
 // a finished operation becomes an undo step (deleting permanently does not)
@@ -122,8 +123,8 @@ void trash_selected(bool permanent) {
     for (auto &p : paths) remote = remote || is_remote(p);
     if (remote) {
       std::string what = paths.size() == 1 ? "\"" + fld::basename(paths[0]) + "\"" : std::to_string(paths.size()) + " items";
-      if (fl_choice("Files on a network location cannot be moved to the Trash.\nDelete %s permanently?", "Cancel",
-                    "Delete", nullptr, fld::escape_at(what).c_str()) != 1)
+      if (fl_choice(_("Files on a network location cannot be moved to the Trash.\nDelete %s permanently?"), _("Cancel"),
+                    _("Delete"), nullptr, fld::escape_at(what).c_str()) != 1)
         return;
       run_op(FileOp::DELETE, paths, "");
       return;
@@ -131,11 +132,11 @@ void trash_selected(bool permanent) {
   }
   if (!in_trash() && !permanent && S.confirm_trash) {
     std::string what = paths.size() == 1 ? "\"" + fld::basename(paths[0]) + "\"" : std::to_string(paths.size()) + " items";
-    if (fl_choice("Move %s to the Trash?", "Cancel", "Move to Trash", nullptr, fld::escape_at(what).c_str()) != 1) return;
+    if (fl_choice(_("Move %s to the Trash?"), _("Cancel"), _("Move to Trash"), nullptr, fld::escape_at(what).c_str()) != 1) return;
   }
   if (in_trash() || permanent) {
     std::string what = paths.size() == 1 ? "\"" + fld::basename(paths[0]) + "\"" : std::to_string(paths.size()) + " items";
-    if (fl_choice("Permanently delete %s?\nThis cannot be undone.", "Cancel", "Delete", nullptr, what.c_str()) != 1)
+    if (fl_choice(_("Permanently delete %s?\nThis cannot be undone."), _("Cancel"), _("Delete"), nullptr, what.c_str()) != 1)
       return;
     if (in_trash()) {
       for (int i : g_view->sel) fld::trash_delete(g_view->entry(i).trash);
@@ -157,17 +158,17 @@ static void restore_selected() {
 
 void new_item(bool folder) {
   if (in_trash() || in_search() || in_network()) return;
-  std::string name = folder ? "New Folder" : "New File";
-  if (!fld::ask_text(folder ? "New Folder" : "New File", folder ? "Folder name:" : "File name:", name, -1, "Create"))
+  std::string name = folder ? _("New Folder") : _("New File");
+  if (!fld::ask_text(folder ? _("New Folder") : _("New File"), folder ? _("Folder name:") : _("File name:"), name, -1, _("Create")))
     return;
   name = fld::trim(name);
   const char *n = name.c_str();
   if (!*n) return;
-  if (strchr(n, '/')) { fl_alert("Names cannot contain '/'."); return; }
+  if (strchr(n, '/')) { fl_alert("%s", _("Names cannot contain '/'.")); return; }
   std::string p = fld::path_join(g_cwd, n);
-  if (fld::file_exists(p)) { fl_alert("\"%s\" already exists.", n); return; }
+  if (fld::file_exists(p)) { fl_alert(_("\"%s\" already exists."), n); return; }
   bool ok = folder ? mkdir(p.c_str(), 0755) == 0 : fld::write_file(p, "");
-  if (!ok) { fl_alert("Could not create \"%s\": %s", n, strerror(errno)); return; }
+  if (!ok) { fl_alert(_("Could not create \"%s\": %s"), n, strerror(errno)); return; }
   push_undo(UndoStep::CREATE, {{"", p}});
   g_view->load(g_cwd, n);
 }
@@ -178,13 +179,13 @@ void FileView::start_rename(int i) {
   // the name without its extension is selected: typing keeps ".jpg"
   std::string name = e.name;
   int stem = e.is_dir ? -1 : (int)frename::split_ext(e.name).first.size();
-  if (!fld::ask_text("Rename", "New name:", name, stem, "Rename")) return;
+  if (!fld::ask_text(_("Rename"), _("New name:"), name, stem, _("Rename"))) return;
   const char *n = name.c_str();
   if (!*n || e.name == n) return;
-  if (strchr(n, '/')) { fl_alert("Names cannot contain '/'."); return; }
+  if (strchr(n, '/')) { fl_alert("%s", _("Names cannot contain '/'.")); return; }
   std::string dst = fld::path_join(fld::dirname(e.path), n);
-  if (fld::file_exists(dst) && strcasecmp(n, e.name.c_str()) != 0) { fl_alert("\"%s\" already exists.", n); return; }
-  if (rename(e.path.c_str(), dst.c_str()) != 0) { fl_alert("Rename failed: %s", strerror(errno)); return; }
+  if (fld::file_exists(dst) && strcasecmp(n, e.name.c_str()) != 0) { fl_alert(_("\"%s\" already exists."), n); return; }
+  if (rename(e.path.c_str(), dst.c_str()) != 0) { fl_alert(_("Rename failed: %s"), strerror(errno)); return; }
   push_undo(UndoStep::RENAME, {{e.path, dst}});
   if (in_search()) {
     e.path = dst;
@@ -223,7 +224,7 @@ void properties(const std::vector<std::string> &paths_in) {
   bool single = paths.size() == 1;
   struct stat st{};
   if (single) lstat(paths[0].c_str(), &st);
-  Fl_Double_Window *w = new Fl_Double_Window(440, single ? 480 : 200, "Properties");
+  Fl_Double_Window *w = new Fl_Double_Window(440, single ? 480 : 200, _("Properties"));
   int y = 16;
   auto row = [&](const char *k, const std::string &v) {
     Fl_Box *a = new Fl_Box(16, y, 110, 22, k);
@@ -245,35 +246,35 @@ void properties(const std::vector<std::string> &paths_in) {
     nm->labelsize(16);
     nm->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
     y += 60;
-    row("Type:", fld::mime_description(mime) + " (" + mime + ")");
-    row("Location:", fld::tilde(fld::dirname(paths[0])));
+    row(_("Type:"), fld::mime_description(mime) + " (" + mime + ")");
+    row(_("Location:"), fld::tilde(fld::dirname(paths[0])));
     if (S_ISLNK(st.st_mode)) {
       char t[4096];
       ssize_t n = readlink(paths[0].c_str(), t, sizeof t - 1);
-      if (n > 0) { t[n] = 0; row("Link to:", t); }
+      if (n > 0) { t[n] = 0; row(_("Link to:"), t); }
     }
   } else {
-    row("Selection:", std::to_string(paths.size()) + " items");
+    row(_("Selection:"), fld::format(P_("%s item", "%s items", paths.size()), {std::to_string(paths.size())}));
   }
   unsigned long long files = 0, dirs = 0, total = 0;
   for (auto &p : paths) total += tree_size(p, nullptr, &files, &dirs);
-  std::string sz = fld::human_size(total) + " (" + std::to_string(total) + " bytes)";
-  if (dirs) sz += ", " + std::to_string(files) + " files";
-  row("Size:", sz);
+  std::string sz = fld::format(_("%1 (%2 bytes)"), {fld::human_size(total), std::to_string(total)});
+  if (dirs) sz += ", " + fld::format(P_("%s file", "%s files", files), {std::to_string(files)});
+  row(_("Size:"), sz);
   Fl_Check_Button *perm[9] = {};
   Fl_Choice *group = nullptr;
   Fl_Check_Button *recurse = nullptr;
   std::vector<gid_t> gids;
   bool mine = single && (st.st_uid == getuid() || geteuid() == 0) && !S_ISLNK(st.st_mode) && !is_remote(paths[0]);
   if (single) {
-    row("Modified:", fld::format_time(st.st_mtime, "%Y-%m-%d %H:%M:%S"));
-    row("Accessed:", fld::format_time(st.st_atime, "%Y-%m-%d %H:%M:%S"));
+    row(_("Modified:"), fld::format_time(st.st_mtime, "%Y-%m-%d %H:%M:%S"));
+    row(_("Accessed:"), fld::format_time(st.st_atime, "%Y-%m-%d %H:%M:%S"));
     struct passwd *pw = getpwuid(st.st_uid);
     struct group *gr = getgrgid(st.st_gid);
-    row("Owner:", pw ? pw->pw_name : std::to_string(st.st_uid));
+    row(_("Owner:"), pw ? pw->pw_name : std::to_string(st.st_uid));
     if (mine) {
       // the owner may give the file to any group they are in
-      Fl_Box *gl = new Fl_Box(16, y, 110, 22, "Group:");
+      Fl_Box *gl = new Fl_Box(16, y, 110, 22, _("Group:"));
       gl->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
       gl->labelcolor(fld::palette().fg_dim);
       group = new Fl_Choice(134, y, 200, 24);
@@ -305,29 +306,29 @@ void properties(const std::vector<std::string> &paths_in) {
       }
       y += 28;
     } else {
-      row("Group:", gr ? gr->gr_name : std::to_string(st.st_gid));
+      row(_("Group:"), gr ? gr->gr_name : std::to_string(st.st_gid));
     }
     y += 4;
-    const char *who[] = {"Owner", "Group", "Others"};
-    const char *what[] = {"Read", "Write", "Execute"};
+    const char *who[] = {N_("Owner"), N_("Group"), N_("Others")};
+    const char *what[] = {N_("Read"), N_("Write"), N_("Execute")};
     for (int r = 0; r < 3; r++) {
-      Fl_Box *l = new Fl_Box(16, y, 110, 22, who[r]);
+      Fl_Box *l = new Fl_Box(16, y, 110, 22, _(who[r]));
       l->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
       l->labelcolor(fld::palette().fg_dim);
       for (int c = 0; c < 3; c++) {
-        perm[r * 3 + c] = new fld::CheckButton(134 + c * 95, y, 90, 22, what[c]);
+        perm[r * 3 + c] = new fld::CheckButton(134 + c * 95, y, 90, 22, _(what[c]));
         perm[r * 3 + c]->value((st.st_mode >> (8 - (r * 3 + c))) & 1);
         if (!mine) perm[r * 3 + c]->deactivate();
       }
       y += 26;
     }
     if (mine && S_ISDIR(st.st_mode)) {
-      recurse = new fld::CheckButton(134, y, 290, 22, "Apply to everything inside");
-      recurse->tooltip("Read and write go to all files and folders inside; execute to the folders only");
+      recurse = new fld::CheckButton(134, y, 290, 22, _("Apply to everything inside"));
+      recurse->tooltip(_("Read and write go to all files and folders inside; execute to the folders only"));
       y += 26;
     }
   }
-  Fl_Return_Button *ok = new fld::ReturnButton(324, w->h() - 44, 100, 30, "Close");
+  Fl_Return_Button *ok = new fld::ReturnButton(324, w->h() - 44, 100, 30, _("Close"));
   ok->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   w->end();
   w->set_modal();
@@ -337,13 +338,13 @@ void properties(const std::vector<std::string> &paths_in) {
     mode_t m = st.st_mode & ~0777;
     for (int i = 0; i < 9; i++) if (perm[i]->value()) m |= 1 << (8 - i);
     if ((m & 07777) != (st.st_mode & 07777) && chmod(paths[0].c_str(), m & 07777) != 0)
-      fl_alert("Could not change permissions: %s", strerror(errno));
+      fl_alert(_("Could not change permissions: %s"), strerror(errno));
     if (group && group->value() >= 0 && gids[(size_t)group->value()] != st.st_gid &&
         lchown(paths[0].c_str(), (uid_t)-1, gids[(size_t)group->value()]) != 0)
-      fl_alert("Could not change the group: %s", strerror(errno));
+      fl_alert(_("Could not change the group: %s"), strerror(errno));
     if (recurse && recurse->value()) {
       int failed = chmod_tree(paths[0], m & 0777);
-      if (failed) fl_alert("%d items inside could not be changed.", failed);
+      if (failed) fl_alert(_("%d items inside could not be changed."), failed);
     }
   }
   Fl::delete_widget(w);
@@ -413,33 +414,33 @@ void batch_rename(const std::vector<std::string> &paths) {
   d.dir = fld::dirname(paths[0]);
   for (auto &p : paths) {
     if (fld::dirname(p) != d.dir) {
-      fl_alert("Items from different folders cannot be renamed together.");
+      fl_alert("%s", _("Items from different folders cannot be renamed together."));
       return;
     }
     d.olds.push_back(fld::basename(p));
   }
   const int W = 600, H = 500;
-  Fl_Double_Window *w = new Fl_Double_Window(W, H, "Rename Items");
+  Fl_Double_Window *w = new Fl_Double_Window(W, H, _("Rename Items"));
   auto label = [](int y, const char *t) {
     Fl_Box *b = new Fl_Box(12, y, 96, 26, t);
     b->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
   };
-  label(12, "Name:");
+  label(12, _("Name:"));
   d.pat = new Fl_Input(114, 12, W - 126, 26);
   d.pat->value("{name}{ext}");
-  d.pat->tooltip("{name} the name without its extension, {ext} the extension, {n} a number, {n:3} a number with three digits");
-  label(44, "Find:");
+  d.pat->tooltip(_("{name} the name without its extension, {ext} the extension, {n} a number, {n:3} a number with three digits"));
+  label(44, _("Find:"));
   d.find = new Fl_Input(114, 44, (W - 126) / 2 - 4, 26);
-  Fl_Box *rl = new Fl_Box(114 + (W - 126) / 2, 44, 70, 26, "Replace:");
+  Fl_Box *rl = new Fl_Box(114 + (W - 126) / 2, 44, 70, 26, _("Replace:"));
   rl->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
   d.repl = new Fl_Input(rl->x() + 74, 44, W - 12 - (rl->x() + 74), 26);
-  d.regex = new fld::CheckButton(114, 74, 170, 24, "Regular expression");
-  d.icase = new fld::CheckButton(290, 74, 120, 24, "Ignore case");
-  label(104, "Case:");
+  d.regex = new fld::CheckButton(114, 74, 170, 24, _("Regular expression"));
+  d.icase = new fld::CheckButton(290, 74, 120, 24, _("Ignore case"));
+  label(104, _("Case:"));
   d.lcase = new Fl_Choice(114, 104, 160, 26);
-  d.lcase->add("Keep|lower case|UPPER CASE|Title Case");
+  d.lcase->add(_("Keep|lower case|UPPER CASE|Title Case"));
   d.lcase->value(0);
-  Fl_Box *sl = new Fl_Box(290, 104, 120, 26, "Numbers from:");
+  Fl_Box *sl = new Fl_Box(290, 104, 120, 26, _("Numbers from:"));
   sl->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
   d.start = new Fl_Spinner(414, 104, 90, 26);
   d.start->range(0, 1e9);
@@ -453,9 +454,9 @@ void batch_rename(const std::vector<std::string> &paths) {
   d.msg = new Fl_Box(12, H - 76, W - 24, 24);
   d.msg->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   d.msg->labelcolor(fld::palette().fg_dim);
-  Fl_Button *cancel = new Fl_Button(W - 224, H - 44, 100, 30, "Cancel");
+  Fl_Button *cancel = new Fl_Button(W - 224, H - 44, 100, 30, _("Cancel"));
   cancel->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
-  d.ok = new fld::ReturnButton(W - 116, H - 44, 104, 30, "Rename");
+  d.ok = new fld::ReturnButton(W - 116, H - 44, 104, 30, _("Rename"));
   d.ok->callback([](Fl_Widget *b, void *data) {
     ((RenameDlg *)data)->go = true;
     b->window()->hide();
@@ -479,7 +480,7 @@ void batch_rename(const std::vector<std::string> &paths) {
     struct stat sb;
     // never overwrite (a file may have appeared since the preview)
     if (lstat(b.c_str(), &sb) == 0 || rename(a.c_str(), b.c_str()) != 0) {
-      fl_alert("Could not rename \"%s\" to \"%s\": %s", fld::escape_at(st.first).c_str(),
+      fl_alert(_("Could not rename \"%s\" to \"%s\": %s"), fld::escape_at(st.first).c_str(),
                fld::escape_at(st.second).c_str(), errno ? strerror(errno) : "it exists");
       break;
     }
@@ -492,7 +493,7 @@ void batch_rename(const std::vector<std::string> &paths) {
 // a folder in a new fl-files, a file in fl-edit, both as root through pkexec
 static void open_as_admin(const std::string &path) {
   if (fld::which("pkexec").empty()) {
-    fl_alert("pkexec (polkit) is needed to open items as the administrator.");
+    fl_alert("%s", _("pkexec (polkit) is needed to open items as the administrator."));
     return;
   }
   bool dir = fld::is_dir(path);
@@ -516,9 +517,9 @@ static void open_with_dialog(const std::vector<std::string> &files) {
   if (files.empty()) return;
   std::string mime = fld::mime_type(files[0]);
   auto apps = fld::all_applications();
-  Fl_Double_Window *w = new Fl_Double_Window(380, 420, "Open With");
+  Fl_Double_Window *w = new Fl_Double_Window(380, 420, _("Open With"));
   Fl_Box *l = new Fl_Box(12, 8, 356, 24);
-  std::string lbl = "Open \"" + fld::basename(files[0]) + "\" with:";
+  std::string lbl = fld::format(_("Open \"%s\" with:"), {fld::basename(files[0])});
   l->copy_label(fld::escape_at(lbl).c_str());
   l->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
   Fl_Hold_Browser *b = new Fl_Hold_Browser(12, 36, 356, 300);
@@ -526,9 +527,9 @@ static void open_with_dialog(const std::vector<std::string> &files) {
     b->add(fld::escape_at(a.name).c_str());
     b->icon(b->size(), fld::icon_first({a.icon, "application-x-executable"}, 20));
   }
-  Fl_Check_Button *def = new fld::CheckButton(12, 342, 356, 24, "Always use for this file type");
-  Fl_Button *cancel = new Fl_Button(160, 378, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new fld::ReturnButton(268, 378, 100, 30, "Open");
+  Fl_Check_Button *def = new fld::CheckButton(12, 342, 356, 24, _("Always use for this file type"));
+  Fl_Button *cancel = new Fl_Button(160, 378, 100, 30, _("Cancel"));
+  Fl_Return_Button *ok = new fld::ReturnButton(268, 378, 100, 30, _("Open"));
   static int result;
   result = 0;
   cancel->callback([](Fl_Widget *x, void *) { result = 0; x->window()->hide(); });
@@ -559,7 +560,7 @@ void open_entry(Entry &e) {
   }
   std::string m = e.get_mime();
   if (m == "application/x-executable" || (m == "application/x-shellscript" && (e.mode & S_IXUSR))) {
-    int c = fl_choice("\"%s\" is a program. Run it or open it as text?", "Cancel", "Run", "Open",
+    int c = fl_choice(_("\"%s\" is a program. Run it or open it as text?"), _("Cancel"), _("Run"), _("Open"),
                       e.name.c_str());
     if (c == 1) { fld::spawn({e.path}, g_cwd); return; }
     if (c == 0) return;
@@ -579,10 +580,10 @@ void FileView::context_menu(int i) {
   if (!e.target.empty()) {
     std::string t = e.target;
     fld::Menu m;
-    m.item("Open", [t] { mount_and_go(t); });
-    m.item("Open in New Tab", [t] { mount_and_go(t, 2); });
-    m.item("Open in New Window", [t] { fld::spawn({"fl-files", t}); }, FL_MENU_DIVIDER);
-    m.item("Copy Address", [t] {
+    m.item(_("Open"), [t] { mount_and_go(t); });
+    m.item(_("Open in New Tab"), [t] { mount_and_go(t, 2); });
+    m.item(_("Open in New Window"), [t] { fld::spawn({"fl-files", t}); }, FL_MENU_DIVIDER);
+    m.item(_("Copy Address"), [t] {
       Fl::copy(t.c_str(), (int)t.size(), 1);
       Fl::copy(t.c_str(), (int)t.size(), 0);
     });
@@ -604,42 +605,42 @@ void FileView::context_menu(int i) {
   bool all_archives = have_archiver && !paths.empty();
   for (int k : sel) all_archives = all_archives && !entry(k).is_dir && fld::is_archive_mime(entry(k).get_mime());
   if (in_trash()) {
-    m.push_back({"Restore", 0, nullptr, (void *)RESTORE});
-    m.push_back({"Delete Permanently", 0, nullptr, (void *)DELETE});
+    m.push_back({_("Restore"), 0, nullptr, (void *)RESTORE});
+    m.push_back({_("Delete Permanently"), 0, nullptr, (void *)DELETE});
   } else {
-    m.push_back({"Open", 0, nullptr, (void *)OPEN});
-    if (in_search() && !many) m.push_back({"Open Containing Folder", 0, nullptr, (void *)CONTAINING});
-    if (e.is_dir) m.push_back({"Open in New Tab", 0, nullptr, (void *)OPEN_TAB});
-    if (e.is_dir) m.push_back({"Open in New Window", 0, nullptr, (void *)NEW_WINDOW});
-    if (e.is_dir) m.push_back({"Open in Terminal", 0, nullptr, (void *)OPEN_TERM});
-    if (!many && local) m.push_back({"Open as Administrator", 0, nullptr, (void *)ADMIN});
-    if (e.is_dir && !many) m.push_back({"Add to Bookmarks", 0, nullptr, (void *)BOOKMARK});
+    m.push_back({_("Open"), 0, nullptr, (void *)OPEN});
+    if (in_search() && !many) m.push_back({_("Open Containing Folder"), 0, nullptr, (void *)CONTAINING});
+    if (e.is_dir) m.push_back({_("Open in New Tab"), 0, nullptr, (void *)OPEN_TAB});
+    if (e.is_dir) m.push_back({_("Open in New Window"), 0, nullptr, (void *)NEW_WINDOW});
+    if (e.is_dir) m.push_back({_("Open in Terminal"), 0, nullptr, (void *)OPEN_TERM});
+    if (!many && local) m.push_back({_("Open as Administrator"), 0, nullptr, (void *)ADMIN});
+    if (e.is_dir && !many) m.push_back({_("Add to Bookmarks"), 0, nullptr, (void *)BOOKMARK});
     if (!e.is_dir && !many) {
-      m.push_back({"Open With", 0, nullptr, nullptr, FL_SUBMENU});
+      m.push_back({_("Open With"), 0, nullptr, nullptr, FL_SUBMENU});
       for (size_t k = 0; k < apps.size() && k < 12; k++) m.push_back({apps[k].name.c_str(), 0, nullptr, (void *)(APP + k)});
       if (!apps.empty()) m.back().flags |= FL_MENU_DIVIDER;
-      m.push_back({"Other Application…", 0, nullptr, (void *)OPEN_WITH_OTHER});
+      m.push_back({_("Other Application…"), 0, nullptr, (void *)OPEN_WITH_OTHER});
       m.push_back({nullptr});
     }
     m.back().flags |= FL_MENU_DIVIDER;
     if (all_archives) {
-      m.push_back({"Extract Here", 0, nullptr, (void *)EXTRACT_HERE});
-      m.push_back({"Extract To…", 0, nullptr, (void *)EXTRACT_TO});
+      m.push_back({_("Extract Here"), 0, nullptr, (void *)EXTRACT_HERE});
+      m.push_back({_("Extract To…"), 0, nullptr, (void *)EXTRACT_TO});
     }
-    if (have_archiver) m.push_back({"Compress…", 0, nullptr, (void *)COMPRESS, FL_MENU_DIVIDER});
-    m.push_back({"Cut", FL_CTRL + 'x', nullptr, (void *)CUT});
-    m.push_back({"Copy", FL_CTRL + 'c', nullptr, (void *)COPY});
-    if (e.is_dir && !many) m.push_back({"Paste Into Folder", 0, nullptr, (void *)PASTE, g_clip.paths.empty() ? FL_MENU_INACTIVE : 0});
-    m.push_back({"Copy Path", 0, nullptr, (void *)COPY_PATH, FL_MENU_DIVIDER});
+    if (have_archiver) m.push_back({_("Compress…"), 0, nullptr, (void *)COMPRESS, FL_MENU_DIVIDER});
+    m.push_back({_("Cut"), FL_CTRL + 'x', nullptr, (void *)CUT});
+    m.push_back({_("Copy"), FL_CTRL + 'c', nullptr, (void *)COPY});
+    if (e.is_dir && !many) m.push_back({_("Paste Into Folder"), 0, nullptr, (void *)PASTE, g_clip.paths.empty() ? FL_MENU_INACTIVE : 0});
+    m.push_back({_("Copy Path"), 0, nullptr, (void *)COPY_PATH, FL_MENU_DIVIDER});
     if (!other.empty() && other != g_cwd) {
-      m.push_back({"Copy to Other Pane", 0, nullptr, (void *)COPY_OTHER});
-      m.push_back({"Move to Other Pane", 0, nullptr, (void *)MOVE_OTHER, FL_MENU_DIVIDER});
+      m.push_back({_("Copy to Other Pane"), 0, nullptr, (void *)COPY_OTHER});
+      m.push_back({_("Move to Other Pane"), 0, nullptr, (void *)MOVE_OTHER, FL_MENU_DIVIDER});
     }
-    if (!many) m.push_back({"Rename…", FL_F + 2, nullptr, (void *)RENAME});
-    else if (!in_search()) m.push_back({"Rename…", FL_F + 2, nullptr, (void *)BATCH_RENAME});
-    m.push_back({"Move to Trash", FL_Delete, nullptr, (void *)TRASH});
-    m.push_back({"Delete Permanently", FL_SHIFT + FL_Delete, nullptr, (void *)DELETE, FL_MENU_DIVIDER});
-    m.push_back({"Properties", FL_ALT + FL_Enter, nullptr, (void *)PROPS});
+    if (!many) m.push_back({_("Rename…"), FL_F + 2, nullptr, (void *)RENAME});
+    else if (!in_search()) m.push_back({_("Rename…"), FL_F + 2, nullptr, (void *)BATCH_RENAME});
+    m.push_back({_("Move to Trash"), FL_Delete, nullptr, (void *)TRASH});
+    m.push_back({_("Delete Permanently"), FL_SHIFT + FL_Delete, nullptr, (void *)DELETE, FL_MENU_DIVIDER});
+    m.push_back({_("Properties"), FL_ALT + FL_Enter, nullptr, (void *)PROPS});
   }
   m.push_back({nullptr});
   const Fl_Menu_Item *r = m[0].popup(Fl::event_x(), Fl::event_y());
@@ -699,15 +700,15 @@ void FileView::background_menu() {
   update_status();
   if (in_network()) {
     fld::Menu m;
-    m.item("Connect to Server…", [] { connect_to_server(); });
-    m.item("Reload", [] { refresh(); }, 0, FL_F + 5);
+    m.item(_("Connect to Server…"), [] { connect_to_server(); });
+    m.item(_("Reload"), [] { refresh(); }, 0, FL_F + 5);
     m.popup();
     return;
   }
   if (in_trash()) {
-    Fl_Menu_Item m[] = {{"Empty Trash", 0, nullptr, (void *)1}, {nullptr}};
+    Fl_Menu_Item m[] = {{_("Empty Trash"), 0, nullptr, (void *)1}, {nullptr}};
     const Fl_Menu_Item *r = m->popup(Fl::event_x(), Fl::event_y());
-    if (r && fl_choice("Permanently delete all items in the Trash?", "Cancel", "Empty Trash", nullptr) == 1) {
+    if (r && fl_choice("%s", _("Permanently delete all items in the Trash?"), _("Cancel"), _("Empty Trash"), nullptr) == 1) {
       fld::trash_empty();
       refresh();
     }
@@ -715,33 +716,33 @@ void FileView::background_menu() {
   }
   bool search = in_search();
   Fl_Menu_Item m[] = {
-      {"New Folder…", FL_CTRL + FL_SHIFT + 'n', nullptr, (void *)1, search ? FL_MENU_INACTIVE : 0},
-      {"New Empty File…", 0, nullptr, (void *)2, FL_MENU_DIVIDER | (search ? FL_MENU_INACTIVE : 0)},
-      {"Paste", FL_CTRL + 'v', nullptr, (void *)3, FL_MENU_DIVIDER},
-      {"Open Terminal Here", 0, nullptr, (void *)4},
-      {"Open as Administrator", 0, nullptr, (void *)8, search || is_remote(g_cwd) || geteuid() == 0 ? FL_MENU_INACTIVE : 0},
-      {"Select All", FL_CTRL + 'a', nullptr, (void *)5, FL_MENU_DIVIDER},
-      {"Sort By", 0, nullptr, nullptr, FL_SUBMENU},
-        {"Name", 0, nullptr, (void *)10, FL_MENU_RADIO | (V.sort == SORT_NAME ? FL_MENU_VALUE : 0)},
-        {"Size", 0, nullptr, (void *)11, FL_MENU_RADIO | (V.sort == SORT_SIZE ? FL_MENU_VALUE : 0)},
-        {"Type", 0, nullptr, (void *)12, FL_MENU_RADIO | (V.sort == SORT_TYPE ? FL_MENU_VALUE : 0)},
-        {"Modified", 0, nullptr, (void *)13, FL_MENU_RADIO | (V.sort == SORT_DATE ? FL_MENU_VALUE : 0)},
-        {"Permissions", 0, nullptr, (void *)14, FL_MENU_RADIO | (V.sort == SORT_PERMS ? FL_MENU_VALUE : 0)},
-        {"Owner", 0, nullptr, (void *)15, FL_MENU_RADIO | (V.sort == SORT_OWNER ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
-        {"Descending", 0, nullptr, (void *)19, FL_MENU_TOGGLE | (V.desc ? FL_MENU_VALUE : 0)},
-        {"Folders First", 0, nullptr, (void *)18, FL_MENU_TOGGLE | (S.folders_first ? FL_MENU_VALUE : 0)},
+      {_("New Folder…"), FL_CTRL + FL_SHIFT + 'n', nullptr, (void *)1, search ? FL_MENU_INACTIVE : 0},
+      {_("New Empty File…"), 0, nullptr, (void *)2, FL_MENU_DIVIDER | (search ? FL_MENU_INACTIVE : 0)},
+      {_("Paste"), FL_CTRL + 'v', nullptr, (void *)3, FL_MENU_DIVIDER},
+      {_("Open Terminal Here"), 0, nullptr, (void *)4},
+      {_("Open as Administrator"), 0, nullptr, (void *)8, search || is_remote(g_cwd) || geteuid() == 0 ? FL_MENU_INACTIVE : 0},
+      {_("Select All"), FL_CTRL + 'a', nullptr, (void *)5, FL_MENU_DIVIDER},
+      {_("Sort By"), 0, nullptr, nullptr, FL_SUBMENU},
+        {_("Name"), 0, nullptr, (void *)10, FL_MENU_RADIO | (V.sort == SORT_NAME ? FL_MENU_VALUE : 0)},
+        {_("Size"), 0, nullptr, (void *)11, FL_MENU_RADIO | (V.sort == SORT_SIZE ? FL_MENU_VALUE : 0)},
+        {_("Type"), 0, nullptr, (void *)12, FL_MENU_RADIO | (V.sort == SORT_TYPE ? FL_MENU_VALUE : 0)},
+        {_("Modified"), 0, nullptr, (void *)13, FL_MENU_RADIO | (V.sort == SORT_DATE ? FL_MENU_VALUE : 0)},
+        {_("Permissions"), 0, nullptr, (void *)14, FL_MENU_RADIO | (V.sort == SORT_PERMS ? FL_MENU_VALUE : 0)},
+        {_("Owner"), 0, nullptr, (void *)15, FL_MENU_RADIO | (V.sort == SORT_OWNER ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
+        {_("Descending"), 0, nullptr, (void *)19, FL_MENU_TOGGLE | (V.desc ? FL_MENU_VALUE : 0)},
+        {_("Folders First"), 0, nullptr, (void *)18, FL_MENU_TOGGLE | (S.folders_first ? FL_MENU_VALUE : 0)},
         {nullptr},
-      {"View", 0, nullptr, nullptr, FL_SUBMENU},
-        {"Icons", FL_CTRL + '1', nullptr, (void *)20, FL_MENU_RADIO | (V.view == VIEW_ICONS ? FL_MENU_VALUE : 0)},
-        {"Compact", FL_CTRL + '2', nullptr, (void *)21, FL_MENU_RADIO | (V.view == VIEW_COMPACT ? FL_MENU_VALUE : 0)},
-        {"Details", FL_CTRL + '3', nullptr, (void *)22, FL_MENU_RADIO | (V.view == VIEW_DETAILS ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
-        {"Zoom In", FL_CTRL + '=', nullptr, (void *)23, V.zoom >= kZoomMax ? FL_MENU_INACTIVE : 0},
-        {"Zoom Out", FL_CTRL + '-', nullptr, (void *)24, V.zoom <= 0 ? FL_MENU_INACTIVE : 0},
-        {"Normal Size", FL_CTRL + '0', nullptr, (void *)25, FL_MENU_DIVIDER},
-        {"Columns…", 0, nullptr, (void *)26},
+      {_("View"), 0, nullptr, nullptr, FL_SUBMENU},
+        {_("Icons"), FL_CTRL + '1', nullptr, (void *)20, FL_MENU_RADIO | (V.view == VIEW_ICONS ? FL_MENU_VALUE : 0)},
+        {_("Compact"), FL_CTRL + '2', nullptr, (void *)21, FL_MENU_RADIO | (V.view == VIEW_COMPACT ? FL_MENU_VALUE : 0)},
+        {_("Details"), FL_CTRL + '3', nullptr, (void *)22, FL_MENU_RADIO | (V.view == VIEW_DETAILS ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
+        {_("Zoom In"), FL_CTRL + '=', nullptr, (void *)23, V.zoom >= kZoomMax ? FL_MENU_INACTIVE : 0},
+        {_("Zoom Out"), FL_CTRL + '-', nullptr, (void *)24, V.zoom <= 0 ? FL_MENU_INACTIVE : 0},
+        {_("Normal Size"), FL_CTRL + '0', nullptr, (void *)25, FL_MENU_DIVIDER},
+        {_("Columns…"), 0, nullptr, (void *)26},
         {nullptr},
-      {"Show Hidden Files", FL_CTRL + 'h', nullptr, (void *)6, FL_MENU_TOGGLE | (S.show_hidden ? FL_MENU_VALUE : 0)},
-      {"Properties", 0, nullptr, (void *)7},
+      {_("Show Hidden Files"), FL_CTRL + 'h', nullptr, (void *)6, FL_MENU_TOGGLE | (S.show_hidden ? FL_MENU_VALUE : 0)},
+      {_("Properties"), 0, nullptr, (void *)7},
       {nullptr}};
   if (g_clip.paths.empty() || search) m[2].flags |= FL_MENU_INACTIVE;
   const Fl_Menu_Item *r = m->popup(Fl::event_x(), Fl::event_y());

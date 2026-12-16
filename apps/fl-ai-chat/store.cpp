@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "store.h"
 
 #include <algorithm>
@@ -302,7 +303,7 @@ bool load_character(const std::string &path, Card &card, std::string &png, std::
   std::string bytes;
   png.clear();
   if (!fld::read_file(path, bytes, 64u << 20)) {
-    err = "the file could not be read";
+    err = _("the file could not be read");
     return false;
   }
   if (!read_card(bytes, card, err)) return false;
@@ -318,7 +319,7 @@ bool save_character(const std::string &dir, const Card &card, const std::string 
     data = card_to_png(png, card);
     ext = "png";
     if (data.empty()) {
-      err = "the picture is not a PNG";
+      err = _("the picture is not a PNG");
       return false;
     }
   } else {
@@ -330,7 +331,7 @@ bool save_character(const std::string &dir, const Card &card, const std::string 
     file = fld::basename(fld::unique_name(dir, slug(card.name) + "." + ext));
   std::string path = dir + "/" + file, tmp = path + ".tmp";
   if (!fld::write_file(tmp, data) || rename(tmp.c_str(), path.c_str()) != 0) {
-    err = "the card could not be saved";
+    err = _("the card could not be saved");
     return false;
   }
   if (!old.empty() && old != file) unlink((dir + "/" + old).c_str());

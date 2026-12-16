@@ -1,4 +1,5 @@
 // fl-term: profiles, settings and the preferences dialog
+#include "fld/i18n.h"
 #include "term_app.h"
 
 
@@ -9,7 +10,7 @@ static void save_profiles() {
   ini.load(term::config_path());
   term::store_profiles(g.profiles, ini);
   term::store(g.set, ini);
-  if (!ini.save(term::config_path())) fl_alert("Could not save %s", term::config_path().c_str());
+  if (!ini.save(term::config_path())) fl_alert(_("Could not save %s"), term::config_path().c_str());
 }
 
 namespace {
@@ -68,28 +69,28 @@ void profiles_dialog() {
   d.def_name = g.set.default_profile;
   d.sel = d.ps.empty() ? -1 : 0;
   const int W = 560, H = 330;
-  Fl_Double_Window *w = new Fl_Double_Window(W, H, "Terminal Profiles");
+  Fl_Double_Window *w = new Fl_Double_Window(W, H, _("Terminal Profiles"));
   d.list = new Fl_Hold_Browser(12, 12, 170, H - 96);
-  auto *add = new Fl_Button(12, H - 78, 82, 28, "Add");
-  auto *del = new Fl_Button(100, H - 78, 82, 28, "Remove");
+  auto *add = new Fl_Button(12, H - 78, 82, 28, _("Add"));
+  auto *del = new Fl_Button(100, H - 78, 82, 28, _("Remove"));
   int lx = 300, fw = W - lx - 12, y = 12;
-  d.name = new Fl_Input(lx, y, fw, 28, "Name:");
+  d.name = new Fl_Input(lx, y, fw, 28, _("Name:"));
   y += 36;
-  d.command = new Fl_Input(lx, y, fw, 28, "Command:");
-  d.command->tooltip("Empty: your shell. A command line, e.g. tmux new -A -s main");
+  d.command = new Fl_Input(lx, y, fw, 28, _("Command:"));
+  d.command->tooltip(_("Empty: your shell. A command line, e.g. tmux new -A -s main"));
   y += 36;
-  d.cwd = new Fl_Input(lx, y, fw, 28, "Start in:");
-  d.cwd->tooltip("Empty: the current tab's folder");
+  d.cwd = new Fl_Input(lx, y, fw, 28, _("Start in:"));
+  d.cwd->tooltip(_("Empty: the current tab's folder"));
   y += 36;
-  d.scheme = new Fl_Choice(lx, y, fw, 28, "Color scheme:");
-  d.scheme->add("The general one|Dark|Light|Dark red|Dark green|Dark blue");
+  d.scheme = new Fl_Choice(lx, y, fw, 28, _("Color scheme:"));
+  d.scheme->add(_("The general one|Dark|Light|Dark red|Dark green|Dark blue"));
   y += 36;
-  d.font = new Fl_Spinner(lx, y, 80, 28, "Font size:");
+  d.font = new Fl_Spinner(lx, y, 80, 28, _("Font size:"));
   d.font->range(0, 48);
-  d.font->tooltip("0: the general size");
+  d.font->tooltip(_("0: the general size"));
   y += 36;
-  d.def = new fld::CheckButton(lx, y, fw, 28, "Use for new tabs and windows");
-  auto *ok = new fld::ReturnButton(W - 112, H - 42, 100, 30, "Close");
+  d.def = new fld::CheckButton(lx, y, fw, 28, _("Use for new tabs and windows"));
+  auto *ok = new fld::ReturnButton(W - 112, H - 42, 100, 30, _("Close"));
   ok->callback([](Fl_Widget *b, void *) { b->window()->hide(); });
   d.list->callback([](Fl_Widget *, void *v) {
     ProfileDlg &d = *(ProfileDlg *)v;
@@ -102,7 +103,7 @@ void profiles_dialog() {
     profile_store(d);
     term::Profile p;
     for (int n = 1;; n++) {
-      p.name = n == 1 ? "New Profile" : "New Profile " + std::to_string(n);
+      p.name = n == 1 ? std::string(_("New Profile")) : fld::format(_("New Profile %s"), {std::to_string(n)});
       if (!term::find_profile(d.ps, p.name)) break;
     }
     d.ps.push_back(p);
@@ -167,7 +168,7 @@ static void apply_settings() {
 }
 
 static void save_settings() {
-  if (!term::save_file(g.set)) fl_alert("Could not save %s", term::config_path().c_str());
+  if (!term::save_file(g.set)) fl_alert(_("Could not save %s"), term::config_path().c_str());
 }
 
 void toggle_menubar() {
@@ -186,43 +187,43 @@ void set_tabs_mode(term::TabsMode m) {
 
 void preferences_dialog() {
   static const char *schemes[] = {"dark", "light", "red", "green", "blue"};
-  static const char *scheme_labels[] = {"Dark", "Light", "Dark red", "Dark green", "Dark blue"};
-  Fl_Double_Window *d = new Fl_Double_Window(420, 300, "Terminal Preferences");
+  static const char *scheme_labels[] = {N_("Dark"), N_("Light"), N_("Dark red"), N_("Dark green"), N_("Dark blue")};
+  Fl_Double_Window *d = new Fl_Double_Window(420, 300, _("Terminal Preferences"));
   int lx = 160, y = 16;
-  Fl_Choice *sch = new Fl_Choice(lx, y, 240, 28, "Color scheme:");
+  Fl_Choice *sch = new Fl_Choice(lx, y, 240, 28, _("Color scheme:"));
   for (int i = 0; i < 5; i++) {
-    sch->add(scheme_labels[i]);
+    sch->add(_(scheme_labels[i]));
     if (g.set.scheme == schemes[i]) sch->value(i);
   }
   if (sch->value() < 0) sch->value(0);
   y += 38;
-  Fl_Spinner *font = new Fl_Spinner(lx, y, 80, 28, "Font size:");
+  Fl_Spinner *font = new Fl_Spinner(lx, y, 80, 28, _("Font size:"));
   font->range(6, 48);
   font->value(g.set.font_size > 0 ? g.set.font_size : (cur() ? cur()->font_size() : fld::mono_size()));
   y += 38;
-  Fl_Spinner *sb = new Fl_Spinner(lx, y, 110, 28, "Scrollback lines:");
+  Fl_Spinner *sb = new Fl_Spinner(lx, y, 110, 28, _("Scrollback lines:"));
   sb->range(0, 1000000);
   sb->step(1000);
   sb->value(g.set.scrollback);
   y += 38;
-  Fl_Hor_Value_Slider *op = new Fl_Hor_Value_Slider(lx, y, 240, 28, "Background opacity:");
+  Fl_Hor_Value_Slider *op = new Fl_Hor_Value_Slider(lx, y, 240, 28, _("Background opacity:"));
   op->align(FL_ALIGN_LEFT);
   op->range(20, 100);
   op->step(5);
   op->value((int)lround(g.set.opacity * 100));
-  op->tooltip("Below 100% the desktop shows through the terminal background (in percent)");
+  op->tooltip(_("Below 100% the desktop shows through the terminal background (in percent)"));
   y += 38;
-  Fl_Check_Button *mb = new fld::CheckButton(lx, y, 240, 28, "Show the menu bar");
+  Fl_Check_Button *mb = new fld::CheckButton(lx, y, 240, 28, _("Show the menu bar"));
   mb->value(g.set.show_menubar);
   y += 34;
-  Fl_Choice *tabs = new Fl_Choice(lx, y, 240, 28, "Tab bar:");
-  tabs->add("Show with two or more tabs");
-  tabs->add("Always show");
-  tabs->add("Never show");
+  Fl_Choice *tabs = new Fl_Choice(lx, y, 240, 28, _("Tab bar:"));
+  tabs->add(_("Show with two or more tabs"));
+  tabs->add(_("Always show"));
+  tabs->add(_("Never show"));
   tabs->value((int)g.set.tabs);
   y += 52;
-  Fl_Button *cancel = new Fl_Button(420 - 220, y, 100, 30, "Cancel");
-  Fl_Return_Button *ok = new fld::ReturnButton(420 - 112, y, 100, 30, "OK");
+  Fl_Button *cancel = new Fl_Button(420 - 220, y, 100, 30, _("Cancel"));
+  Fl_Return_Button *ok = new fld::ReturnButton(420 - 112, y, 100, 30, _("OK"));
   d->end();
   d->set_modal();
   fld::set_window_icon(d, "utilities-terminal");

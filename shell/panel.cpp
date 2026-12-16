@@ -221,8 +221,8 @@ static void network_changed() {
   for (auto &d : st.devices) if (d.connecting) connecting = true;
   if (connecting && st.primary_type.empty()) icon = "network-wired-acquiring";
   panel_icon(P.network, icon, "fl-network");
-  g_net_tip = st.primary_id.empty() ? (st.networking ? "Not connected" : "Networking is off")
-                                    : "Connected to " + st.primary_id;
+  g_net_tip = st.primary_id.empty() ? (st.networking ? std::string(_("Not connected")) : std::string(_("Networking is off")))
+                                    : fld::format(_("Connected to %s"), {st.primary_id});
   for (auto &d : st.devices)
     // the loopback device is no network connection
     if (d.connected && !d.ip4.empty() && d.iface != "lo" && d.ip4[0].compare(0, 4, "127.") != 0) {
@@ -573,7 +573,7 @@ int main(int argc, char **argv) {
   P.win->box(FL_FLAT_BOX);
   P.win->border(0);
 
-  P.menu_btn = make_btn(96, "start-here", "Applications (Super+Space)", launcher_cb);
+  P.menu_btn = make_btn(96, "start-here", _("Applications (Super+Space)"), launcher_cb);
   P.menu_btn->copy_label(_("Apps"));
   if (!fld::icon("start-here", 20)) P.menu_btn->icon_name("view-app-grid-symbolic", 20);
   if (!fld::icon("start-here", 20) && !fld::icon("view-app-grid-symbolic", 20))
@@ -627,7 +627,7 @@ int main(int argc, char **argv) {
     });
   }
 #ifdef FLD_HAVE_NM
-  P.network = make_btn(34, "network-wired", "Network", [](Fl_Widget *w, void *) { network_popup(w); });
+  P.network = make_btn(34, "network-wired", _("Network"), [](Fl_Widget *w, void *) { network_popup(w); });
   panel_context_menu(P.network, network_context_menu);
   P.network->hide();
 #endif
@@ -643,7 +643,7 @@ int main(int argc, char **argv) {
   P.sysmon = sysmon_create(cfg.get_bool("Panel", "SystemMonitor", false));
   P.privacy = privacy_create(cfg.get_bool("Panel", "PrivacyIndicator", true));
   P.clipboard = clipboard_indicator_create();
-  P.battery = make_btn(70, "battery-good", "Battery", nullptr);
+  P.battery = make_btn(70, "battery-good", _("Battery"), nullptr);
   P.battery->hide();
 #ifdef FLD_HAVE_POWER
   Fl::lock();
@@ -672,7 +672,7 @@ int main(int argc, char **argv) {
   load_plugins(cfg);
   P.qsettings = quick_settings_create();
   if (!cfg.get_bool("Panel", "QuickSettings", true)) P.qsettings->hide();
-  P.power = make_btn(34, "system-shutdown", "Power", power_cb);
+  P.power = make_btn(34, "system-shutdown", _("Power"), power_cb);
   if (Fl_Image *pi = fld::symbolic_icon("system-shutdown", 18, panel_fg())) P.power->icon_image(pi);
   panel_context_menu(P.power, [](fld::Menu &m) {
     using fld::PowerAction;

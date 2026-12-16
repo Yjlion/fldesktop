@@ -656,7 +656,7 @@ void ChatView::draw_item(const Item &it, int iy) {
     if (pic)
       pic->draw(ax, ay);
     else {
-      std::string who = !m.name.empty() ? m.name : user ? (user_.empty() ? "You" : user_) : (chr_.empty() ? "AI" : chr_);
+      std::string who = !m.name.empty() ? m.name : user ? (user_.empty() ? _("You") : user_) : (chr_.empty() ? _("AI") : chr_);
       if (user)
         fld::draw_initial_avatar(ax, ay, av, who, who);
       else {

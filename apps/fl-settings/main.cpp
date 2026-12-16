@@ -332,6 +332,8 @@ static void show_page(const std::string &asked) {
     g_content->begin();
     g = info->create(g_content->x(), g_content->y(), cw, std::max(kMinPageH, g_content->h()));
     g_content->end();
+    fld::wrap_check_labels(g);
+    fld::fit_buttons(g);
     g_created[id] = g;
     int right = 0, bottom = 0;
     content_extent(g, g->x(), g->y(), right, bottom);
@@ -538,13 +540,21 @@ int main(int argc, char **argv) {
   // fits small screens; the page area scrolls when it is shorter than a page
   int sx, sy, sw, sh;
   Fl::screen_work_area(sx, sy, sw, sh);
-  const int SIDE = sw > 0 && sw < 960 ? 190 : 230;
   const int W = sw > 0 ? std::max(600, std::min(1020, sw - 40)) : 1020;
+  // wide enough for the longest page title (translations run longer), within reason
+  int SIDE = sw > 0 && sw < 960 ? 190 : 230;
+  {
+    fl_font(FL_HELVETICA, fld::ui_size(13));
+    int widest = 0;
+    for (auto &pg : fld::all_pages())
+      if (fld::page_in_sidebar(pg)) widest = std::max(widest, (int)fl_width(("  " + pg.title).c_str()));
+    SIDE = std::max(SIDE, std::min(widest + 16 + 14 + Fl::scrollbar_size(), std::min(SIDE + 90, W / 3)));
+  }
   // at most 85% of the screen height: room above and below on 768 px screens
   // (780 on a 1080p screen: the Appearance page fits, Wallpaper included)
   const int H = sh > 0 ? std::max(320, std::min(780, sh * 85 / 100)) : 680;
   const fld::Palette &p = fld::palette();
-  g_win = new Fl_Double_Window(W, H, "Settings");
+  g_win = new Fl_Double_Window(W, H, _("Settings"));
   Fl_Group *side = new Fl_Group(0, 0, SIDE, H);
   side->box(FL_FLAT_BOX);
   side->color(p.bg);

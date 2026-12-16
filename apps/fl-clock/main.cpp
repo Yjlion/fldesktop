@@ -4,6 +4,7 @@
 // with Snooze and Stop, and a sound) while fl-clock runs, or with
 // "fl-clock --alarms": the same without a window, started at login when
 // "Ring alarms when Clock is closed" is on.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -83,15 +84,15 @@ void play_sound() {
 
 void ring(const clk::Alarm &a) {
   fld::Notification n;
-  n.app_name = "Clock";
-  n.summary = a.label.empty() ? "Alarm" : a.label;
+  n.app_name = _("Clock");
+  n.summary = a.label.empty() ? _("Alarm") : a.label;
   char t[16];
   snprintf(t, sizeof t, "%02d:%02d", a.hour, a.minute);
   n.body = std::string("It is ") + t + ".";
   n.icon = "alarm";
   n.urgency = 2;
   n.timeout = 0;
-  n.actions = {{"snooze", "Snooze 10 min"}, {"stop", "Stop"}};
+  n.actions = {{"snooze", _("Snooze 10 min")}, {"stop", _("Stop")}};
   std::string id = a.id;
   fld::notify(n, [id](const std::string &action) {
     if (action != "snooze") return;
@@ -151,16 +152,16 @@ class WorldPage : public Fl_Group {
 public:
   Fl_Hold_Browser *list;
   int cols[5] = {260, 140, 160, 0, 0};
-  WorldPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "World Clocks") {
+  WorldPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, _("World Clocks")) {
     list = new Fl_Hold_Browser(X + 10, Y + 10, W - 20, H - 60);
     list->textsize(fld::ui_size(16));
     list->has_scrollbar(Fl_Browser_::VERTICAL);
     list->column_char('\t');
     list->column_widths(cols);
     fit_columns();
-    Fl_Button *add = new Fl_Button(X + 10, Y + H - 42, 120, 30, "Add City…");
+    Fl_Button *add = new Fl_Button(X + 10, Y + H - 42, 120, 30, _("Add City…"));
     add->callback([](Fl_Widget *, void *d) { ((WorldPage *)d)->add_zone(); }, this);
-    Fl_Button *rm = new Fl_Button(X + 136, Y + H - 42, 100, 30, "Remove");
+    Fl_Button *rm = new Fl_Button(X + 136, Y + H - 42, 100, 30, _("Remove"));
     rm->callback([](Fl_Widget *, void *d) { ((WorldPage *)d)->remove_zone(); }, this);
     end();
     resizable(list);
@@ -189,7 +190,7 @@ public:
       char hm[16], day[32];
       strftime(hm, sizeof hm, "%H:%M:%S", &tm);
       strftime(day, sizeof day, "%a %d %b", &tm);
-      std::string name = z.empty() ? "Here" : clk::city_of(z);
+      std::string name = z.empty() ? _("Here") : clk::city_of(z);
       std::string off = z.empty() ? "" : clk::offset_text(z, t);
       std::string line = "@b" + fld::escape_at(name) + "\t@b" + hm + "\t" + day + "\t" + off;
       // rows are changed in place: rebuilding the list every second would
@@ -214,11 +215,11 @@ public:
     if (!fld::read_file("/usr/share/zoneinfo/zone1970.tab", tab)) fld::read_file("/usr/share/zoneinfo/zone.tab", tab);
     std::vector<std::string> zones = clk::parse_zone_tab(tab);
     if (zones.empty()) {
-      fl_alert("No time zone list (tzdata is not installed).");
+      fl_alert("%s", _("No time zone list (tzdata is not installed)."));
       return;
     }
     // a searchable list
-    Fl_Double_Window d(420, 480, "Add City");
+    Fl_Double_Window d(420, 480, _("Add City"));
     d.set_modal();
     Fl_Input find(70, 10, 340, 28, "Find:");
     find.when(FL_WHEN_CHANGED);
@@ -251,8 +252,8 @@ public:
           c->list->add((clk::city_of(z) + "  (" + z + ")").c_str());
         }
     }, &ctx);
-    Fl_Button cancel(196, 440, 100, 30, "Cancel");
-    Fl_Return_Button ok(304, 440, 106, 30, "Add");
+    Fl_Button cancel(196, 440, 100, 30, _("Cancel"));
+    Fl_Return_Button ok(304, 440, 106, 30, _("Add"));
     int result = 0;
     cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 2; }, &result);
     ok.callback([](Fl_Widget *, void *r) { *(int *)r = 1; }, &result);
@@ -281,7 +282,7 @@ class AlarmsPage : public Fl_Group {
 public:
   Fl_Hold_Browser *list;
   Fl_Check_Button *bg;
-  AlarmsPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "Alarms") {
+  AlarmsPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, _("Alarms")) {
     list = new Fl_Hold_Browser(X + 10, Y + 10, W - 20, H - 96);
     list->textsize(fld::ui_size(16));
     static int cols[] = {120, 220, 0};
@@ -296,11 +297,11 @@ public:
       b->callback(cb, this);
       x += w + 6;
     };
-    btn("New Alarm…", 110, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->edit(true); });
-    btn("Edit…", 80, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->edit(false); });
-    btn("On / Off", 80, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->toggle(); });
-    btn("Delete", 80, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->remove(); });
-    bg = new fld::CheckButton(X + 10, Y + H - 40, W - 20, 28, "Ring alarms when Clock is closed (starts with the session)");
+    btn(_("New Alarm…"), 110, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->edit(true); });
+    btn(_("Edit…"), 80, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->edit(false); });
+    btn(_("On / Off"), 80, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->toggle(); });
+    btn(_("Delete"), 80, [](Fl_Widget *, void *d) { ((AlarmsPage *)d)->remove(); });
+    bg = new fld::CheckButton(X + 10, Y + H - 40, W - 20, 28, _("Ring alarms when Clock is closed (starts with the session)"));
     fld::Ini ini;
     ini.load(ini_path());
     bg->value(ini.get_bool("Clock", "RingWhenClosed", false));
@@ -333,7 +334,7 @@ public:
                          (next.empty() ? "" : "   (" + next + ")");
       list->add(line.c_str());
     }
-    if (g_alarms.empty()) list->add("@iNo alarms. Make one with New Alarm.");
+    if (g_alarms.empty()) list->add(_("@iNo alarms. Make one with New Alarm."));
     if (sel) list->select(std::min(sel, list->size()));
   }
   clk::Alarm *selected() {
@@ -349,31 +350,31 @@ public:
       a.id = std::to_string((long long)time(nullptr)) + "-" + std::to_string(rand() % 1000);
       a.days = 0x3e;
     }
-    Fl_Double_Window d(400, 250, is_new ? "New Alarm" : "Edit Alarm");
+    Fl_Double_Window d(400, 250, is_new ? _("New Alarm") : _("Edit Alarm"));
     d.set_modal();
-    Fl_Spinner hh(90, 16, 60, 32, "Time:");
+    Fl_Spinner hh(90, 16, 60, 32, _("Time:"));
     hh.range(0, 23);
     hh.value(a.hour);
     Fl_Spinner mm(156, 16, 60, 32);
     mm.range(0, 59);
     mm.value(a.minute);
-    Fl_Input label(90, 58, 290, 28, "Label:");
+    Fl_Input label(90, 58, 290, 28, _("Label:"));
     label.value(a.label.c_str());
-    static const char *dn[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+    static const char *dn[] = {N_("Mon"), N_("Tue"), N_("Wed"), N_("Thu"), N_("Fri"), N_("Sat"), N_("Sun")};
     static const int bit[] = {1, 2, 3, 4, 5, 6, 0};
     Fl_Check_Button *days[7];
-    Fl_Box dl(10, 96, 76, 26, "Repeat:");
+    Fl_Box dl(10, 96, 76, 26, _("Repeat:"));
     dl.align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
     for (int i = 0; i < 7; i++) {
-      days[i] = new fld::CheckButton(90 + (i % 4) * 72, 96 + (i / 4) * 28, 70, 26, dn[i]);
+      days[i] = new fld::CheckButton(90 + (i % 4) * 72, 96 + (i / 4) * 28, 70, 26, _(dn[i]));
       days[i]->value((a.days >> bit[i]) & 1);
     }
-    Fl_Box note(90, 154, 300, 40, "No days ticked: it rings once.");
+    Fl_Box note(90, 154, 300, 40, _("No days ticked: it rings once."));
     note.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP);
     note.labelsize(12);
     note.labelcolor(fld::palette().fg_dim);
-    Fl_Button cancel(170, 204, 100, 30, "Cancel");
-    Fl_Return_Button ok(278, 204, 106, 30, "Save");
+    Fl_Button cancel(170, 204, 100, 30, _("Cancel"));
+    Fl_Return_Button ok(278, 204, 106, 30, _("Save"));
     int result = 0;
     cancel.callback([](Fl_Widget *, void *r) { *(int *)r = 2; }, &result);
     ok.callback([](Fl_Widget *, void *r) { *(int *)r = 1; }, &result);
@@ -442,11 +443,11 @@ public:
   Fl_Input *in;
   Fl_Button *start, *reset;
   double total = 300, left = 300, end_at = 0; // end_at: monotonic, 0 = not running
-  TimerPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "Timer") {
+  TimerPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, _("Timer")) {
     show = new BigTime(X + 10, Y + 10, W - 20, H - 110);
-    in = new Fl_Input(X + 120, Y + H - 92, 140, 30, "Duration:");
+    in = new Fl_Input(X + 120, Y + H - 92, 140, 30, _("Duration:"));
     in->value("5:00");
-    in->tooltip("Minutes (5), minutes:seconds (1:30), h:mm:ss or 1h30m");
+    in->tooltip(_("Minutes (5), minutes:seconds (1:30), h:mm:ss or 1h30m"));
     int x = X + 10;
     for (int m : {1, 5, 10, 25, 60}) {
       Fl_Button *b = new Fl_Button(x + 270, Y + H - 92, 54, 30);
@@ -459,9 +460,9 @@ public:
       }, this);
       x += 58;
     }
-    start = new Fl_Button(X + 10, Y + H - 50, 120, 36, "Start");
+    start = new Fl_Button(X + 10, Y + H - 50, 120, 36, _("Start"));
     start->callback([](Fl_Widget *, void *d) { ((TimerPage *)d)->toggle(); }, this);
-    reset = new Fl_Button(X + 136, Y + H - 50, 100, 36, "Reset");
+    reset = new Fl_Button(X + 136, Y + H - 50, 100, 36, _("Reset"));
     reset->callback([](Fl_Widget *, void *d) { ((TimerPage *)d)->set_from_input(); }, this);
     end();
     resizable(show);
@@ -475,7 +476,7 @@ public:
     }
     total = left = d;
     end_at = 0;
-    start->label("Start");
+    start->label(_("Start"));
     tick();
     reschedule();
   }
@@ -483,11 +484,11 @@ public:
     if (end_at) {
       left = std::max(0.0, end_at - now_mono());
       end_at = 0;
-      start->label("Go On");
+      start->label(_("Go On"));
     } else {
       if (left <= 0) left = total;
       end_at = now_mono() + left;
-      start->label("Pause");
+      start->label(_("Pause"));
     }
     reschedule();
   }
@@ -497,10 +498,10 @@ public:
     if (end_at && l <= 0) {
       end_at = 0;
       left = 0;
-      start->label("Start");
+      start->label(_("Start"));
       fld::Notification n;
-      n.app_name = "Clock";
-      n.summary = "Time is up";
+      n.app_name = _("Clock");
+      n.summary = _("Time is up");
       n.body = clk::format_duration(total) + " have passed.";
       n.icon = "alarm";
       n.urgency = 2;
@@ -517,15 +518,15 @@ public:
   Fl_Hold_Browser *laps;
   Fl_Button *start, *lap;
   double base = 0, started = 0; // base: time before the last start
-  StopwatchPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, "Stopwatch") {
+  StopwatchPage(int X, int Y, int W, int H) : Fl_Group(X, Y, W, H, _("Stopwatch")) {
     show = new BigTime(X + 10, Y + 10, W - 20, (H - 60) / 2);
     laps = new Fl_Hold_Browser(X + 10, Y + 14 + (H - 60) / 2, W - 20, (H - 60) / 2 - 4);
     laps->textsize(fld::ui_size(14));
-    start = new Fl_Button(X + 10, Y + H - 44, 120, 34, "Start");
+    start = new Fl_Button(X + 10, Y + H - 44, 120, 34, _("Start"));
     start->callback([](Fl_Widget *, void *d) { ((StopwatchPage *)d)->toggle(); }, this);
-    lap = new Fl_Button(X + 136, Y + H - 44, 100, 34, "Lap");
+    lap = new Fl_Button(X + 136, Y + H - 44, 100, 34, _("Lap"));
     lap->callback([](Fl_Widget *, void *d) { ((StopwatchPage *)d)->add_lap(); }, this);
-    Fl_Button *reset = new Fl_Button(X + 242, Y + H - 44, 100, 34, "Reset");
+    Fl_Button *reset = new Fl_Button(X + 242, Y + H - 44, 100, 34, _("Reset"));
     reset->callback([](Fl_Widget *, void *d) {
       StopwatchPage *p = (StopwatchPage *)d;
       p->base = 0;
@@ -542,15 +543,15 @@ public:
     if (started) {
       base = elapsed();
       started = 0;
-      start->label("Go On");
+      start->label(_("Go On"));
     } else {
       started = now_mono();
-      start->label("Stop");
+      start->label(_("Stop"));
     }
     reschedule();
   }
   void add_lap() {
-    laps->insert(1, ("Lap " + std::to_string(laps->size() + 1) + "    " + clk::format_duration(elapsed(), true)).c_str());
+    laps->insert(1, fld::format(_("Lap %1    %2"), {std::to_string(laps->size() + 1), clk::format_duration(elapsed(), true)}).c_str());
   }
   void tick() { show->set(clk::format_duration(elapsed(), true)); }
 };
@@ -650,7 +651,7 @@ int main(int argc, char **argv) {
     if (!fld::trim(z).empty()) g_zones.push_back(fld::trim(z));
 
   const int W = 640, H = 480;
-  g_win = new Fl_Double_Window(W, H, "Clock");
+  g_win = new Fl_Double_Window(W, H, _("Clock"));
   g_tabs = new fld::Tabs(0, 0, W, H);
   g_world = new WorldPage(0, 30, W, H - 30);
   g_alarms_page = new AlarmsPage(0, 30, W, H - 30);

@@ -77,15 +77,15 @@ std::pair<std::string, std::string> split_action(const std::string &action) {
 
 std::string describe(const std::string &action) {
   auto [id, arg] = split_action(action);
-  if (id == "exec") return "Run: " + arg;
-  if (id == "portal-shortcut") return "Application shortcut (portal)";
+  if (id == "exec") return fld::format(_("Run: %s"), {arg});
+  if (id == "portal-shortcut") return _("Application shortcut (portal)");
   for (auto &x : kActions)
     if (id == x.id) return x.arg == kWorkspace ? std::string(_(x.label)) + " " + arg : _(x.label);
   return trim(action);
 }
 
 // FLTK key -> xkb keysym name
-std::string keysym_name(int key) {
+std::string keysym_name(int key) { // i18n-ignore: xkb names
   switch (key) {
     case FL_Enter: return "Return";
     case FL_Tab: return "Tab";
@@ -130,7 +130,7 @@ public:
   KeyCapture(int x, int y, int w, int h) : Fl_Button(x, y, w, h) { update(); }
   void update() {
     static std::string lbl;
-    copy_label(waiting ? "Press the keys…" : combo.empty() ? "Click to set" : combo.c_str());
+    copy_label(waiting ? _("Press the keys…") : combo.empty() ? _("Click to set") : combo.c_str());
   }
   int handle(int e) override {
     if (e == FL_PUSH) { waiting = true; update(); take_focus(); return 1; }
@@ -160,10 +160,10 @@ public:
 // GlobalShortcuts portal): [app id] shortcut id = combo|description
 void app_shortcuts_dialog() {
   std::string path = fld_config_dir() + "/global-shortcuts.ini";
-  Fl_Double_Window d(560, 360, "Application Shortcuts");
+  Fl_Double_Window d(560, 360, _("Application Shortcuts"));
   d.set_modal();
-  Fl_Box note(16, 10, 528, 40, "Shortcuts that applications asked for. They work in every window; removing one "
-                               "lets the application ask again.");
+  Fl_Box note(16, 10, 528, 40, _("Shortcuts that applications asked for. They work in every window; removing one "
+                                 "lets the application ask again."));
   note.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
   note.labelsize(12);
   Fl_Hold_Browser list(16, 56, 528, 244);
@@ -191,8 +191,8 @@ void app_shortcuts_dialog() {
     if (rows.empty()) list.add(_("No application has asked for shortcuts."));
   };
   fill();
-  Fl_Button rm(16, 314, 110, 30, "Remove");
-  Fl_Button close(434, 314, 110, 30, "Close");
+  Fl_Button rm(16, 314, 110, 30, _("Remove"));
+  Fl_Button close(434, 314, 110, 30, _("Close"));
   struct Ctx {
     Fl_Hold_Browser *list;
     std::vector<std::pair<std::string, std::string>> *rows;
@@ -326,7 +326,7 @@ public:
   void edit(bool add) {
     int idx = list->value() - 1;
     if (!add && idx < 0) return;
-    Fl_Double_Window w(460, 220, add ? "Add Shortcut" : "Edit Shortcut");
+    Fl_Double_Window w(460, 220, add ? _("Add Shortcut") : _("Edit Shortcut"));
     new Fl_Box(10, 16, 110, 30, _("Keys:"));
     KeyCapture *keys = new KeyCapture(120, 16, 330, 30);
     Fl_Choice *action = new Fl_Choice(120, 56, 330, 30, _("Action:"));
@@ -348,7 +348,7 @@ public:
       Fl_Input *c = (Fl_Input *)d;
       Fl_Choice *a = (Fl_Choice *)c->parent()->child(2);
       ArgKind k = kActions[std::max(0, a->value())].arg;
-      c->label(k == kWorkspace ? "Workspace:" : "Command:");
+      c->label(k == kWorkspace ? _("Workspace:") : _("Command:"));
       if (k != kNoArg) c->activate(); else c->deactivate();
       c->parent()->redraw();
     };

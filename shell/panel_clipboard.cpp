@@ -158,7 +158,7 @@ void clipboard_cb(Fl_Widget *w, void *) {
   sc->box(FL_FLAT_BOX);
   sc->color(p.bg2);
   if (g_entries.empty()) {
-    Fl_Box *none = new Fl_Box(1, 44, W - 2, 60, history_on() ? "Nothing copied yet" : "The clipboard history is off");
+    Fl_Box *none = new Fl_Box(1, 44, W - 2, 60, history_on() ? _("Nothing copied yet") : _("The clipboard history is off"));
     none->labelcolor(p.fg_dim);
     none->labelsize(13);
   }
@@ -185,7 +185,7 @@ fld::FlatButton *clipboard_indicator_create() {
   g_btn->callback(clipboard_cb);
   panel_context_menu(g_btn, [](fld::Menu &m) {
     bool on = history_on();
-    m.toggle("Keep a Clipboard History", on, [on] {
+    m.toggle(_("Keep a Clipboard History"), on, [on] {
       fld::Ini c;
       std::string path = fld::fld_config_dir() + "/panel.ini";
       c.load(path);

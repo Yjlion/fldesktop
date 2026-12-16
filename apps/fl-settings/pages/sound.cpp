@@ -27,11 +27,11 @@ public:
     resizable(g);
     if (!g_backend) g_backend = AudioBackend::create();
     Fl_Tabs *tabs = new fld::Tabs(X + 16, cy, W - 32, H - (cy - Y) - 56);
-    const char *labels[] = {"Output", "Input", "Applications"};
+    const char *labels[] = {N_("Output"), N_("Input"), N_("Applications")};
     MixerView::Mode modes[] = {MixerView::OUTPUTS, MixerView::INPUTS, MixerView::PLAYBACK};
     for (int i = 0; i < 3; i++) {
       g_views[i] = new MixerView(X + 16, cy + 30, W - 32, H - (cy - Y) - 86, g_backend, modes[i]);
-      g_views[i]->label(labels[i]);
+      g_views[i]->label(_(labels[i]));
     }
     tabs->end();
     g->resizable(tabs);

@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "nmclient.h"
 
 #include <NetworkManager.h>
@@ -108,19 +109,19 @@ const char *device_type(NMDevice *d) {
 
 const char *state_text(NMDeviceState s) {
   switch (s) {
-    case NM_DEVICE_STATE_UNMANAGED: return "Unmanaged";
-    case NM_DEVICE_STATE_UNAVAILABLE: return "Unavailable";
-    case NM_DEVICE_STATE_DISCONNECTED: return "Disconnected";
+    case NM_DEVICE_STATE_UNMANAGED: return _("Unmanaged");
+    case NM_DEVICE_STATE_UNAVAILABLE: return _("Unavailable");
+    case NM_DEVICE_STATE_DISCONNECTED: return _("Disconnected");
     case NM_DEVICE_STATE_PREPARE:
-    case NM_DEVICE_STATE_CONFIG: return "Connecting…";
-    case NM_DEVICE_STATE_NEED_AUTH: return "Waiting for password";
+    case NM_DEVICE_STATE_CONFIG: return _("Connecting…");
+    case NM_DEVICE_STATE_NEED_AUTH: return _("Waiting for password");
     case NM_DEVICE_STATE_IP_CONFIG:
-    case NM_DEVICE_STATE_IP_CHECK: return "Getting an address…";
-    case NM_DEVICE_STATE_SECONDARIES: return "Connecting…";
-    case NM_DEVICE_STATE_ACTIVATED: return "Connected";
-    case NM_DEVICE_STATE_DEACTIVATING: return "Disconnecting…";
-    case NM_DEVICE_STATE_FAILED: return "Failed";
-    default: return "Unknown";
+    case NM_DEVICE_STATE_IP_CHECK: return _("Getting an address…");
+    case NM_DEVICE_STATE_SECONDARIES: return _("Connecting…");
+    case NM_DEVICE_STATE_ACTIVATED: return _("Connected");
+    case NM_DEVICE_STATE_DEACTIVATING: return _("Disconnecting…");
+    case NM_DEVICE_STATE_FAILED: return _("Failed");
+    default: return _("Unknown");
   }
 }
 
@@ -624,7 +625,7 @@ std::string apply_ip(NMConnection *c, bool v6, const std::string &method, const 
     for (auto &a : split_list(addresses)) {
       std::string addr;
       unsigned prefix;
-      if (!parse_address(a, addr, prefix, v6)) return "Invalid " + std::string(v6 ? "IPv6" : "IPv4") + " address: " + a;
+      if (!parse_address(a, addr, prefix, v6)) return fld::format(v6 ? _("Invalid IPv6 address: %s") : _("Invalid IPv4 address: %s"), {a});
       GError *e = nullptr;
       NMIPAddress *ia = nm_ip_address_new(v6 ? AF_INET6 : AF_INET, addr.c_str(), prefix, &e);
       if (!ia) {
@@ -640,13 +641,13 @@ std::string apply_ip(NMConnection *c, bool v6, const std::string &method, const 
     if (!gateway.empty()) {
       std::string g;
       unsigned p;
-      if (!parse_address(gateway, g, p, v6)) return "Invalid gateway: " + gateway;
+      if (!parse_address(gateway, g, p, v6)) return fld::format(_("Invalid gateway: %s"), {gateway});
     }
   }
   for (auto &d : split_list(dns)) {
     std::string a;
     unsigned p;
-    if (!parse_address(d, a, p, v6)) return "Invalid DNS server: " + d;
+    if (!parse_address(d, a, p, v6)) return fld::format(_("Invalid DNS server: %s"), {d});
     nm_setting_ip_config_add_dns(ip, d.c_str());
   }
   return "";
@@ -658,7 +659,7 @@ std::string apply_settings(NMConnection *c, const Settings &s) {
     sc = (NMSettingConnection *)nm_setting_connection_new();
     nm_connection_add_setting(c, NM_SETTING(sc));
   }
-  if (s.id.empty()) return "The connection needs a name";
+  if (s.id.empty()) return _("The connection needs a name");
   g_object_set(sc, NM_SETTING_CONNECTION_ID, s.id.c_str(), NM_SETTING_CONNECTION_AUTOCONNECT, s.autoconnect,
                NM_SETTING_CONNECTION_INTERFACE_NAME, s.iface.empty() ? nullptr : s.iface.c_str(), nullptr);
   if (!nm_setting_connection_get_uuid(sc)) {
@@ -680,7 +681,7 @@ std::string apply_settings(NMConnection *c, const Settings &s) {
       sw = (NMSettingWireless *)nm_setting_wireless_new();
       nm_connection_add_setting(c, NM_SETTING(sw));
     }
-    if (s.ssid.empty()) return "The Wi-Fi connection needs an SSID";
+    if (s.ssid.empty()) return _("The Wi-Fi connection needs an SSID");
     GBytes *b = g_bytes_new(s.ssid.data(), s.ssid.size());
     g_object_set(sw, NM_SETTING_WIRELESS_SSID, b, NM_SETTING_WIRELESS_HIDDEN, s.hidden, nullptr);
     g_bytes_unref(b);
@@ -709,11 +710,11 @@ std::string apply_settings(NMConnection *c, const Settings &s) {
     NMSettingWireGuard *wg = NM_SETTING_WIREGUARD(ws);
     if (s.iface.empty()) return "A WireGuard connection needs an interface name (Device), e.g. wg0";
     if (!s.wg_private_key.empty()) {
-      if (!valid_wg_key(s.wg_private_key)) return "The private key is not a WireGuard key";
+      if (!valid_wg_key(s.wg_private_key)) return _("The private key is not a WireGuard key");
       g_object_set(wg, NM_SETTING_WIREGUARD_PRIVATE_KEY, s.wg_private_key.c_str(),
                    NM_SETTING_WIREGUARD_PRIVATE_KEY_FLAGS, NM_SETTING_SECRET_FLAG_NONE, nullptr);
     } else if (!s.wg_has_private_key) {
-      return "The WireGuard connection needs a private key";
+      return _("The WireGuard connection needs a private key");
     }
     g_object_set(wg, NM_SETTING_WIREGUARD_LISTEN_PORT, (guint)std::max(0, s.wg_listen_port), NM_SETTING_WIREGUARD_MTU,
                  (guint)std::max(0, s.wg_mtu), nullptr);
@@ -749,7 +750,7 @@ std::string apply_settings(NMConnection *c, const Settings &s) {
       vpn = (NMSettingVpn *)nm_setting_vpn_new();
       nm_connection_add_setting(c, NM_SETTING(vpn));
     }
-    if (s.vpn_service.empty()) return "The VPN connection has no VPN type";
+    if (s.vpn_service.empty()) return _("The VPN connection has no VPN type");
     g_object_set(vpn, NM_SETTING_VPN_SERVICE_TYPE, s.vpn_service.c_str(), NM_SETTING_VPN_USER_NAME,
                  s.vpn_user.empty() ? nullptr : s.vpn_user.c_str(), nullptr);
     guint n = 0;
@@ -893,7 +894,7 @@ void Client::import_vpn(const std::string &path,
       WgConfig wc;
       std::string err;
       if (!parse_wg_quick(text, wc, err)) {
-        fld::ui_call([done, err] { done("Not a usable WireGuard file: " + err, ""); });
+        fld::ui_call([done, err] { done(fld::format(_("Not a usable WireGuard file: %s"), {err}), ""); });
         return;
       }
       Settings s;
@@ -929,7 +930,7 @@ void Client::import_vpn(const std::string &path,
       return;
     }
     // the installed VPN plugins' importers (.ovpn, .pcf, ...)
-    std::string last_err = "No installed VPN plugin can read this file";
+    std::string last_err = _("No installed VPN plugin can read this file");
     GSList *list = nm_vpn_plugin_info_list_load();
     NMConnection *imported = nullptr;
     for (GSList *l = list; l && !imported; l = l->next) {
@@ -966,7 +967,7 @@ void Client::save_settings(const Settings &s, Done done) {
     std::string err = apply_settings(c, s);
     GError *ve = nullptr;
     if (err.empty() && !nm_connection_normalize(c, nullptr, nullptr, &ve)) {
-      err = ve ? ve->message : "invalid connection";
+      err = ve ? ve->message : _("invalid connection");
       if (ve) g_error_free(ve);
     }
     if (!err.empty()) {

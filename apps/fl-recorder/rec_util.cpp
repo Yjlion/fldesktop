@@ -26,7 +26,7 @@ std::string file_name(time_t t, const Format &f) {
   struct tm tm;
   localtime_r(&t, &tm);
   char buf[64];
-  strftime(buf, sizeof buf, "Recording %Y-%m-%d %H.%M.%S", &tm);
+  strftime(buf, sizeof buf, _("Recording %Y-%m-%d %H.%M.%S"), &tm);
   return std::string(buf) + "." + f.ext;
 }
 

@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fwclient.h"
 
 #include <gio/gio.h>
@@ -259,7 +260,7 @@ void on_signal(GDBusConnection *, const char *, const char *, const char *, cons
 // runs `fn` (synchronous D-Bus calls) on the GLib thread and reports
 void run(std::function<std::string()> fn, Done done) {
   fld::glib_call([fn, done] {
-    std::string err = g_bus ? fn() : "The firewall service is not available.";
+    std::string err = g_bus ? fn() : std::string(_("The firewall service is not available."));
     if (!err.empty()) err = error_text(err);
     schedule();
     if (done) fld::ui_call([done, err] { done(err); });
@@ -489,21 +490,21 @@ bool is_denied(const std::string &m) {
 }
 
 std::string error_text(const std::string &m) {
-  if (is_denied(m)) return "You are not allowed to change the firewall.";
-  if (m.find("INVALID_PORT") != std::string::npos) return "The port is not valid.";
-  if (m.find("INVALID_SERVICE") != std::string::npos) return "There is no such service.";
-  if (m.find("INVALID_ZONE") != std::string::npos) return "There is no such zone.";
+  if (is_denied(m)) return _("You are not allowed to change the firewall.");
+  if (m.find("INVALID_PORT") != std::string::npos) return _("The port is not valid.");
+  if (m.find("INVALID_SERVICE") != std::string::npos) return _("There is no such service.");
+  if (m.find("INVALID_ZONE") != std::string::npos) return _("There is no such zone.");
   if (m.find("INVALID_ADDR") != std::string::npos || m.find("INVALID_SOURCE") != std::string::npos)
-    return "The address is not valid.";
-  if (m.find("ServiceUnknown") != std::string::npos) return "The firewall service (firewalld) is not running.";
+    return _("The address is not valid.");
+  if (m.find("ServiceUnknown") != std::string::npos) return _("The firewall service (firewalld) is not running.");
   return m;
 }
 
 std::string target_text(const std::string &t) {
-  if (t == "default" || t.empty()) return "Reject other incoming connections";
-  if (t == "ACCEPT") return "Accept all incoming connections";
-  if (t == "DROP" || t == "%%DROP%%") return "Drop other incoming connections silently";
-  if (t == "REJECT" || t == "%%REJECT%%") return "Reject other incoming connections";
+  if (t == "default" || t.empty()) return _("Reject other incoming connections");
+  if (t == "ACCEPT") return _("Accept all incoming connections");
+  if (t == "DROP" || t == "%%DROP%%") return _("Drop other incoming connections silently");
+  if (t == "REJECT" || t == "%%REJECT%%") return _("Reject other incoming connections");
   return t;
 }
 

@@ -2,6 +2,7 @@
 //
 // Runs fullscreen inside a kiosk compositor (cage), e.g. in /etc/greetd/config.toml:
 //   command = "cage -s -d -- fl-greet"
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -171,7 +172,7 @@ static bool start_selected_session() {
   }
   if (reply["type"].as_string() != "success") {
     std::string d = reply["description"].as_string();
-    set_message(d.empty() ? "The session could not be started." : "The session could not be started: " + d, true);
+    set_message(d.empty() ? std::string(_("The session could not be started.")) : fld::format(_("The session could not be started: %s"), {d}), true);
     cancel();
     return false;
   }
@@ -354,8 +355,8 @@ static void tick(void *) {
 }
 
 static void power(const char *what) {
-  const char *q = !strcmp(what, "poweroff") ? "Shut down the computer?" : "Restart the computer?";
-  if (fl_choice("%s", "Cancel", !strcmp(what, "poweroff") ? "Shut Down" : "Restart", nullptr, q) != 1) return;
+  const char *q = !strcmp(what, "poweroff") ? _("Shut down the computer?") : _("Restart the computer?");
+  if (fl_choice("%s", _("Cancel"), !strcmp(what, "poweroff") ? _("Shut Down") : _("Restart"), nullptr, q) != 1) return;
   if (g_demo) { set_message(std::string("Demo: would ") + (!strcmp(what, "poweroff") ? "shut down" : "restart"), false); return; }
   fld::run_power(what);
 }
@@ -406,9 +407,9 @@ int main(int argc, char **argv) {
   card->resizable(nullptr); // the message makes it taller: the fields stay
   g_card = card;
   int cx = card->x() + 30, cy = card->y() + 24 + pic_room, iw = CW - 60;
-  g_user_choice = new FieldChoice(cx, cy + 18, iw, 32, "User");
+  g_user_choice = new FieldChoice(cx, cy + 18, iw, 32, _("User"));
   style_input(g_user_choice);
-  g_user_input = new Field<Fl_Input>(cx, cy + 18, iw, 32, "User name");
+  g_user_input = new Field<Fl_Input>(cx, cy + 18, iw, 32, _("User name"));
   style_input(g_user_input);
   for (auto &u : g_users) {
     std::string label = u.real_name.empty() ? u.name : u.real_name + " (" + u.name + ")";
@@ -421,17 +422,17 @@ int main(int argc, char **argv) {
   g_user_input->when(FL_WHEN_ENTER_KEY_ALWAYS);
   g_user_input->callback([](Fl_Widget *, void *) { g_pass->take_focus(); });
 
-  g_pass = new Field<Fl_Secret_Input>(cx, cy + 74, iw, 32, "Password");
+  g_pass = new Field<Fl_Secret_Input>(cx, cy + 74, iw, 32, _("Password"));
   style_input(g_pass);
   g_pass->when(FL_WHEN_ENTER_KEY_ALWAYS);
   g_pass->callback([](Fl_Widget *, void *) { login(); });
 
-  g_session_choice = new FieldChoice(cx, cy + 130, iw - 110, 32, "Session");
+  g_session_choice = new FieldChoice(cx, cy + 130, iw - 110, 32, _("Session"));
   style_input(g_session_choice);
   for (auto &s : g_sessions) g_session_choice->add(fld::escape_at(s.name).c_str());
   g_session_choice->value(0);
 
-  g_login_btn = new Fl_Button(cx + iw - 100, cy + 130, 100, 32, "Log In");
+  g_login_btn = new Fl_Button(cx + iw - 100, cy + 130, 100, 32, _("Log In"));
   fld::login::style_accent_button(g_login_btn);
   g_login_btn->callback([](Fl_Widget *, void *) { login(); });
 
@@ -443,9 +444,9 @@ int main(int argc, char **argv) {
 
   bool power_buttons = cfg.get_bool("Greeter", "ShowPowerButtons", true);
   if (power_buttons) {
-    Fl_Button *reboot = new ScreenButton(W - 240, H - 50, 110, 34, "Restart");
+    Fl_Button *reboot = new ScreenButton(W - 240, H - 50, 110, 34, _("Restart"));
     reboot->callback([](Fl_Widget *, void *) { power("reboot"); });
-    Fl_Button *off = new ScreenButton(W - 124, H - 50, 110, 34, "Shut Down");
+    Fl_Button *off = new ScreenButton(W - 124, H - 50, 110, 34, _("Shut Down"));
     off->callback([](Fl_Widget *, void *) { power("poweroff"); });
   }
   // on-screen keyboard: Keyboard=button (default) | always | never
@@ -457,13 +458,13 @@ int main(int argc, char **argv) {
     g_osk->layout(cfg.get("Greeter", "KeyboardLayout", "us"));
     g_osk->on_hide = [](fld::OskWidget *, void *) { show_keyboard(false); };
     g_osk->hide();
-    Fl_Button *kb = new ScreenButton(power_buttons ? W - 356 : W - 124, H - 50, 110, 34, "Keyboard");
-    kb->tooltip("Show or hide the on-screen keyboard");
+    Fl_Button *kb = new ScreenButton(power_buttons ? W - 356 : W - 124, H - 50, 110, 34, _("Keyboard"));
+    kb->tooltip(_("Show or hide the on-screen keyboard"));
     kb->callback([](Fl_Widget *, void *) { show_keyboard(!g_osk->visible()); });
     kb->clear_visible_focus();
   }
   if (g_demo) {
-    Fl_Box *demo = new Fl_Box(14, H - 46, 400, 30, "Demo mode: any user, password \"demo\"");
+    Fl_Box *demo = new Fl_Box(14, H - 46, 400, 30, _("Demo mode: any user, password \"demo\""));
     demo->labelcolor(FL_WHITE);
     demo->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   }

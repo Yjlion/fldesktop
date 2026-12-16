@@ -1,6 +1,7 @@
 // fl-eyes: a pair of eyes that follow the pointer, in the desktop's colours.
 // A toy in the spirit of xeyes. Under fl-wm the eyes follow the pointer
 // anywhere on screen (fld_pointer_tracker_v1); elsewhere only over the window.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/fl_draw.H>
@@ -125,7 +126,7 @@ int main(int argc, char **argv) {
   }
   fld::init_app("fl-eyes", argc, argv);
   srand((unsigned)time(nullptr));
-  g_win = new EyesWindow(180, 110, "Eyes");
+  g_win = new EyesWindow(180, 110, _("Eyes"));
   g_win->size_range(60, 40);
   g_win->resizable(g_win);
   g_win->end();

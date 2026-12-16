@@ -32,6 +32,7 @@ struct HttpResponse {
   std::string body;  // the reply (also when streamed, up to 1 MB)
   std::string error; // curl's message when there was no answer
   bool cancelled = false;
+  bool refused = false; // not sent: error is a whole sentence for the user
   bool ok() const { return status >= 200 && status < 300; }
 };
 

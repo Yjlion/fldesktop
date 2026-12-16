@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "http.h"
 
 #include <cerrno>
@@ -116,14 +117,15 @@ HttpResponse Http::run(const HttpRequest &r, const std::function<void(const std:
     return resp;
   }
   if (!r.local && r.url.compare(0, 7, "http://") == 0) {
-    resp.error = "The address must start with https://: plain HTTP is only for servers on this computer or network.";
+    resp.error = _("The address must start with https://: plain HTTP is only for servers on this computer or network.");
+    resp.refused = true;
     return resp;
   }
   std::string body_file, out_file;
   if (!r.body.empty()) {
     body_file = temp_file("body");
     if (body_file.empty() || !fld::write_file(body_file, r.body)) {
-      resp.error = "a temporary file could not be written";
+      resp.error = _("a temporary file could not be written");
       if (!body_file.empty()) unlink(body_file.c_str());
       return resp;
     }
@@ -165,7 +167,7 @@ HttpResponse Http::run(const HttpRequest &r, const std::function<void(const std:
   close(err[1]);
   if (pid < 0) {
     for (int fd : {in[1], out[0], err[0]}) close(fd);
-    resp.error = "curl could not be started";
+    resp.error = _("curl could not be started");
     return resp;
   }
   pid_ = pid;
@@ -231,8 +233,8 @@ HttpResponse Http::run(const HttpRequest &r, const std::function<void(const std:
   if (resp.status == 0 && !resp.cancelled) {
     std::string e = fld::trim(errs);
     if (fld::starts_with(e, "curl: ")) e = e.substr(6);
-    if (WIFEXITED(status) && WEXITSTATUS(status) == 127) e = "curl is not installed";
-    resp.error = e.empty() ? "the server did not answer" : e;
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 127) e = _("curl is not installed");
+    resp.error = e.empty() ? _("the server did not answer") : e;
   }
   return resp;
 }

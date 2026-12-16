@@ -4,6 +4,7 @@
 // processor, checks its OpenPGP signature against the Tor Browser
 // Developers' key, and unpacks it into ~/.local/share/fldesktop/torbrowser.
 // Once it is there, the launcher entry starts it straight away.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -144,7 +145,7 @@ bool install_thread() {
   if (arch.empty()) return fail("The Tor Project makes no Tor Browser for this processor (" + machine() + ").");
   for (const char *tool : {"curl", "gpgv", "tar", "xz"})
     if (fld::which(tool).empty()) return fail(std::string(tool) + " is not installed.");
-  set_status("Finding the latest release…");
+  set_status(_("Finding the latest release…"));
   std::string json;
   if (!fetch_text(tor::download_info_url(arch), json)) return fail("The Tor Project's server could not be reached.");
   tor::Download d;
@@ -166,7 +167,7 @@ bool install_thread() {
     std::lock_guard<std::mutex> l(g_job.mu);
     g_job.file = file;
   }
-  set_status("Downloading Tor Browser " + d.version + "…");
+  set_status(fld::format(_("Downloading Tor Browser %s…"), {d.version}));
   if (run({"curl", "-fsSL", "--proto", "=https", "--retry", "2", "-o", file, d.binary}) != 0 ||
       run({"curl", "-fsSL", "--proto", "=https", "--retry", "2", "-o", sig, d.sig}) != 0)
     return fail("The download failed.");
@@ -174,12 +175,12 @@ bool install_thread() {
     std::lock_guard<std::mutex> l(g_job.mu);
     g_job.file.clear();
   }
-  set_status("Checking the signature…");
+  set_status(_("Checking the signature…"));
   if (!signature_ok(sig, file) && !(refresh_key() && signature_ok(sig, file))) {
     run({"rm", "-rf", dl});
     return fail("The download is not signed by the Tor Browser Developers' key, so it was not installed.");
   }
-  set_status("Unpacking…");
+  set_status(_("Unpacking…"));
   std::string fresh = base_dir() + "/new";
   run({"rm", "-rf", fresh});
   fld::mkdir_p(fresh, 0700);
@@ -202,7 +203,7 @@ bool install_thread() {
   ini.set("TorBrowser", "Version", d.version);
   ini.set("TorBrowser", "Arch", arch);
   ini.save(state_path());
-  set_status("Tor Browser " + d.version + " is installed.");
+  set_status(fld::format(_("Tor Browser %s is installed."), {d.version}));
   return true;
 }
 
@@ -216,7 +217,7 @@ Fl_Button *g_install, *g_remove, *g_start;
 void update_buttons() {
   bool busy = g_job.running;
   bool have = installed();
-  g_install->label(have ? "Reinstall" : "Install");
+  g_install->label(have ? _("Reinstall") : _("Install"));
   busy ? g_install->deactivate() : g_install->activate();
   (have && !busy) ? g_remove->activate() : g_remove->deactivate();
   (have && !busy) ? g_start->activate() : g_start->deactivate();
@@ -278,25 +279,25 @@ void start_install() {
 }
 
 void remove_install() {
-  if (fl_choice("Remove Tor Browser and its settings, bookmarks and history?", "Cancel", "Remove", nullptr) != 1)
+  if (fl_choice("%s", _("Remove Tor Browser and its settings, bookmarks and history?"), _("Cancel"), _("Remove"), nullptr) != 1)
     return;
   run({"rm", "-rf", base_dir()});
-  g_status->label("Tor Browser was removed.");
+  g_status->label(_("Tor Browser was removed."));
   update_buttons();
 }
 
 int show_window(bool install_now) {
   const fld::Palette &p = fld::palette();
   const int W = 520, H = 250;
-  g_win = new Fl_Double_Window(W, H, "Tor Browser");
-  Fl_Box *title = new Fl_Box(20, 16, W - 40, 30, "Tor Browser");
+  g_win = new Fl_Double_Window(W, H, _("Tor Browser"));
+  Fl_Box *title = new Fl_Box(20, 16, W - 40, 30, _("Tor Browser"));
   title->labelfont(FL_HELVETICA_BOLD);
   title->labelsize(FL_NORMAL_SIZE + 4);
   title->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   g_text = new Fl_Box(20, 50, W - 40, 70,
-                      "Browse privately through the Tor network. Tor Browser comes from the Tor Project: it is "
+                      _("Browse privately through the Tor network. Tor Browser comes from the Tor Project: it is "
                       "downloaded for you (about 110 MB), its signature is checked, and it then keeps itself up "
-                      "to date. It is installed for you only.");
+                      "to date. It is installed for you only."));
   g_text->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
   g_status = new Fl_Box(20, 122, W - 40, 24, "");
   g_status->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP);
@@ -307,18 +308,18 @@ int show_window(bool install_now) {
   g_progress->selection_color(p.accent);
   g_progress->labelsize(11);
   int by = H - 50;
-  g_remove = new Fl_Button(20, by, 100, 32, "Remove");
+  g_remove = new Fl_Button(20, by, 100, 32, _("Remove"));
   g_remove->callback([](Fl_Widget *, void *) { remove_install(); });
-  g_install = new Fl_Button(W - 20 - 120 - 8 - 120, by, 120, 32, "Install");
+  g_install = new Fl_Button(W - 20 - 120 - 8 - 120, by, 120, 32, _("Install"));
   g_install->callback([](Fl_Widget *, void *) { start_install(); });
-  g_start = new fld::ReturnButton(W - 20 - 120, by, 120, 32, "Start");
+  g_start = new fld::ReturnButton(W - 20 - 120, by, 120, 32, _("Start"));
   g_start->callback([](Fl_Widget *, void *) {
     if (installed()) start_browser();
   });
   g_win->end();
   g_win->callback([](Fl_Widget *w, void *) {
     if (g_job.running &&
-        fl_choice("Tor Browser is still being installed. Stop?", "Continue", "Stop", nullptr) != 1)
+        fl_choice("%s", _("Tor Browser is still being installed. Stop?"), _("Continue"), _("Stop"), nullptr) != 1)
       return;
     if (g_job.running) _exit(0); // the thread's curl is killed with us
     w->hide();
@@ -350,7 +351,7 @@ int main(int argc, char **argv) {
   fld::init_app("fl-torbrowser", argc, argv);
   Fl::lock();
   if (remove && installed()) {
-    if (fl_choice("Remove Tor Browser and its settings, bookmarks and history?", "Cancel", "Remove", nullptr) == 1)
+    if (fl_choice("%s", _("Remove Tor Browser and its settings, bookmarks and history?"), _("Cancel"), _("Remove"), nullptr) == 1)
       run({"rm", "-rf", base_dir()});
     return 0;
   }

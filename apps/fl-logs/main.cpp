@@ -1,6 +1,7 @@
 // fl-logs: the system's logs. The systemd journal (through journalctl) or,
 // without systemd, the syslog and OpenRC files in /var/log; filters by
 // priority, program and text; follows new entries; colours by priority.
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -137,7 +138,7 @@ void fill_programs() {
   for (const logs::Entry &e : g_entries)
     if (!e.source.empty()) names.insert(e.source);
   g_program->clear();
-  g_program->add("All programs");
+  g_program->add(_("All programs"));
   int pick = 0, i = 1;
   for (const std::string &n : names) {
     g_program->add(fld::Menu::text(n).c_str());
@@ -319,14 +320,14 @@ void load() {
       if (logs::parse_journal_json(line, e)) add_entry(std::move(e));
     });
     if (g_entries.empty() && getuid() != 0)
-      status("No entries. To read the system journal you may need to be in the \"systemd-journal\" or \"adm\" group.");
+      status(_("No entries. To read the system journal you may need to be in the \"systemd-journal\" or \"adm\" group."));
   } else {
     g_since->deactivate();
     std::string text;
     if (!fld::read_file(src, text, 64u << 20)) {
       fl_cursor(FL_CURSOR_DEFAULT);
       refilter();
-      status("Cannot read " + src + " (you may need to be in the \"adm\" or \"wheel\" group).");
+      status(fld::format(_("Cannot read %s (you may need to be in the \"adm\" or \"wheel\" group)."), {src}));
       return;
     }
     // the last entries of a big file
@@ -371,7 +372,7 @@ void show_detail() {
 
 void export_shown() {
   Fl_Native_File_Chooser fc;
-  fc.title("Save the Shown Entries");
+  fc.title(_("Save the Shown Entries"));
   fc.type(Fl_Native_File_Chooser::BROWSE_SAVE_FILE);
   fc.preset_file("log.txt");
   fc.options(Fl_Native_File_Chooser::SAVEAS_CONFIRM);
@@ -384,8 +385,8 @@ void export_shown() {
     if (e.time > 0) strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", localtime(&tt));
     out += std::string(when) + " " + logs::priority_name(e.priority) + " " + e.source + ": " + e.message + "\n";
   }
-  if (!fld::write_file(fc.filename(), out)) fl_alert("Cannot write %s", fc.filename());
-  else status("Saved " + std::to_string(g_shown.size()) + " entries to " + fld::tilde(fc.filename()));
+  if (!fld::write_file(fc.filename(), out)) fl_alert(_("Cannot write %s"), fc.filename());
+  else status(fld::format(P_("Saved %1 entry to %2", "Saved %1 entries to %2", g_shown.size()), {std::to_string(g_shown.size()), fld::tilde(fc.filename())}));
 }
 
 } // namespace
@@ -406,7 +407,7 @@ void crashes_dialog() {
             l.find("xdg-desktop-portal-fl") != std::string::npos)
           cores += l + "\n";
   }
-  Fl_Double_Window d(640, 460, "Crash Reports");
+  Fl_Double_Window d(640, 460, _("Crash Reports"));
   d.set_modal();
   static Fl_Hold_Browser *list;
   static Fl_Text_Buffer *buf;
@@ -421,20 +422,20 @@ void crashes_dialog() {
     strftime(when, sizeof when, "%Y-%m-%d %H:%M", localtime(&r.when));
     list->add((std::string(when) + "   " + fld::escape_at(r.program) + "   " + r.signal).c_str());
   }
-  if (reports.empty()) list->add("@iNo crash reports from fldesktop programs");
-  if (!cores.empty()) buf->text(("Core dumps of fldesktop programs (coredumpctl):\n" + cores).c_str());
+  if (reports.empty()) list->add(_("@iNo crash reports from fldesktop programs"));
+  if (!cores.empty()) buf->text((std::string(_("Core dumps of fldesktop programs (coredumpctl):")) + "\n" + cores).c_str());
   list->callback([](Fl_Widget *, void *) {
     int i = list->value() - 1;
     if (i >= 0 && i < (int)reports.size()) buf->text(reports[i].text.c_str());
   });
-  Fl_Button *report = new Fl_Button(10, 420, 160, 30, "Report on GitHub…");
-  report->tooltip("Open a new issue with this report filled in (in the web browser); look at it before you send it");
+  Fl_Button *report = new Fl_Button(10, 420, 160, 30, _("Report on GitHub…"));
+  report->tooltip(_("Open a new issue with this report filled in (in the web browser); look at it before you send it"));
   report->callback([](Fl_Widget *, void *) {
     int i = list->value() - 1;
     if (i < 0 || i >= (int)reports.size()) return;
     fld::open_path(fld::crash_issue_url(reports[i]));
   });
-  Fl_Button *del = new Fl_Button(176, 420, 100, 30, "Delete");
+  Fl_Button *del = new Fl_Button(176, 420, 100, 30, _("Delete"));
   del->callback([](Fl_Widget *w, void *) {
     int i = list->value() - 1;
     if (i < 0 || i >= (int)reports.size()) return;
@@ -443,7 +444,7 @@ void crashes_dialog() {
     list->remove(i + 1);
     buf->text("");
   });
-  Fl_Button *close = new Fl_Button(530, 420, 100, 30, "Close");
+  Fl_Button *close = new Fl_Button(530, 420, 100, 30, _("Close"));
   close->callback([](Fl_Widget *w, void *) { w->window()->hide(); });
   d.end();
   d.show();
@@ -475,14 +476,14 @@ int main(int argc, char **argv) {
   if (g_sources.empty()) g_sources.push_back("/var/log/messages");
 
   const int W = 1100, H = 680;
-  g_win = new Fl_Double_Window(W, H, "Logs");
+  g_win = new Fl_Double_Window(W, H, _("Logs"));
   int y = 8;
   // the first column's labels ("Log:", "Program:") right-aligned before it
   fl_font(FL_HELVETICA, FL_NORMAL_SIZE);
-  int cx = std::max(64, (int)fl_width("Program:") + 16);
-  g_source = new Fl_Choice(cx, y, 304 - cx, 28, "Log:");
+  int cx = std::max(64, (int)fl_width(_("Program:")) + 16);
+  g_source = new Fl_Choice(cx, y, 304 - cx, 28, _("Log:"));
   for (const std::string &s : g_sources) {
-    std::string label = s == "journal" ? "System journal" : s == "journal-user" ? "My journal" : fld::tilde(s);
+    std::string label = s == "journal" ? std::string(_("System journal")) : s == "journal-user" ? std::string(_("My journal")) : fld::tilde(s);
     g_source->add(fld::Menu::text(label).c_str());
   }
   int pick = 0;
@@ -492,31 +493,31 @@ int main(int argc, char **argv) {
   }
   g_source->value(pick);
   g_source->callback([](Fl_Widget *, void *) { load(); });
-  g_since = new Fl_Choice(360, y, 150, 28, "When:");
-  g_since->add("This boot|The boot before|The last hour|Today|The last 7 days");
+  g_since = new Fl_Choice(360, y, 150, 28, _("When:"));
+  g_since->add(_("This boot|The boot before|The last hour|Today|The last 7 days"));
   g_since->value(0);
   g_since->callback([](Fl_Widget *, void *) { load(); });
-  g_prio = new Fl_Choice(580, y, 130, 28, "Show:");
-  g_prio->add("Everything|Info and up|Notices and up|Warnings and up|Errors and up|Critical only");
+  g_prio = new Fl_Choice(580, y, 130, 28, _("Show:"));
+  g_prio->add(_("Everything|Info and up|Notices and up|Warnings and up|Errors and up|Critical only"));
   // index -> max priority: 7, 6, 5, 4, 3, 2
   g_prio->value(1);
   g_prio->callback([](Fl_Widget *, void *) { refilter(true); });
-  g_follow = new fld::CheckButton(726, y, 90, 28, "Follow");
+  g_follow = new fld::CheckButton(726, y, 90, 28, _("Follow"));
   g_follow->value(1);
-  g_follow->tooltip("Show new entries as they come");
+  g_follow->tooltip(_("Show new entries as they come"));
   g_follow->callback([](Fl_Widget *, void *) { start_follow(); });
-  Fl_Button *crashes = new Fl_Button(W - 292, y, 90, 28, "Crashes…");
-  crashes->tooltip("Crash reports of the fldesktop programs, to look at or report");
+  Fl_Button *crashes = new Fl_Button(W - 292, y, 90, 28, _("Crashes…"));
+  crashes->tooltip(_("Crash reports of the fldesktop programs, to look at or report"));
   crashes->callback([](Fl_Widget *, void *) { crashes_dialog(); });
-  Fl_Button *save = new Fl_Button(W - 196, y, 90, 28, "Save…");
-  save->tooltip("Save the shown entries as text");
+  Fl_Button *save = new Fl_Button(W - 196, y, 90, 28, _("Save…"));
+  save->tooltip(_("Save the shown entries as text"));
   save->callback([](Fl_Widget *, void *) { export_shown(); });
-  Fl_Button *reload = new Fl_Button(W - 100, y, 92, 28, "Reload");
+  Fl_Button *reload = new Fl_Button(W - 100, y, 92, 28, _("Reload"));
   reload->callback([](Fl_Widget *, void *) { load(); });
   y += 36;
-  g_program = new Fl_Choice(cx, y, 304 - cx, 28, "Program:");
+  g_program = new Fl_Choice(cx, y, 304 - cx, 28, _("Program:"));
   g_program->callback([](Fl_Widget *, void *) { refilter(); });
-  g_search = new Fl_Input(360, y, W - 368, 28, "Find:");
+  g_search = new Fl_Input(360, y, W - 368, 28, _("Find:"));
   g_search->when(FL_WHEN_CHANGED);
   g_search->callback([](Fl_Widget *, void *) { refilter(); });
   y += 36;
@@ -545,7 +546,7 @@ int main(int argc, char **argv) {
   // the filter for the default choice ("Info and up")
   g_filter.max_priority = 6;
   g_win->show();
-  status("Reading the log…");
+  status(_("Reading the log…"));
   // read once the window is up
   Fl::add_timeout(0.1, [](void *) { load(); });
   int r = Fl::run();

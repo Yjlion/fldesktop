@@ -1,4 +1,5 @@
 // fl-term: the menus, the tab menu and moving tabs between windows
+#include "fld/i18n.h"
 #include "term_app.h"
 
 
@@ -33,8 +34,8 @@ static void menu_action(long id) {
       fld::spawn({"fl-files", d.empty() ? fld::home_dir() : d});
       break;
     }
-    case M_ABOUT: fld::about_dialog("Terminal", "utilities-terminal",
-                                    "A terminal emulator built with FLTK and libvterm."); break;
+    case M_ABOUT: fld::about_dialog(_("Terminal"), "utilities-terminal",
+                                    _("A terminal emulator built with FLTK and libvterm.")); break;
     case M_CLOSE_WINDOW: g.win->hide(); break;
     case M_TOGGLE_MENUBAR: toggle_menubar(); break;
     case M_TABS_AUTO: set_tabs_mode(term::TABS_AUTO); break;
@@ -98,20 +99,20 @@ static void end_menu(Items &m) { m.push_back({nullptr}); }
 static void ssh_items(Items &m) {
   g_menu_profiles = ssh_ui::profiles();
   g_menu_mounts = ssh_ui::sshfs_mounts();
-  item(m, "Connect…", FL_CTRL + FL_SHIFT + 's', M_SSH_CONNECT, FL_MENU_DIVIDER);
+  item(m, _("Connect…"), FL_CTRL + FL_SHIFT + 's', M_SSH_CONNECT, FL_MENU_DIVIDER);
   for (size_t i = 0; i < g_menu_profiles.size() && i < 30; i++) {
     g_menu_labels.push_back(menu_escape(g_menu_profiles[i].name));
     m.push_back({g_menu_labels.back().c_str(), 0, ssh_profile_cb, (void *)(long)i});
   }
   if (!g_menu_profiles.empty()) m.back().flags |= FL_MENU_DIVIDER;
-  item(m, "Manage Connections…", 0, M_SSH_MANAGE);
-  item(m, "Copy Public Key to Host…", 0, M_SSH_COPY_KEY);
-  item(m, "Create SSH Key…", 0, M_SSH_GEN_KEY);
+  item(m, _("Manage Connections…"), 0, M_SSH_MANAGE);
+  item(m, _("Copy Public Key to Host…"), 0, M_SSH_COPY_KEY);
+  item(m, _("Create SSH Key…"), 0, M_SSH_GEN_KEY);
   if (ssh_ui::have_sshfs()) {
     m.back().flags |= FL_MENU_DIVIDER;
-    item(m, "Browse Files (sshfs)…", 0, M_SSH_BROWSE);
+    item(m, _("Browse Files (sshfs)…"), 0, M_SSH_BROWSE);
     if (!g_menu_mounts.empty()) {
-      m.push_back({"Unmount", 0, nullptr, nullptr, FL_SUBMENU});
+      m.push_back({_("Unmount"), 0, nullptr, nullptr, FL_SUBMENU});
       for (size_t i = 0; i < g_menu_mounts.size(); i++) {
         g_menu_labels.push_back(menu_escape(fld::basename(g_menu_mounts[i])));
         m.push_back({g_menu_labels.back().c_str(), 0, unmount_cb, (void *)(long)i});
@@ -122,47 +123,47 @@ static void ssh_items(Items &m) {
 }
 
 static void view_items(Items &m) {
-  item(m, "Show Menu Bar", FL_CTRL + FL_SHIFT + 'm', M_TOGGLE_MENUBAR,
+  item(m, _("Show Menu Bar"), FL_CTRL + FL_SHIFT + 'm', M_TOGGLE_MENUBAR,
        FL_MENU_TOGGLE | (g.set.show_menubar ? FL_MENU_VALUE : 0));
-  m.push_back({"Show Tabs", 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER});
-  item(m, "With Two or More Tabs", 0, M_TABS_AUTO, FL_MENU_RADIO | (g.set.tabs == term::TABS_AUTO ? FL_MENU_VALUE : 0));
-  item(m, "Always", 0, M_TABS_ALWAYS, FL_MENU_RADIO | (g.set.tabs == term::TABS_ALWAYS ? FL_MENU_VALUE : 0));
-  item(m, "Never", 0, M_TABS_NEVER, FL_MENU_RADIO | (g.set.tabs == term::TABS_NEVER ? FL_MENU_VALUE : 0));
+  m.push_back({_("Show Tabs"), 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER});
+  item(m, _("With Two or More Tabs"), 0, M_TABS_AUTO, FL_MENU_RADIO | (g.set.tabs == term::TABS_AUTO ? FL_MENU_VALUE : 0));
+  item(m, _("Always"), 0, M_TABS_ALWAYS, FL_MENU_RADIO | (g.set.tabs == term::TABS_ALWAYS ? FL_MENU_VALUE : 0));
+  item(m, _("Never"), 0, M_TABS_NEVER, FL_MENU_RADIO | (g.set.tabs == term::TABS_NEVER ? FL_MENU_VALUE : 0));
   end_menu(m);
-  item(m, "Zoom In", FL_CTRL + '=', M_ZOOM_IN);
-  item(m, "Zoom Out", FL_CTRL + '-', M_ZOOM_OUT);
-  item(m, "Normal Size", FL_CTRL + '0', M_ZOOM_RESET);
+  item(m, _("Zoom In"), FL_CTRL + '=', M_ZOOM_IN);
+  item(m, _("Zoom Out"), FL_CTRL + '-', M_ZOOM_OUT);
+  item(m, _("Normal Size"), FL_CTRL + '0', M_ZOOM_RESET);
 }
 
 static void pane_items(Items &m) {
   bool split = !g.tabs.empty() && g.tabs[(size_t)g.current].panes.size() > 1;
-  item(m, "Split Side by Side", FL_CTRL + FL_SHIFT + 'e', M_SPLIT_H);
-  item(m, "Split Above and Below", FL_CTRL + FL_SHIFT + 'o', M_SPLIT_V);
-  item(m, "Close Pane", split ? FL_CTRL + FL_SHIFT + 'w' : 0, M_CLOSE_PANE, split ? 0 : FL_MENU_INACTIVE);
+  item(m, _("Split Side by Side"), FL_CTRL + FL_SHIFT + 'e', M_SPLIT_H);
+  item(m, _("Split Above and Below"), FL_CTRL + FL_SHIFT + 'o', M_SPLIT_V);
+  item(m, _("Close Pane"), split ? FL_CTRL + FL_SHIFT + 'w' : 0, M_CLOSE_PANE, split ? 0 : FL_MENU_INACTIVE);
   bool on = !g.tabs.empty() && g.tabs[(size_t)g.current].broadcast;
-  item(m, "Send Input to All Panes", FL_CTRL + FL_SHIFT + 'i', M_BROADCAST,
+  item(m, _("Send Input to All Panes"), FL_CTRL + FL_SHIFT + 'i', M_BROADCAST,
        FL_MENU_TOGGLE | (on ? FL_MENU_VALUE : 0) | (split ? 0 : FL_MENU_INACTIVE));
 }
 
 static void profile_items(Items &m) {
   load_profiles();
   if (!g.profiles.empty()) {
-    m.push_back({"New Tab with Profile", 0, nullptr, nullptr, FL_SUBMENU});
+    m.push_back({_("New Tab with Profile"), 0, nullptr, nullptr, FL_SUBMENU});
     for (size_t i = 0; i < g.profiles.size() && i < 30; i++) {
       g_menu_labels.push_back(menu_escape(g.profiles[i].name));
       m.push_back({g_menu_labels.back().c_str(), 0, menu_cb, (void *)(long)(M_PROFILE + (long)i)});
     }
     end_menu(m);
   }
-  item(m, "Profiles…", 0, M_PROFILES, FL_MENU_DIVIDER);
+  item(m, _("Profiles…"), 0, M_PROFILES, FL_MENU_DIVIDER);
 }
 
 static void tab_items(Items &m) {
   bool many = g.tabs.size() > 1;
-  item(m, "Next Tab", FL_CTRL + FL_Page_Down, M_NEXT_TAB, many ? 0 : FL_MENU_INACTIVE);
-  item(m, "Previous Tab", FL_CTRL + FL_Page_Up, M_PREV_TAB, (many ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER);
-  item(m, "Move Tab Left", FL_CTRL + FL_SHIFT + FL_Page_Up, M_MOVE_LEFT, g.current > 0 ? 0 : FL_MENU_INACTIVE);
-  item(m, "Move Tab Right", FL_CTRL + FL_SHIFT + FL_Page_Down, M_MOVE_RIGHT,
+  item(m, _("Next Tab"), FL_CTRL + FL_Page_Down, M_NEXT_TAB, many ? 0 : FL_MENU_INACTIVE);
+  item(m, _("Previous Tab"), FL_CTRL + FL_Page_Up, M_PREV_TAB, (many ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER);
+  item(m, _("Move Tab Left"), FL_CTRL + FL_SHIFT + FL_Page_Up, M_MOVE_LEFT, g.current > 0 ? 0 : FL_MENU_INACTIVE);
+  item(m, _("Move Tab Right"), FL_CTRL + FL_SHIFT + FL_Page_Down, M_MOVE_RIGHT,
        g.current + 1 < (int)g.tabs.size() ? 0 : FL_MENU_INACTIVE);
 }
 
@@ -171,20 +172,20 @@ static Items build_menubar_items() {
   g_menu_labels.reserve(128);
   Items m;
   m.push_back({"&File", 0, nullptr, nullptr, FL_SUBMENU});
-  item(m, "New Tab", FL_CTRL + FL_SHIFT + 't', M_NEW_TAB);
-  item(m, "New Window", FL_CTRL + FL_SHIFT + 'n', M_NEW_WINDOW, FL_MENU_DIVIDER);
+  item(m, _("New Tab"), FL_CTRL + FL_SHIFT + 't', M_NEW_TAB);
+  item(m, _("New Window"), FL_CTRL + FL_SHIFT + 'n', M_NEW_WINDOW, FL_MENU_DIVIDER);
   profile_items(m);
   pane_items(m);
   m.back().flags |= FL_MENU_DIVIDER;
-  item(m, "Open Folder", 0, M_OPEN_FOLDER, FL_MENU_DIVIDER);
-  item(m, "Close Tab", 0, M_CLOSE_TAB);
-  item(m, "Close Window", FL_CTRL + FL_SHIFT + 'q', M_CLOSE_WINDOW);
+  item(m, _("Open Folder"), 0, M_OPEN_FOLDER, FL_MENU_DIVIDER);
+  item(m, _("Close Tab"), 0, M_CLOSE_TAB);
+  item(m, _("Close Window"), FL_CTRL + FL_SHIFT + 'q', M_CLOSE_WINDOW);
   end_menu(m);
   m.push_back({"&Edit", 0, nullptr, nullptr, FL_SUBMENU});
-  item(m, "Copy", FL_CTRL + FL_SHIFT + 'c', M_COPY);
-  item(m, "Paste", FL_CTRL + FL_SHIFT + 'v', M_PASTE, FL_MENU_DIVIDER);
-  item(m, "Find…", FL_CTRL + FL_SHIFT + 'f', M_FIND, FL_MENU_DIVIDER);
-  item(m, "Preferences…", FL_CTRL + FL_SHIFT + 'p', M_PREFS);
+  item(m, _("Copy"), FL_CTRL + FL_SHIFT + 'c', M_COPY);
+  item(m, _("Paste"), FL_CTRL + FL_SHIFT + 'v', M_PASTE, FL_MENU_DIVIDER);
+  item(m, _("Find…"), FL_CTRL + FL_SHIFT + 'f', M_FIND, FL_MENU_DIVIDER);
+  item(m, _("Preferences…"), FL_CTRL + FL_SHIFT + 'p', M_PREFS);
   end_menu(m);
   m.push_back({"&View", 0, nullptr, nullptr, FL_SUBMENU});
   view_items(m);
@@ -196,7 +197,7 @@ static Items build_menubar_items() {
   ssh_items(m);
   end_menu(m);
   m.push_back({"&Help", 0, nullptr, nullptr, FL_SUBMENU});
-  item(m, "About", 0, M_ABOUT);
+  item(m, _("About"), 0, M_ABOUT);
   end_menu(m);
   end_menu(m);
   return m;
@@ -235,32 +236,32 @@ void show_menu(TermWidget *t, void *) {
   g_menu_labels.clear();
   g_menu_labels.reserve(128);
   Items m;
-  item(m, "Copy", FL_CTRL + FL_SHIFT + 'c', M_COPY);
-  item(m, "Paste", FL_CTRL + FL_SHIFT + 'v', M_PASTE, FL_MENU_DIVIDER);
-  item(m, "New Tab", FL_CTRL + FL_SHIFT + 't', M_NEW_TAB);
-  item(m, "New Window", FL_CTRL + FL_SHIFT + 'n', M_NEW_WINDOW);
-  item(m, "Find…", FL_CTRL + FL_SHIFT + 'f', M_FIND, FL_MENU_DIVIDER);
+  item(m, _("Copy"), FL_CTRL + FL_SHIFT + 'c', M_COPY);
+  item(m, _("Paste"), FL_CTRL + FL_SHIFT + 'v', M_PASTE, FL_MENU_DIVIDER);
+  item(m, _("New Tab"), FL_CTRL + FL_SHIFT + 't', M_NEW_TAB);
+  item(m, _("New Window"), FL_CTRL + FL_SHIFT + 'n', M_NEW_WINDOW);
+  item(m, _("Find…"), FL_CTRL + FL_SHIFT + 'f', M_FIND, FL_MENU_DIVIDER);
   pane_items(m);
   m.back().flags |= FL_MENU_DIVIDER;
-  m.push_back({"Profiles", 0, nullptr, nullptr, FL_SUBMENU});
+  m.push_back({_("Profiles"), 0, nullptr, nullptr, FL_SUBMENU});
   profile_items(m);
   end_menu(m);
-  item(m, "Open Folder", 0, M_OPEN_FOLDER, FL_MENU_DIVIDER);
-  m.push_back({"SSH", 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER});
+  item(m, _("Open Folder"), 0, M_OPEN_FOLDER, FL_MENU_DIVIDER);
+  m.push_back({_("SSH"), 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER});
   ssh_items(m);
   end_menu(m);
   if (g.tabs.size() > 1) {
-    m.push_back({"Tabs", 0, nullptr, nullptr, FL_SUBMENU});
+    m.push_back({_("Tabs"), 0, nullptr, nullptr, FL_SUBMENU});
     tab_items(m);
     end_menu(m);
   }
-  m.push_back({"View", 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER});
+  m.push_back({_("View"), 0, nullptr, nullptr, FL_SUBMENU | FL_MENU_DIVIDER});
   view_items(m);
   end_menu(m);
-  item(m, "Preferences…", FL_CTRL + FL_SHIFT + 'p', M_PREFS);
-  item(m, "About", 0, M_ABOUT, FL_MENU_DIVIDER);
-  if (g.tabs.size() > 1) item(m, "Close Tab", FL_CTRL + FL_SHIFT + 'w', M_CLOSE_TAB);
-  item(m, "Close Window", FL_CTRL + FL_SHIFT + 'q', M_CLOSE_WINDOW);
+  item(m, _("Preferences…"), FL_CTRL + FL_SHIFT + 'p', M_PREFS);
+  item(m, _("About"), 0, M_ABOUT, FL_MENU_DIVIDER);
+  if (g.tabs.size() > 1) item(m, _("Close Tab"), FL_CTRL + FL_SHIFT + 'w', M_CLOSE_TAB);
+  item(m, _("Close Window"), FL_CTRL + FL_SHIFT + 'q', M_CLOSE_WINDOW);
   end_menu(m);
   const Fl_Menu_Item *r = m[0].popup(Fl::event_x(), Fl::event_y());
   if (r && r->callback()) r->do_callback(g.win);
@@ -285,7 +286,7 @@ static void rename_tab(int i) {
   if (i < 0 || i >= (int)g.tabs.size()) return;
   Tab &tb = g.tabs[(size_t)i];
   std::string cur_name = !tb.custom.empty() ? tb.custom : tb.term->title();
-  const char *r = fl_input("Tab name (empty: the terminal's own title):", cur_name.c_str());
+  const char *r = fl_input("%s", _("Tab name (empty: the terminal's own title):"), cur_name.c_str());
   if (!r) return;
   // the tab may have closed while the dialog was open
   for (auto &t : g.tabs)
@@ -311,8 +312,8 @@ void tab_to_window(int i) {
   }
   // a shell's state cannot move: ask before ending a running program
   if (tb.term->has_children() &&
-      fl_choice("A program is still running in this tab. It ends when the tab moves to a new window.",
-                "Cancel", "Move", nullptr) != 1)
+      fl_choice("%s", _("A program is still running in this tab. It ends when the tab moves to a new window."),
+                _("Cancel"), _("Move"), nullptr) != 1)
     return;
   fld::spawn(argv);
   close_tab(i);
@@ -371,8 +372,8 @@ bool import_tab(const std::string &state, int at) {
 void tab_moved_away(int i) {
   if (i < 0 || i >= (int)g.tabs.size()) return;
   if (g.tabs[(size_t)i].term->has_children() &&
-      fl_choice("The tab was opened in the other window. A program is still running in this one; close it?",
-                "Keep It", "Close", nullptr) != 1)
+      fl_choice("%s", _("The tab was opened in the other window. A program is still running in this one; close it?"),
+                _("Keep It"), _("Close"), nullptr) != 1)
     return;
   close_tab(i);
 }
@@ -391,30 +392,30 @@ static void close_right(int from) {
 void tab_menu(int i) {
   int n = (int)g.tabs.size();
   fld::Menu m;
-  m.item("New Tab", [] { new_tab(); }, 0, FL_CTRL + FL_SHIFT + 't');
+  m.item(_("New Tab"), [] { new_tab(); }, 0, FL_CTRL + FL_SHIFT + 't');
   if (i >= 0) {
     if (i != g.current) select_tab(i);
-    m.item("Duplicate Tab", [i] { duplicate_tab(i); });
-    m.item("Rename Tab…", [i] { Fl::add_timeout(0, [](void *v) { rename_tab((int)(long)v); }, (void *)(long)i); });
+    m.item(_("Duplicate Tab"), [i] { duplicate_tab(i); });
+    m.item(_("Rename Tab…"), [i] { Fl::add_timeout(0, [](void *v) { rename_tab((int)(long)v); }, (void *)(long)i); });
     m.divider();
-    m.item("Move Tab Left", [i] { reorder_tab(i, i - 1); }, i > 0 ? 0 : FL_MENU_INACTIVE);
-    m.item("Move Tab Right", [i] { reorder_tab(i, i + 1); }, i + 1 < n ? 0 : FL_MENU_INACTIVE);
-    m.item("Move to New Window", [i] { Fl::add_timeout(0, [](void *v) { tab_to_window((int)(long)v); }, (void *)(long)i); },
+    m.item(_("Move Tab Left"), [i] { reorder_tab(i, i - 1); }, i > 0 ? 0 : FL_MENU_INACTIVE);
+    m.item(_("Move Tab Right"), [i] { reorder_tab(i, i + 1); }, i + 1 < n ? 0 : FL_MENU_INACTIVE);
+    m.item(_("Move to New Window"), [i] { Fl::add_timeout(0, [](void *v) { tab_to_window((int)(long)v); }, (void *)(long)i); },
            n > 1 ? 0 : FL_MENU_INACTIVE);
     m.divider();
-    m.item("Open Folder", [i] {
+    m.item(_("Open Folder"), [i] {
       std::string d = g.tabs[(size_t)i].term->current_dir();
       fld::spawn({"fl-files", d.empty() ? fld::home_dir() : d});
     });
     m.divider();
-    m.item("Close Tab", [i] { Fl::add_timeout(0, [](void *v) { close_tab((int)(long)v); }, (void *)(long)i); }, 0,
+    m.item(_("Close Tab"), [i] { Fl::add_timeout(0, [](void *v) { close_tab((int)(long)v); }, (void *)(long)i); }, 0,
            FL_CTRL + FL_SHIFT + 'w');
-    m.item("Close Other Tabs", [i] { Fl::add_timeout(0, [](void *v) { close_others((int)(long)v); }, (void *)(long)i); },
+    m.item(_("Close Other Tabs"), [i] { Fl::add_timeout(0, [](void *v) { close_others((int)(long)v); }, (void *)(long)i); },
            n > 1 ? 0 : FL_MENU_INACTIVE);
-    m.item("Close Tabs to the Right", [i] { Fl::add_timeout(0, [](void *v) { close_right((int)(long)v); }, (void *)(long)i); },
+    m.item(_("Close Tabs to the Right"), [i] { Fl::add_timeout(0, [](void *v) { close_right((int)(long)v); }, (void *)(long)i); },
            i + 1 < n ? 0 : FL_MENU_INACTIVE);
   } else {
-    m.item("New Window", [] { new_window(); }, 0, FL_CTRL + FL_SHIFT + 'n');
+    m.item(_("New Window"), [] { new_window(); }, 0, FL_CTRL + FL_SHIFT + 'n');
   }
   m.popup();
 }

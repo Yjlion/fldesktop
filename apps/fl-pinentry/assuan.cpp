@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "assuan.h"
 
 #include <cctype>
@@ -70,12 +71,12 @@ std::vector<std::string> Session::handle(const std::string &raw) {
     else if (cmd == "SETCANCEL") req_.cancel = val;
     else if (cmd == "SETNOTOK") req_.notok = val;
     else if (cmd == "SETERROR") req_.error = val;
-    else if (cmd == "SETREPEAT") req_.repeat = val.empty() ? "Repeat:" : val;
+    else if (cmd == "SETREPEAT") req_.repeat = val.empty() ? _("Repeat:") : val;
     else if (cmd == "SETREPEATERROR") req_.repeat_error = val;
     else if (cmd == "SETREPEATOK") req_.repeat_ok = val;
-    else if (cmd == "SETQUALITYBAR") req_.quality_bar = val.empty() ? "Quality:" : val;
+    else if (cmd == "SETQUALITYBAR") req_.quality_bar = val.empty() ? _("Quality:") : val;
     else if (cmd == "SETQUALITYBAR_TT") req_.quality_tooltip = val;
-    else if (cmd == "SETGENPIN") req_.genpin = val.empty() ? "Suggest" : val;
+    else if (cmd == "SETGENPIN") req_.genpin = val.empty() ? _("Suggest") : val;
     else if (cmd == "SETGENPIN_TT") req_.genpin_tooltip = val;
     else if (cmd == "SETKEYINFO") req_.keyinfo = val == "--clear" ? "" : val;
     else if (cmd == "SETTIMEOUT") req_.timeout = atoi(val.c_str());

@@ -1,6 +1,7 @@
 // KoboldCpp's own API: text completion with an instruct template, so that
 // character chats get the model's own format; speech and writing out
 // recordings. Its pictures go through its Automatic1111 API (be_a1111.cpp).
+#include "fld/i18n.h"
 #include <algorithm>
 #include <cctype>
 #include <random>
@@ -97,8 +98,8 @@ Result kobold_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, 
     }
   };
   if (ev.status)
-    ev.status(p.dropped > 0 ? "Writing (the oldest " + std::to_string(p.dropped) + " messages did not fit)…"
-                            : "Writing…");
+    ev.status(p.dropped > 0 ? fld::format(_("Writing (the oldest %s messages did not fit)…"), {std::to_string(p.dropped)})
+                            : std::string(_("Writing…")));
   HttpResponse resp = http.run(r, [&](const std::string &line) {
     if (sse.feed(line)) handle();
   });
@@ -121,7 +122,7 @@ Result kobold_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, 
     a.body = fld::Json::object().set("genkey", genkey).dump();
     stop_http.run(a);
     res.ok = true;
-    res.note = "Stopped.";
+    res.note = _("Stopped.");
     return res;
   }
   if (!resp.ok()) {
@@ -131,7 +132,7 @@ Result kobold_chat(const Job &job, const std::vector<PTurn> &turns, Http &http, 
   // trailing white space and a stop sequence the server left
   while (!res.text.empty() && isspace((unsigned char)res.text.back())) res.text.pop_back();
   res.ok = true;
-  if (finish == "length") res.note = "The reply reached the length limit.";
+  if (finish == "length") res.note = _("The reply reached the length limit.");
   return res;
 }
 
@@ -149,7 +150,7 @@ Result kobold_speech(const Job &job, Http &http, const Events &ev) {
   r.output = path;
   std::string voice = !job.params.voice.empty() ? job.params.voice : (c.voice.empty() ? "kobo" : c.voice);
   r.body = fld::Json::object().set("input", job.text).set("voice", voice).dump();
-  if (ev.status) ev.status("Reading it aloud…");
+  if (ev.status) ev.status(_("Reading it aloud…"));
   HttpResponse resp = http.run(r);
   if (!resp.ok()) {
     fld::read_file(path, resp.body, 1u << 20);
@@ -166,7 +167,7 @@ bool kobold_transcribe(const BackendConfig &c, Http &http, const std::string &pa
                        std::string &err) {
   std::string data;
   if (!fld::read_file(path, data, 25u << 20)) {
-    err = "it could not be read";
+    err = _("it could not be read");
     return false;
   }
   HttpRequest r;
@@ -179,7 +180,7 @@ bool kobold_transcribe(const BackendConfig &c, Http &http, const std::string &pa
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j) || !j["text"].is_string()) {
-    err = resp.ok() ? "KoboldCpp sent no text (is a Whisper model loaded?)" : error_message(resp);
+    err = resp.ok() ? _("KoboldCpp sent no text (is a Whisper model loaded?)") : error_message(resp);
     return false;
   }
   text = j["text"].as_string();
@@ -195,7 +196,7 @@ bool kobold_models(const BackendConfig &c, Http &http, std::vector<std::string> 
   HttpResponse resp = http.run(r);
   fld::Json j;
   if (!resp.ok() || !fld::Json::parse(resp.body, j) || !j["result"].is_string()) {
-    err = resp.ok() ? "KoboldCpp's model could not be read" : error_message(resp);
+    err = resp.ok() ? _("KoboldCpp's model could not be read") : error_message(resp);
     return false;
   }
   models.push_back(j["result"].as_string());

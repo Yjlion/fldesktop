@@ -35,7 +35,7 @@ std::string cpu_name() {
       if (starts_with(l, "model name") && name.empty()) name = trim(l.substr(l.find(':') + 1));
       if (starts_with(l, "processor")) count++;
     }
-  if (name.empty()) name = "Unknown processor";
+  if (name.empty()) name = _("Unknown processor");
   return name + (count > 1 ? " × " + std::to_string(count) : "");
 }
 
@@ -90,14 +90,14 @@ public:
     char host[256] = "";
     gethostname(host, sizeof host - 1);
     std::vector<std::pair<std::string, std::string>> rows = {
-        {"Device name", host},
-        {"Operating system", os_name()},
-        {"Kernel", std::string(u.sysname) + " " + u.release + " (" + u.machine + ")"},
-        {"Processor", cpu_name()},
-        {"Memory", memory()},
-        {"Disk", disk()},
-        {"Graphics driver", graphics()},
-        {"Session", getenv_or("XDG_SESSION_TYPE", "?") + " (" + getenv_or("XDG_CURRENT_DESKTOP", "?") + ")"},
+        {_("Device name"), host},
+        {_("Operating system"), os_name()},
+        {_("Kernel"), std::string(u.sysname) + " " + u.release + " (" + u.machine + ")"},
+        {_("Processor"), cpu_name()},
+        {_("Memory"), memory()},
+        {_("Disk"), disk()},
+        {_("Graphics driver"), graphics()},
+        {_("Session"), getenv_or("XDG_SESSION_TYPE", "?") + " (" + getenv_or("XDG_CURRENT_DESKTOP", "?") + ")"},
         {"FLTK", std::to_string(FL_MAJOR_VERSION) + "." + std::to_string(FL_MINOR_VERSION) + "." +
                      std::to_string(FL_PATCH_VERSION)},
     };

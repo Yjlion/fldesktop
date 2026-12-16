@@ -11,6 +11,7 @@
 //   media-play-pause, media-play, media-pause, media-stop, media-next,
 //   media-previous
 //   caps-lock on|off, num-lock on|off, layout <name>   (the display only)
+#include "fld/i18n.h"
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -47,11 +48,11 @@ bool known(const std::string &a) {
 // "media-play-pause" -> "PlayPause"
 std::string mpris_method(const std::string &a) {
   if (a == "media-play-pause") return "PlayPause";
-  if (a == "media-play") return "Play";
-  if (a == "media-pause") return "Pause";
-  if (a == "media-stop") return "Stop";
-  if (a == "media-next") return "Next";
-  if (a == "media-previous") return "Previous";
+  if (a == "media-play") return _("Play");
+  if (a == "media-pause") return _("Pause");
+  if (a == "media-stop") return _("Stop");
+  if (a == "media-next") return _("Next");
+  if (a == "media-previous") return _("Previous");
   return "";
 }
 
@@ -81,7 +82,7 @@ void brightness(int dir) {
 void kbd_brightness(int dir, bool wrap) {
 #ifdef FLD_HAVE_BACKLIGHT
   int pct;
-  if (bl::kbd_step(dir, wrap, pct)) show("keyboard-brightness", pct, "Keyboard light");
+  if (bl::kbd_step(dir, wrap, pct)) show("keyboard-brightness", pct, _("Keyboard light"));
 #else
   (void)dir;
   (void)wrap;
@@ -165,8 +166,8 @@ void panel_run_action(const std::string &a) {
   if (name == "kbd-brightness-up") return kbd_brightness(1, false);
   if (name == "kbd-brightness-down") return kbd_brightness(-1, false);
   if (name == "kbd-brightness-toggle") return kbd_brightness(1, true);
-  if (name == "caps-lock") return show("input-keyboard", -1, arg == "on" ? "Caps Lock on" : "Caps Lock off");
-  if (name == "num-lock") return show("input-keyboard", -1, arg == "on" ? "Num Lock on" : "Num Lock off");
+  if (name == "caps-lock") return show("input-keyboard", -1, arg == "on" ? _("Caps Lock on") : _("Caps Lock off"));
+  if (name == "num-lock") return show("input-keyboard", -1, arg == "on" ? _("Num Lock on") : _("Num Lock off"));
   if (name == "layout") return show("input-keyboard", -1, arg);
   std::string method = mpris_method(name);
   if (!method.empty()) {

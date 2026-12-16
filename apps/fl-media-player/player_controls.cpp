@@ -1,4 +1,5 @@
 // fl-media-player: opening files and URLs, the transport controls
+#include "fld/i18n.h"
 #include "player_app.h"
 
 
@@ -38,13 +39,13 @@ void open_dialog(bool append) {
 }
 
 void open_url() {
-  const char *u = fl_input("Open a network stream or web address:", "");
+  const char *u = fl_input("%s", _("Open a network stream or web address:"), "");
   if (u && *u) open_files({fld::trim(u)}, false);
 }
 
 void add_subtitles() {
   std::string dir = g_last_dir.empty() ? fld::home_dir() : g_last_dir;
-  const char *f = fl_file_chooser("Load Subtitles", "Subtitles (*.{srt,ass,ssa,vtt,sub})\tAll Files (*)",
+  const char *f = fl_file_chooser(_("Load Subtitles"), _("Subtitles (*.{srt,ass,ssa,vtt,sub})\tAll Files (*)"),
                                   dir.c_str(), 0);
   if (f) g_player->add_subtitle(f);
 }
@@ -70,9 +71,9 @@ void update_volume() {
   bool muted = g_player->muted();
   double v = g_player->volume();
   set_icon(g_mute, muted || v <= 0 ? "audio-volume-muted" : v < 40 ? "audio-volume-low" : v < 80 ? "audio-volume-medium" : "audio-volume-high",
-           muted ? "Muted" : "Vol");
+           muted ? _("Muted") : _("Vol"));
   if (Fl::pushed() != g_vol) g_vol->value(v);
-  g_mute->tooltip(muted ? "Unmute (M)" : "Mute (M)");
+  g_mute->tooltip(muted ? _("Unmute (M)") : _("Mute (M)"));
 }
 
 void update_play_button() {
@@ -80,7 +81,7 @@ void update_play_button() {
   const char *pi = paused ? "media-playback-start" : "media-playback-pause";
   g_play_btn->image_ = fld::ui_icon(pi, 22, fld::palette().accent_fg);
   g_play_btn->copy_label(g_play_btn->image_ ? nullptr : paused ? "▶" : "⏸");
-  g_play_btn->tooltip(paused ? "Play (Space)" : "Pause (Space)");
+  g_play_btn->tooltip(paused ? _("Play (Space)") : _("Pause (Space)"));
   g_play_btn->redraw();
   bool playing = !paused && g_player->has_media();
   idle::inhibit(g_win ? (Fl_Window *)g_win : nullptr, playing && g_player->has_video());
@@ -93,7 +94,7 @@ void update_play_button() {
   std::string ph = g_player->has_media() && !g_player->has_video() ? g_player->title() : "";
   const char *icon = "audio-x-generic";
   if (!g_player->has_media()) {
-    ph = "Open a file or drop one here\n(click, or Ctrl+O)";
+    ph = _("Open a file or drop one here\n(click, or Ctrl+O)");
     icon = "video-x-generic";
   }
   if (ph != g_surface->osd().placeholder || icon != g_surface->osd().placeholder_icon) {
@@ -107,7 +108,7 @@ void update_title() {
   std::string t = g_player->title();
   long n = g_player->count(), i = g_player->current();
   if (n > 1 && i >= 0) t += " (" + std::to_string(i + 1) + "/" + std::to_string(n) + ")";
-  t = t.empty() ? "Media Player" : t + " – Media Player";
+  t = t.empty() ? std::string(_("Media Player")) : fld::format(_("%s – Media Player"), {t});
   extern void set_window_title(const std::string &);
   set_window_title(t);
   if (n > 1) { g_prev->activate(); g_next->activate(); }
@@ -129,7 +130,7 @@ void change_volume(double d) {
   g_player->set_volume(S.volume);
   g_player->set_mute(false);
   update_volume();
-  g_surface->show_message("Volume: " + std::to_string((int)std::lround(S.volume)) + "%");
+  g_surface->show_message(fld::format(_("Volume: %s%%"), {std::to_string((int)std::lround(S.volume))}));
 }
 
 void seek(double secs) {
@@ -139,6 +140,6 @@ void seek(double secs) {
 void set_speed(double s) {
   g_player->set_rate(s);
   char b[48];
-  snprintf(b, sizeof b, "Speed: %g×", s);
+  snprintf(b, sizeof b, _("Speed: %g×"), s);
   g_surface->show_message(b);
 }

@@ -17,7 +17,7 @@ struct Shape {
 
 static const Fl_Color kColors[] = {0xE01B2400, 0xF6D32D00, 0x33D17A00, 0x3584E400, 0x9141AC00, 0xFFFFFF00,
                                    0x00000000};
-static const char *kColorNames[] = {"Red", "Yellow", "Green", "Blue", "Purple", "White", "Black"};
+static const char *kColorNames[] = {N_("Red"), N_("Yellow"), N_("Green"), N_("Blue"), N_("Purple"), N_("White"), N_("Black")};
 
 class EditorWindow;
 std::vector<EditorWindow *> g_editors;
@@ -57,7 +57,7 @@ public:
   fld::FlatButton *undo_btn, *redo_btn;
   Fl_Box *status;
 
-  explicit EditorWindow(Image img) : Fl_Double_Window(900, 640, "Snip"), base(std::move(img)) {
+  explicit EditorWindow(Image img) : Fl_Double_Window(900, 640, _("Snip")), base(std::move(img)) {
     const fld::Palette &p = fld::palette();
     int sw, sh, sx, sy;
     Fl::screen_work_area(sx, sy, sw, sh);
@@ -66,22 +66,22 @@ public:
     const int TB = 44, SB = 24;
     bar = new fld::Toolbar(0, 0, W, TB);
     bar->color(p.bg2);
-    bar->add_button("document-new", "New snip (Ctrl+N)", [](Fl_Widget *w, void *) { new_snip(S.mode, 0); }, nullptr,
-                    "New");
+    bar->add_button("document-new", _("New snip (Ctrl+N)"), [](Fl_Widget *w, void *) { new_snip(S.mode, 0); }, nullptr,
+                    _("New"));
     bar->add_separator();
     static const struct { Tool t; Glyph g; const char *tip; } tools[] = {
-        {Tool::Pen, Glyph::Pen, "Pen (P)"},
-        {Tool::Highlighter, Glyph::Highlighter, "Highlighter (H)"},
-        {Tool::Line, Glyph::Line, "Line (L)"},
-        {Tool::Arrow, Glyph::Arrow, "Arrow (A)"},
-        {Tool::Box, Glyph::Box, "Rectangle (R)"},
-        {Tool::Ellipse, Glyph::Ellipse, "Ellipse (E)"},
-        {Tool::Text, Glyph::Text, "Text (T)"},
-        {Tool::Pixelate, Glyph::Pixelate, "Pixelate, to hide something (X)"},
-        {Tool::Crop, Glyph::Crop, "Crop (C)"},
-        {Tool::Eraser, Glyph::Eraser, "Eraser: click a drawing to remove it (D)"}};
+        {Tool::Pen, Glyph::Pen, N_("Pen (P)")},
+        {Tool::Highlighter, Glyph::Highlighter, N_("Highlighter (H)")},
+        {Tool::Line, Glyph::Line, N_("Line (L)")},
+        {Tool::Arrow, Glyph::Arrow, N_("Arrow (A)")},
+        {Tool::Box, Glyph::Box, N_("Rectangle (R)")},
+        {Tool::Ellipse, Glyph::Ellipse, N_("Ellipse (E)")},
+        {Tool::Text, Glyph::Text, N_("Text (T)")},
+        {Tool::Pixelate, Glyph::Pixelate, N_("Pixelate, to hide something (X)")},
+        {Tool::Crop, Glyph::Crop, N_("Crop (C)")},
+        {Tool::Eraser, Glyph::Eraser, N_("Eraser: click a drawing to remove it (D)")}};
     for (auto &t : tools) {
-      auto *b = new GlyphButton(bar->next_x(), 4, 36, 36, t.g, t.tip);
+      auto *b = new GlyphButton(bar->next_x(), 4, 36, 36, t.g, _(t.tip));
       b->color(p.bg2);
       b->callback([](Fl_Widget *w, void *d) { ((EditorWindow *)w->window())->set_tool((Tool)(long)d); },
                   (void *)(long)t.t);
@@ -90,9 +90,9 @@ public:
     }
     bar->add_separator();
     color_btn = new Fl_Menu_Button(bar->next_x(), 8, 44, 28);
-    color_btn->tooltip("Color");
+    color_btn->tooltip(_("Color"));
     for (size_t i = 0; i < sizeof kColors / sizeof kColors[0]; i++)
-      color_btn->add(kColorNames[i], 0, [](Fl_Widget *w, void *d) {
+      color_btn->add(_(kColorNames[i]), 0, [](Fl_Widget *w, void *d) {
         EditorWindow *e = (EditorWindow *)w->window();
         e->color = (int)(long)d;
         e->color_btn->color(kColors[e->color]);
@@ -102,11 +102,11 @@ public:
     color_btn->box(FL_ROUNDED_BOX);
     bar->add_widget(color_btn);
     size_choice = new Fl_Choice(bar->next_x() + 4, 8, 82, 28);
-    size_choice->add("Thin");
-    size_choice->add("Medium");
-    size_choice->add("Thick");
+    size_choice->add(_("Thin"));
+    size_choice->add(_("Medium"));
+    size_choice->add(_("Thick"));
     size_choice->value(1);
-    size_choice->tooltip("Line width");
+    size_choice->tooltip(_("Line width"));
     size_choice->callback([](Fl_Widget *w, void *) {
       EditorWindow *e = (EditorWindow *)w->window();
       static const int sizes[] = {2, 4, 8};
@@ -114,21 +114,21 @@ public:
     });
     bar->add_widget(size_choice);
     bar->add_separator();
-    undo_btn = bar->add_button("edit-undo", "Undo (Ctrl+Z)", [](Fl_Widget *w, void *) {
+    undo_btn = bar->add_button("edit-undo", _("Undo (Ctrl+Z)"), [](Fl_Widget *w, void *) {
       ((EditorWindow *)w->window())->undo();
     }, nullptr);
-    redo_btn = bar->add_button("edit-redo", "Redo (Ctrl+Shift+Z)", [](Fl_Widget *w, void *) {
+    redo_btn = bar->add_button("edit-redo", _("Redo (Ctrl+Shift+Z)"), [](Fl_Widget *w, void *) {
       ((EditorWindow *)w->window())->redo();
     }, nullptr);
     bar->add_separator();
-    bar->add_button("edit-copy", "Copy (Ctrl+C)", [](Fl_Widget *w, void *) { ((EditorWindow *)w->window())->copy(); },
+    bar->add_button("edit-copy", _("Copy (Ctrl+C)"), [](Fl_Widget *w, void *) { ((EditorWindow *)w->window())->copy(); },
                     nullptr);
-    bar->add_button("document-save", "Save (Ctrl+S)", [](Fl_Widget *w, void *) { ((EditorWindow *)w->window())->save(); },
+    bar->add_button("document-save", _("Save (Ctrl+S)"), [](Fl_Widget *w, void *) { ((EditorWindow *)w->window())->save(); },
                     nullptr);
-    bar->add_button("document-save-as", "Save As (Ctrl+Shift+S)", [](Fl_Widget *w, void *) {
+    bar->add_button("document-save-as", _("Save As (Ctrl+Shift+S)"), [](Fl_Widget *w, void *) {
       ((EditorWindow *)w->window())->save_as();
     }, nullptr);
-    fld::FlatButton *more = bar->add_button("open-menu", "More", [](Fl_Widget *w, void *) {
+    fld::FlatButton *more = bar->add_button("open-menu", _("More"), [](Fl_Widget *w, void *) {
       ((EditorWindow *)w->window())->more_menu(w);
     }, nullptr);
     if (!fld::icon("open-menu", 20)) more->label("…");
@@ -354,12 +354,12 @@ public:
 
   void copy() {
     copy_image(flatten(), false);
-    status->copy_label("Copied to the clipboard");
+    status->copy_label(_("Copied to the clipboard"));
   }
 
   bool save_to(const std::string &p) {
     if (!write_png(flatten(), p)) {
-      fl_alert("Could not save %s.", fld::escape_at(p).c_str());
+      fl_alert(_("Could not save %s."), fld::escape_at(p).c_str());
       return false;
     }
     path = p;
@@ -373,7 +373,7 @@ public:
   }
   bool save_as() {
     Fl_Native_File_Chooser fc;
-    fc.title("Save Snip");
+    fc.title(_("Save Snip"));
     fc.type(Fl_Native_File_Chooser::BROWSE_SAVE_FILE);
     fc.options(Fl_Native_File_Chooser::SAVEAS_CONFIRM);
     fc.filter("PNG image\t*.png");
@@ -396,69 +396,69 @@ public:
 
   void more_menu(Fl_Widget *w) {
     fld::Menu m;
-    m.item("Open in Image Viewer", [this] {
+    m.item(_("Open in Image Viewer"), [this] {
       std::string f = current_file();
       if (!f.empty()) fld::spawn({"fl-view", f});
     });
-    m.item("Open With Another Program…", [this] {
+    m.item(_("Open With Another Program…"), [this] {
       std::string f = current_file();
       if (!f.empty()) fld::spawn({"xdg-open", f});
     });
-    m.item("Show in Files", [this] { fld::spawn({"fl-files", fld::dirname(path)}); },
+    m.item(_("Show in Files"), [this] { fld::spawn({"fl-files", fld::dirname(path)}); },
            path.empty() ? FL_MENU_INACTIVE : 0);
-    m.item("Print…", [this] {
+    m.item(_("Print…"), [this] {
       std::string f = current_file();
       if (f.empty()) return;
-      if (fl_choice("Print the snip on the default printer?", "Cancel", "Print", nullptr) == 1 &&
+      if (fl_choice("%s", _("Print the snip on the default printer?"), _("Cancel"), _("Print"), nullptr) == 1 &&
           !fld::spawn({"lp", f}))
-        fl_alert("Printing needs CUPS (lp).");
+        fl_alert("%s", _("Printing needs CUPS (lp)."));
     }, fld::which("lp").empty() ? FL_MENU_INACTIVE : 0).divider();
-    m.submenu("New Snip");
+    m.submenu(_("New Snip"));
     for (Mode md : {Mode::Rect, Mode::Freeform, Mode::Window, Mode::Full})
       m.item(mode_name(md), [md] { new_snip(md, 0); });
     m.end_submenu();
-    m.submenu("New Snip in 5 Seconds");
+    m.submenu(_("New Snip in 5 Seconds"));
     for (Mode md : {Mode::Rect, Mode::Freeform, Mode::Window, Mode::Full})
       m.item(mode_name(md), [md] { new_snip(md, 5); });
     m.end_submenu();
-    m.item("Settings…", [] { show_settings(); });
-    m.item("About", [] {
-      fld::about_dialog("Snip", "applets-screenshooter", "Screenshots of a part of the screen, a window or all of it.");
+    m.item(_("Settings…"), [] { show_settings(); });
+    m.item(_("About"), [] {
+      fld::about_dialog(_("Snip"), "applets-screenshooter", _("Screenshots of a part of the screen, a window or all of it."));
     });
     m.popup(w->x(), w->y() + w->h());
   }
 
   void context_menu(fld::Menu &m) {
-    m.item("Copy", [this] { copy(); }, 0, FL_CTRL + 'c');
-    m.item("Save", [this] { save(); }, 0, FL_CTRL + 's');
-    m.item("Save As…", [this] { save_as(); }, 0, FL_CTRL + FL_SHIFT + 's').divider();
-    m.item("Undo", [this] { undo(); }, undo_stack.empty() ? FL_MENU_INACTIVE : 0, FL_CTRL + 'z');
-    m.item("Redo", [this] { redo(); }, redo_stack.empty() ? FL_MENU_INACTIVE : 0, FL_CTRL + FL_SHIFT + 'z');
-    m.item("Clear Drawings", [this] {
+    m.item(_("Copy"), [this] { copy(); }, 0, FL_CTRL + 'c');
+    m.item(_("Save"), [this] { save(); }, 0, FL_CTRL + 's');
+    m.item(_("Save As…"), [this] { save_as(); }, 0, FL_CTRL + FL_SHIFT + 's').divider();
+    m.item(_("Undo"), [this] { undo(); }, undo_stack.empty() ? FL_MENU_INACTIVE : 0, FL_CTRL + 'z');
+    m.item(_("Redo"), [this] { redo(); }, redo_stack.empty() ? FL_MENU_INACTIVE : 0, FL_CTRL + FL_SHIFT + 'z');
+    m.item(_("Clear Drawings"), [this] {
       push_undo();
       shapes.clear();
       rebuild();
     }, shapes.empty() ? FL_MENU_INACTIVE : 0).divider();
-    static const char *names[] = {"Pen", "Highlighter", "Line", "Arrow", "Rectangle", "Ellipse", "Text", "Pixelate",
-                                  "Crop", "Eraser"};
-    m.submenu("Tool");
-    for (int i = 0; i < 10; i++) m.radio(names[i], (int)tool == i, [this, i] { set_tool((Tool)i); });
+    static const char *names[] = {N_("Pen"), N_("Highlighter"), N_("Line"), N_("Arrow"), N_("Rectangle"), N_("Ellipse"),
+                                  N_("Text"), N_("Pixelate"), N_("Crop"), N_("Eraser")};
+    m.submenu(_("Tool"));
+    for (int i = 0; i < 10; i++) m.radio(_(names[i]), (int)tool == i, [this, i] { set_tool((Tool)i); });
     m.end_submenu();
-    m.submenu("Color");
+    m.submenu(_("Color"));
     for (int i = 0; i < (int)(sizeof kColors / sizeof kColors[0]); i++)
-      m.radio(kColorNames[i], color == i, [this, i] {
+      m.radio(_(kColorNames[i]), color == i, [this, i] {
         color = i;
         color_btn->color(kColors[i]);
         color_btn->redraw();
       });
     m.end_submenu();
     m.divider();
-    m.toggle("Fit to Window", canvas->fit, [this] {
+    m.toggle(_("Fit to Window"), canvas->fit, [this] {
       canvas->fit = !canvas->fit;
       if (!canvas->fit) canvas->zoom = 1;
       canvas->redraw();
     });
-    m.item("Actual Size", [this] {
+    m.item(_("Actual Size"), [this] {
       canvas->fit = false;
       canvas->zoom = 1;
       canvas->redraw();
@@ -496,11 +496,11 @@ public:
 
   void close() {
     if (dirty && path.empty()) {
-      int c = fl_choice("Save the snip before closing?", "Cancel", "Save", "Don't Save");
+      int c = fl_choice("%s", _("Save the snip before closing?"), _("Cancel"), _("Save"), _("Don't Save"));
       if (c == 0) return;
       if (c == 1 && !save()) return;
     } else if (dirty) {
-      int c = fl_choice("Save the changes to %s?", "Cancel", "Save", "Don't Save", fld::basename(path).c_str());
+      int c = fl_choice(_("Save the changes to %s?"), _("Cancel"), _("Save"), _("Don't Save"), fld::basename(path).c_str());
       if (c == 0) return;
       if (c == 1 && !save()) return;
     }
@@ -598,7 +598,7 @@ int Canvas::handle(int e) {
         return 1;
       }
       if (ed->tool == Tool::Text) {
-        const char *t = fl_input("Text:", "");
+        const char *t = fl_input("%s", _("Text:"), "");
         if (t && *t) {
           Shape s{Tool::Text, kColors[ed->color], ed->pen_size, {p}, t};
           // the click is the top left of the text: fl_draw takes the baseline

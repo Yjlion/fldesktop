@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "backend.h"
 
 #include <cctype>
@@ -33,36 +34,36 @@ const std::vector<Preset> &presets() {
   static const std::vector<Preset> p = {
       {"openai", "OpenAI", Type::OpenAI, "https://api.openai.com/v1", "", false,
        chat | CapVision | CapPdf | CapAudioIn | CapImage | CapImageEdit | CapSpeech | CapTranscribe, "OPENAI_API_KEY",
-       "gpt-image-1", "gpt-4o-mini-tts", "whisper-1", "", "ChatGPT's models, pictures and speech. Needs an API key."},
+       "gpt-image-1", "gpt-4o-mini-tts", "whisper-1", "", N_("ChatGPT's models, pictures and speech. Needs an API key.")},
       {"anthropic", "Claude (Anthropic)", Type::Anthropic, "https://api.anthropic.com/v1", "claude-opus-5-5", false,
-       chat | CapVision | CapPdf, "ANTHROPIC_API_KEY", "", "", "", "", "Claude. Needs an API key."},
+       chat | CapVision | CapPdf, "ANTHROPIC_API_KEY", "", "", "", "", N_("Claude. Needs an API key.")},
       {"deepseek", "DeepSeek", Type::OpenAI, "https://api.deepseek.com/v1", "deepseek-chat", false, chat,
-       "DEEPSEEK_API_KEY", "", "", "", "", "DeepSeek's chat and reasoning models. Needs an API key."},
+       "DEEPSEEK_API_KEY", "", "", "", "", N_("DeepSeek's chat and reasoning models. Needs an API key.")},
       {"gemini", "Google Gemini", Type::OpenAI, "https://generativelanguage.googleapis.com/v1beta/openai", "", false,
        chat | CapVision | CapAudioIn, "GEMINI_API_KEY", "", "", "", "",
-       "Gemini, through Google's OpenAI-style API. Needs an API key."},
+       N_("Gemini, through Google's OpenAI-style API. Needs an API key.")},
       {"openrouter", "OpenRouter", Type::OpenAI, "https://openrouter.ai/api/v1", "", false, chat | CapVision | CapPdf,
-       "OPENROUTER_API_KEY", "", "", "", "", "Many companies' models behind one key."},
+       "OPENROUTER_API_KEY", "", "", "", "", N_("Many companies' models behind one key.")},
       {"mistral", "Mistral", Type::OpenAI, "https://api.mistral.ai/v1", "", false, chat | CapVision, "MISTRAL_API_KEY",
-       "", "", "", "", "Mistral's models. Needs an API key."},
+       "", "", "", "", N_("Mistral's models. Needs an API key.")},
       {"groq", "Groq", Type::OpenAI, "https://api.groq.com/openai/v1", "", false, chat | CapAudioIn | CapTranscribe,
-       "GROQ_API_KEY", "", "", "whisper-large-v3", "", "Fast open models. Needs an API key."},
+       "GROQ_API_KEY", "", "", "whisper-large-v3", "", N_("Fast open models. Needs an API key.")},
       {"beavernet", "BeaverNet", Type::OpenAI, "https://net.beaverai.org/v1", "", false, chat, "", "", "", "", "",
-       "Community-run models for chat and role-play."},
+       N_("Community-run models for chat and role-play.")},
       {"horde", "AI Horde", Type::Horde, "https://aihorde.net/api/v2", "", false, chat | CapImage | CapImageEdit, "",
        "", "", "", "0000000000",
-       "Text and pictures made by volunteers' computers. Free; a key from aihorde.net moves you up the queue."},
+       N_("Text and pictures made by volunteers' computers. Free; a key from aihorde.net moves you up the queue.")},
       {"koboldcpp", "KoboldCpp", Type::Kobold, "http://localhost:5001", "", true,
        chat | CapVision | CapImage | CapImageEdit | CapSpeech | CapAudioIn | CapTranscribe, "", "", "", "", "",
-       "Models on this computer, with KoboldCpp running."},
-      {"local", "Local server (llama.cpp, Ollama, LM Studio)", Type::OpenAI, "http://localhost:8080/v1", "", true,
-       chat | CapVision, "", "", "", "", "", "Any server on this computer or network with an OpenAI-style API."},
+       N_("Models on this computer, with KoboldCpp running.")},
+      {"local", N_("Local server (llama.cpp, Ollama, LM Studio)"), Type::OpenAI, "http://localhost:8080/v1", "", true,
+       chat | CapVision, "", "", "", "", "", N_("Any server on this computer or network with an OpenAI-style API.")},
       {"automatic1111", "Automatic1111 / Forge", Type::A1111, "http://127.0.0.1:7860", "", true,
-       CapImage | CapImageEdit, "", "", "", "", "", "Stable Diffusion pictures (start it with --api)."},
+       CapImage | CapImageEdit, "", "", "", "", "", N_("Stable Diffusion pictures (start it with --api).")},
       {"comfyui", "ComfyUI", Type::Comfy, "http://127.0.0.1:8188", "", true, CapImage | CapImageEdit | CapAudio, "", "",
-       "", "", "", "Pictures, music and sound from ComfyUI workflows."},
-      {"custom", "Other OpenAI-style service", Type::OpenAI, "", "", false, chat | CapVision, "", "", "", "", "",
-       "Any service with an OpenAI-style API: give its address."},
+       "", "", "", N_("Pictures, music and sound from ComfyUI workflows.")},
+      {"custom", N_("Other OpenAI-style service"), Type::OpenAI, "", "", false, chat | CapVision, "", "", "", "", "",
+       N_("Any service with an OpenAI-style API: give its address.")},
   };
   return p;
 }
@@ -128,10 +129,10 @@ std::vector<std::string> auth_headers(const BackendConfig &c) {
 }
 
 std::string error_message(const HttpResponse &r) {
-  if (r.cancelled) return "Stopped.";
+  if (r.cancelled) return _("Stopped.");
   // refused before anything was sent: the whole sentence
-  if (r.status == 0 && fld::starts_with(r.error, "The ")) return r.error;
-  if (r.status == 0) return r.error.empty() ? "The service did not answer." : "The service did not answer: " + r.error;
+  if (r.status == 0 && r.refused) return r.error;
+  if (r.status == 0) return r.error.empty() ? _("The service did not answer.") : fld::format(_("The service did not answer: %s"), {r.error});
   std::string msg;
   fld::Json j;
   std::string body = fld::trim(r.body);
@@ -153,13 +154,13 @@ std::string error_message(const HttpResponse &r) {
   if (msg.empty() && !body.empty() && body[0] != '<') msg = utf8_cut(body, 300);
   std::string head;
   switch (r.status) {
-  case 401: head = "The API key was refused"; break;
-  case 402: head = "The account has no credit left"; break;
-  case 403: head = "Not allowed"; break;
-  case 404: head = "Not found (check the address and the model)"; break;
-  case 413: head = "Too much was sent"; break;
-  case 429: head = "Too many requests or no credit left: try again later"; break;
-  default: head = "The service said no (HTTP " + std::to_string(r.status) + ")";
+  case 401: head = _("The API key was refused"); break;
+  case 402: head = _("The account has no credit left"); break;
+  case 403: head = _("Not allowed"); break;
+  case 404: head = _("Not found (check the address and the model)"); break;
+  case 413: head = _("Too much was sent"); break;
+  case 429: head = _("Too many requests or no credit left: try again later"); break;
+  default: head = fld::format(_("The service said no (HTTP %s)"), {std::to_string(r.status)});
   }
   if (msg.empty()) return head + ".";
   msg = fld::trim(msg);
@@ -226,7 +227,7 @@ bool download_media(Http &http, const BackendConfig &c, const std::string &url, 
   }
   std::string mime = sniff(resp.body);
   out = save_media(dir, stem, resp.body, mime.empty() ? mime_hint : mime);
-  if (out.path.empty()) err = "the file could not be saved";
+  if (out.path.empty()) err = _("the file could not be saved");
   return !out.path.empty();
 }
 
@@ -273,13 +274,13 @@ bool document_text(const std::string &path, const std::string &mime, std::string
     }
   } else if (fld::starts_with(mime, "application/vnd.oasis")) {
     if (!unzip_member(path, "content.xml", raw)) {
-      err = "the document could not be read (unzip is needed)";
+      err = _("the document could not be read (unzip is needed)");
       return false;
     }
     text = strip_xml(raw, {"</text:p>", "</text:h>", "<text:line-break/>"});
   } else if (fld::starts_with(mime, "application/vnd.openxml")) {
     if (!unzip_member(path, "word/document.xml", raw)) {
-      err = "the document could not be read (unzip is needed)";
+      err = _("the document could not be read (unzip is needed)");
       return false;
     }
     text = strip_xml(replace_all(raw, "<w:tab/>", "\t"), {"</w:p>"});
@@ -288,16 +289,16 @@ bool document_text(const std::string &path, const std::string &mime, std::string
     text = strip_xml(raw, {"</p>", "<br>", "<br/>", "</div>", "</h1>", "</h2>", "</h3>", "</li>", "</tr>"});
   } else {
     if (!fld::read_file(path, text, 8u << 20)) {
-      err = "the file could not be read";
+      err = _("the file could not be read");
       return false;
     }
     if (text.find('\0') != std::string::npos) {
-      err = "it is not text";
+      err = _("it is not text");
       return false;
     }
   }
   if (fld::trim(text).empty()) {
-    err = "there is no text in it";
+    err = _("there is no text in it");
     return false;
   }
   // very long documents are cut, and the model is told
@@ -344,7 +345,7 @@ bool prepare_turns(const Job &job, Http &http, std::vector<PTurn> &out, std::str
         if (c.audio_in == "transcribe") {
           std::string said, e;
           if (http.cancelled()) return false;
-          if (job.events_status) job.events_status("Writing out " + f.name + "…");
+          if (job.events_status) job.events_status(fld::format(_("Writing out %s…"), {f.name}));
           if (!transcript(job, http, f, said, e)) {
             err = f.name + " could not be written out: " + e;
             return false;
@@ -434,7 +435,7 @@ Result generate(const Job &job, Http &http, const Events &ev) {
     return r;
   }
   if (c.url.empty()) {
-    r.error = "Give " + c.name + "'s address in Services.";
+    r.error = fld::format(_("Give %s's address in Services."), {c.name});
     return r;
   }
   switch (job.mode) {
@@ -443,7 +444,7 @@ Result generate(const Job &job, Http &http, const Events &ev) {
     Job j = job;
     j.events_status = ev.status;
     if (!prepare_turns(j, http, turns, r.error)) {
-      if (http.cancelled()) r.error = "Stopped.";
+      if (http.cancelled()) r.error = _("Stopped.");
       return r;
     }
     switch (c.type) {

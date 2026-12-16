@@ -1,4 +1,5 @@
 // fl-printers: CUPS printer settings for fldesktop
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Double_Window.H>
 
@@ -24,7 +25,7 @@ int main(int argc, char **argv) {
   }
   fld::init_app("fl-printers", argc, argv);
   Fl::lock();
-  Fl_Double_Window *win = new Fl_Double_Window(900, 600, "Printers");
+  Fl_Double_Window *win = new Fl_Double_Window(900, 600, _("Printers"));
   prn::PrintersView *view = new prn::PrintersView(12, 12, 876, 576);
   win->resizable(view);
   win->end();

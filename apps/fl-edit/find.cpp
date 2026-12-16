@@ -1,4 +1,5 @@
 // fl-edit: find, replace and go to line
+#include "fld/i18n.h"
 #include "edit_app.h"
 
 // ---- find / replace -------------------------------------------------------------------------
@@ -27,7 +28,7 @@ bool find_next(bool backwards) {
     if (!ok && F.wrap->value()) ok = d->buf->search_forward(0, needle, &found, mc);
   }
   if (!ok) {
-    F.msg->label("Not found");
+    F.msg->label(_("Not found"));
     fl_beep();
     return false;
   }
@@ -67,25 +68,25 @@ static void replace_all() {
     count++;
   }
   static char m[64];
-  snprintf(m, sizeof m, "Replaced %d occurrence%s", count, count == 1 ? "" : "s");
+  snprintf(m, sizeof m, P_("Replaced %d occurrence", "Replaced %d occurrences", count), count);
   F.msg->label(m);
 }
 
 void show_find(bool replace) {
   if (!F.win) {
-    F.win = new Fl_Double_Window(440, 160, "Find and Replace");
-    F.find = new Fl_Input(90, 12, 230, 28, "Find:");
-    F.repl = new Fl_Input(90, 46, 230, 28, "Replace:");
-    F.match_case = new fld::CheckButton(90, 80, 120, 24, "Match case");
-    F.wrap = new fld::CheckButton(210, 80, 120, 24, "Wrap around");
+    F.win = new Fl_Double_Window(440, 160, _("Find and Replace"));
+    F.find = new Fl_Input(90, 12, 230, 28, _("Find:"));
+    F.repl = new Fl_Input(90, 46, 230, 28, _("Replace:"));
+    F.match_case = new fld::CheckButton(90, 80, 120, 24, _("Match case"));
+    F.wrap = new fld::CheckButton(210, 80, 120, 24, _("Wrap around"));
     F.wrap->value(1);
-    Fl_Return_Button *next = new fld::ReturnButton(330, 12, 100, 28, "Next");
+    Fl_Return_Button *next = new fld::ReturnButton(330, 12, 100, 28, _("Next"));
     next->callback([](Fl_Widget *, void *) { find_next(); });
-    Fl_Button *prev = new Fl_Button(330, 46, 100, 28, "Previous");
+    Fl_Button *prev = new Fl_Button(330, 46, 100, 28, _("Previous"));
     prev->callback([](Fl_Widget *, void *) { find_next(true); });
-    Fl_Button *r1 = new Fl_Button(220, 120, 100, 28, "Replace");
+    Fl_Button *r1 = new Fl_Button(220, 120, 100, 28, _("Replace"));
     r1->callback([](Fl_Widget *, void *) { replace_one(); });
-    Fl_Button *ra = new Fl_Button(330, 120, 100, 28, "Replace All");
+    Fl_Button *ra = new Fl_Button(330, 120, 100, 28, _("Replace All"));
     ra->callback([](Fl_Widget *, void *) { replace_all(); });
     F.msg = new Fl_Box(10, 120, 200, 28);
     F.msg->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
@@ -106,7 +107,7 @@ void show_find(bool replace) {
 void goto_line() {
   Doc *d = current();
   if (!d) return;
-  const char *v = fl_input("Go to line:", "");
+  const char *v = fl_input("%s", _("Go to line:"), "");
   if (!v) return;
   int line = atoi(v);
   if (line < 1) return;

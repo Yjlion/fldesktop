@@ -716,6 +716,10 @@ if(FLD_PYTHON3)
   if(FLD_XGETTEXT)
     add_test(NAME translation-template COMMAND ${FLD_PYTHON3} ${CMAKE_SOURCE_DIR}/tools/update-po.py --check)
   endif()
+  # every label, tooltip, dialog and menu text is marked for translation
+  # (tools/i18n-mark.py; a literal that must stay ends its line with
+  # // i18n-ignore)
+  add_test(NAME translation-unmarked COMMAND ${FLD_PYTHON3} ${CMAKE_SOURCE_DIR}/tools/i18n-mark.py --check)
   add_test(NAME artwork-check COMMAND ${FLD_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/artwork-check.py ${CMAKE_SOURCE_DIR})
   # no emoji in program text: they need a font that is often missing
   add_test(NAME emoji-check COMMAND ${FLD_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/emoji-check.py ${CMAKE_SOURCE_DIR})

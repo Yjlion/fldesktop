@@ -1,4 +1,5 @@
 // fl-taskmgr: task manager for fldesktop (processes and performance graphs)
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -80,7 +81,7 @@ static std::string fmt(const char *f, double v) {
 // ---------------------------------------------------------------------------
 // Process table
 
-static const char *kCols[] = {"Name", "PID", "User", "CPU %", "Memory", "Threads", "State", "Nice", "Command"};
+static const char *kCols[] = {N_("Name"), N_("PID"), N_("User"), N_("CPU %"), N_("Memory"), N_("Threads"), N_("State"), N_("Nice"), N_("Command")};
 static const int kNumCols = 9;
 
 class ProcTable : public Fl_Table_Row {
@@ -280,7 +281,7 @@ public:
         fl_yxline(X + W - 1, Y + 4, Y + H - 5);
         fl_color(pal.fg);
         fl_font(FL_HELVETICA_BOLD, 12);
-        std::string l = kCols[C];
+        std::string l = _(kCols[C]);
         if (C == S.sort_col) l += S.sort_desc ? "  ▾" : "  ▴";
         fl_draw(l.c_str(), X + 6, Y, W - 12, H, C == 0 || C == 2 || C == 6 || C == 8 ? FL_ALIGN_LEFT : FL_ALIGN_RIGHT);
         fl_pop_clip();
@@ -453,14 +454,14 @@ static void setup_cpu_series() {
   int n = g_sampler.cpu_count();
   if (g_per_core && n > 1)
     for (int i = 0; i < n; i++) g_cpu->add_series("CPU " + std::to_string(i), series_color(i));
-  else g_cpu->add_series("All CPUs", series_color(0));
+  else g_cpu->add_series(_("All CPUs"), series_color(0));
 }
 
 static void update_status() {
   const procinfo::System &s = g_sampler.system();
   long up = (long)s.uptime;
   char b[256];
-  snprintf(b, sizeof b, "Processes: %zu shown, %d total    CPU: %.0f%%    Memory: %s / %s    Load: %.2f %.2f %.2f    Up: %s",
+  snprintf(b, sizeof b, _("Processes: %zu shown, %d total    CPU: %.0f%%    Memory: %s / %s    Load: %.2f %.2f %.2f    Up: %s"),
            g_table->items.size(), s.procs_total, g_sampler.cpu_percent(), procinfo::human_bytes((double)s.mem.used()).c_str(),
            procinfo::human_bytes((double)s.mem.total).c_str(), s.load[0], s.load[1], s.load[2],
            procinfo::uptime_text((double)up).c_str());
@@ -523,26 +524,26 @@ static void signal_selected(int sig, bool confirm) {
   std::string name = fld::escape_at(p->name);
   pid_t pid = p->pid;
   if (confirm) {
-    const char *what = sig == SIGKILL ? "Kill" : "End";
+    const char *what = sig == SIGKILL ? _("Kill") : _("End");
     const char *msg = sig == SIGKILL
-                          ? "Kill \"%s\" (PID %d)?\nThe process is stopped immediately; unsaved data is lost."
-                          : "End \"%s\" (PID %d)?\nThe process is asked to quit.";
-    if (fl_choice(msg, "Cancel", what, nullptr, name.c_str(), (int)pid) != 1) return;
-    if (pid == 1 && fl_choice("PID 1 is the init process. Ending it shuts down the whole system (or container).\n"
-                              "Really continue?", "Cancel", what, nullptr) != 1)
+                          ? _("Kill \"%s\" (PID %d)?\nThe process is stopped immediately; unsaved data is lost.")
+                          : _("End \"%s\" (PID %d)?\nThe process is asked to quit.");
+    if (fl_choice(msg, _("Cancel"), what, nullptr, name.c_str(), (int)pid) != 1) return;
+    if (pid == 1 && fl_choice("%s", _("PID 1 is the init process. Ending it shuts down the whole system (or container).\n"
+                              "Really continue?"), _("Cancel"), what, nullptr) != 1)
       return;
   }
   int err = procinfo::send_signal(pid, sig);
   if (err == EPERM) {
     // someone else's process: ask polkit via pkexec
     if (!fld::which("pkexec").empty() &&
-        fl_choice("You are not allowed to signal \"%s\".\nTry again as administrator?", "Cancel", "Authenticate",
+        fl_choice(_("You are not allowed to signal \"%s\".\nTry again as administrator?"), _("Cancel"), _("Authenticate"),
                   nullptr, name.c_str()) == 1) {
       std::string out;
       fld::run_capture({"pkexec", "kill", "-" + std::to_string(sig), std::to_string(pid)}, out);
     }
   } else if (err) {
-    fl_alert("Could not signal \"%s\": %s", name.c_str(), strerror(err));
+    fl_alert(_("Could not signal \"%s\": %s"), name.c_str(), strerror(err));
   }
   refresh();
 }
@@ -552,19 +553,19 @@ static void change_priority() {
   if (!p) return;
   pid_t pid = p->pid;
   std::string cur = std::to_string(p->nice), name = fld::escape_at(p->name);
-  const char *v = fl_input("Nice value for \"%s\" (-20 = highest priority, 19 = lowest):", cur.c_str(), name.c_str());
+  const char *v = fl_input(_("Nice value for \"%s\" (-20 = highest priority, 19 = lowest):"), cur.c_str(), name.c_str());
   if (!v) return;
   int n = std::max(-20, std::min(19, atoi(v)));
   int err = procinfo::set_nice(pid, n);
   if (err == EPERM || err == EACCES) {
     if (!fld::which("pkexec").empty() &&
-        fl_choice("Raising the priority needs administrator rights.\nAuthenticate?", "Cancel", "Authenticate",
+        fl_choice("%s", _("Raising the priority needs administrator rights.\nAuthenticate?"), _("Cancel"), _("Authenticate"),
                   nullptr) == 1) {
       std::string out;
       fld::run_capture({"pkexec", "renice", "-n", std::to_string(n), "-p", std::to_string(pid)}, out);
     }
   } else if (err) {
-    fl_alert("Could not change the priority: %s", strerror(err));
+    fl_alert(_("Could not change the priority: %s"), strerror(err));
   }
   refresh();
 }
@@ -573,23 +574,23 @@ static void show_properties() {
   const Process *p = g_table->selected_process();
   if (!p) return;
   std::string t;
-  t += "Name: " + p->name + "\n";
-  t += "PID: " + std::to_string(p->pid) + "    Parent: " + std::to_string(p->ppid) + "\n";
-  t += "User: " + p->user + " (" + std::to_string(p->uid) + ")\n";
-  t += "State: " + procinfo::state_name(p->state) + "    Threads: " + std::to_string(p->threads) + "\n";
-  t += "Nice: " + std::to_string(p->nice) + "    CPU: " + fmt("%.1f%%", p->cpu) + "\n";
-  t += "Memory (resident): " + procinfo::human_bytes((double)p->rss) + "\n";
-  t += "Virtual memory: " + procinfo::human_bytes((double)p->vsize) + "\n";
+  t += fld::format(_("Name: %s"), {p->name}) + "\n";
+  t += fld::format(_("PID: %1    Parent: %2"), {std::to_string(p->pid), std::to_string(p->ppid)}) + "\n";
+  t += fld::format(_("User: %1 (%2)"), {p->user, std::to_string(p->uid)}) + "\n";
+  t += fld::format(_("State: %1    Threads: %2"), {procinfo::state_name(p->state), std::to_string(p->threads)}) + "\n";
+  t += fld::format(_("Nice: %1    CPU: %2"), {std::to_string(p->nice), fmt("%.1f%%", p->cpu)}) + "\n";
+  t += fld::format(_("Memory (resident): %s"), {procinfo::human_bytes((double)p->rss)}) + "\n";
+  t += fld::format(_("Virtual memory: %s"), {procinfo::human_bytes((double)p->vsize)}) + "\n";
   uint64_t rd = 0, wr = 0;
   if (procinfo::read_process_io(p->pid, rd, wr))
-    t += "Disk read: " + procinfo::human_bytes((double)rd) + "    written: " + procinfo::human_bytes((double)wr) + "\n";
+    t += fld::format(_("Disk read: %1    written: %2"), {procinfo::human_bytes((double)rd), procinfo::human_bytes((double)wr)}) + "\n";
   double started = (double)p->start_ticks / (double)g_sampler.clock_ticks();
   long age = (long)(g_sampler.system().uptime - started);
-  t += "Running for: " + std::to_string(age / 3600) + "h " + std::to_string((age / 60) % 60) + "m " +
-       std::to_string(age % 60) + "s\n";
-  if (!p->exe.empty()) t += "Executable: " + p->exe + "\n";
-  if (!p->cmdline.empty()) t += "Command: " + p->cmdline + "\n";
-  fl_message_title("Process Properties");
+  t += fld::format(_("Running for: %1h %2m %3s"), {std::to_string(age / 3600), std::to_string((age / 60) % 60),
+                                                   std::to_string(age % 60)}) + "\n";
+  if (!p->exe.empty()) t += fld::format(_("Executable: %s"), {p->exe}) + "\n";
+  if (!p->cmdline.empty()) t += fld::format(_("Command: %s"), {p->cmdline}) + "\n";
+  fl_message_title(_("Process Properties"));
   fl_message("%s", fld::escape_at(t).c_str());
 }
 
@@ -598,13 +599,13 @@ static void process_menu(pid_t) {
   if (!p) return;
   bool stopped = p->state == 'T';
   Fl_Menu_Item m[] = {
-      {"End Process", FL_Delete, nullptr, (void *)1},
-      {"Kill Process", FL_SHIFT + FL_Delete, nullptr, (void *)2, FL_MENU_DIVIDER},
-      {"Stop", 0, nullptr, (void *)3, stopped ? FL_MENU_INACTIVE : 0},
-      {"Continue", 0, nullptr, (void *)4, (stopped ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER},
-      {"Change Priority…", 0, nullptr, (void *)5},
-      {"Open File Location", 0, nullptr, (void *)6, (p->exe.empty() ? FL_MENU_INACTIVE : 0) | FL_MENU_DIVIDER},
-      {"Properties", FL_ALT + FL_Enter, nullptr, (void *)7},
+      {_("End Process"), FL_Delete, nullptr, (void *)1},
+      {_("Kill Process"), FL_SHIFT + FL_Delete, nullptr, (void *)2, FL_MENU_DIVIDER},
+      {_("Stop"), 0, nullptr, (void *)3, stopped ? FL_MENU_INACTIVE : 0},
+      {_("Continue"), 0, nullptr, (void *)4, (stopped ? 0 : FL_MENU_INACTIVE) | FL_MENU_DIVIDER},
+      {_("Change Priority…"), 0, nullptr, (void *)5},
+      {_("Open File Location"), 0, nullptr, (void *)6, (p->exe.empty() ? FL_MENU_INACTIVE : 0) | FL_MENU_DIVIDER},
+      {_("Properties"), FL_ALT + FL_Enter, nullptr, (void *)7},
       {nullptr}};
   std::string exe = p->exe;
   const Fl_Menu_Item *r = m->popup(Fl::event_x(), Fl::event_y());
@@ -622,17 +623,17 @@ static void process_menu(pid_t) {
 
 static void main_menu(Fl_Widget *w, void *) {
   Fl_Menu_Item m[] = {
-      {"Update Speed", 0, nullptr, nullptr, FL_SUBMENU},
-        {"Fast (0.5 s)", 0, nullptr, (void *)10, FL_MENU_RADIO | (S.interval == 0.5 ? FL_MENU_VALUE : 0)},
-        {"Normal (1 s)", 0, nullptr, (void *)11, FL_MENU_RADIO | (S.interval == 1 ? FL_MENU_VALUE : 0)},
-        {"Slow (2 s)", 0, nullptr, (void *)12, FL_MENU_RADIO | (S.interval == 2 ? FL_MENU_VALUE : 0)},
-        {"Very slow (5 s)", 0, nullptr, (void *)13, FL_MENU_RADIO | (S.interval == 5 ? FL_MENU_VALUE : 0)},
+      {_("Update Speed"), 0, nullptr, nullptr, FL_SUBMENU},
+        {_("Fast (0.5 s)"), 0, nullptr, (void *)10, FL_MENU_RADIO | (S.interval == 0.5 ? FL_MENU_VALUE : 0)},
+        {_("Normal (1 s)"), 0, nullptr, (void *)11, FL_MENU_RADIO | (S.interval == 1 ? FL_MENU_VALUE : 0)},
+        {_("Slow (2 s)"), 0, nullptr, (void *)12, FL_MENU_RADIO | (S.interval == 2 ? FL_MENU_VALUE : 0)},
+        {_("Very slow (5 s)"), 0, nullptr, (void *)13, FL_MENU_RADIO | (S.interval == 5 ? FL_MENU_VALUE : 0)},
         {nullptr},
-      {"Show Kernel Threads", 0, nullptr, (void *)1, FL_MENU_TOGGLE | (S.kernel ? FL_MENU_VALUE : 0)},
-      {"Graph Each CPU", 0, nullptr, (void *)2, FL_MENU_TOGGLE | (g_per_core ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
-      {"Refresh Now", FL_F + 5, nullptr, (void *)3, FL_MENU_DIVIDER},
-      {"About", 0, nullptr, (void *)4},
-      {"Quit", FL_CTRL + 'q', nullptr, (void *)5},
+      {_("Show Kernel Threads"), 0, nullptr, (void *)1, FL_MENU_TOGGLE | (S.kernel ? FL_MENU_VALUE : 0)},
+      {_("Graph Each CPU"), 0, nullptr, (void *)2, FL_MENU_TOGGLE | (g_per_core ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER},
+      {_("Refresh Now"), FL_F + 5, nullptr, (void *)3, FL_MENU_DIVIDER},
+      {_("About"), 0, nullptr, (void *)4},
+      {_("Quit"), FL_CTRL + 'q', nullptr, (void *)5},
       {nullptr}};
   const Fl_Menu_Item *r = m->popup(w->x(), w->y() + w->h());
   if (!r) return;
@@ -646,7 +647,7 @@ static void main_menu(Fl_Widget *w, void *) {
     case 1: S.kernel = !S.kernel; save_settings(); g_table->rebuild(); update_status(); break;
     case 2: g_per_core = !g_per_core; setup_cpu_series(); refresh(); break;
     case 3: refresh(); break;
-    case 4: fld::about_dialog("Task Manager", "fl-taskmgr", "Shows running processes and system load."); break;
+    case 4: fld::about_dialog(_("Task Manager"), "fl-taskmgr", _("Shows running processes and system load.")); break;
     case 5: g_win->hide(); break;
   }
 }
@@ -705,15 +706,15 @@ int main(int argc, char **argv) {
   }
   const fld::Palette &pal = fld::palette();
   const int W = 900, H = 600, TB = 42, ST = 24;
-  g_win = new Fl_Double_Window(W, H, "Task Manager");
+  g_win = new Fl_Double_Window(W, H, _("Task Manager"));
 
   Fl_Tabs *tabs = g_tabs = new fld::Tabs(0, 0, W, H - ST);
   // ---- processes
-  Fl_Group *pg = g_procs_page = new Fl_Group(0, 30, W, H - ST - 30, "Processes");
+  Fl_Group *pg = g_procs_page = new Fl_Group(0, 30, W, H - ST - 30, _("Processes"));
   fld::Toolbar *bar = new fld::Toolbar(0, 30, W, TB);
   bar->color(pal.bg);
-  Fl_Input *filter = g_filter = new FilterInput(8, 37, 240, 28, "Filter processes");
-  filter->tooltip("Filter by name, command, PID or user (Ctrl+F)");
+  Fl_Input *filter = g_filter = new FilterInput(8, 37, 240, 28, _("Filter processes"));
+  filter->tooltip(_("Filter by name, command, PID or user (Ctrl+F)"));
   filter->when(FL_WHEN_CHANGED);
   filter->callback([](Fl_Widget *w, void *) {
     g_table->filter = fld::trim(((Fl_Input *)w)->value());
@@ -721,7 +722,7 @@ int main(int argc, char **argv) {
     update_status();
   });
   bar->add_widget(filter);
-  Fl_Check_Button *all = new fld::CheckButton(260, 37, 150, 28, "All users");
+  Fl_Check_Button *all = new fld::CheckButton(260, 37, 150, 28, _("All users"));
   all->value(S.all_users);
   all->callback([](Fl_Widget *w, void *) {
     S.all_users = ((Fl_Check_Button *)w)->value();
@@ -730,9 +731,9 @@ int main(int argc, char **argv) {
     update_status();
   });
   bar->add_widget(all);
-  Fl_Check_Button *tree = new fld::CheckButton(410, 37, 140, 28, "Tree view");
+  Fl_Check_Button *tree = new fld::CheckButton(410, 37, 140, 28, _("Tree view"));
   tree->value(S.tree);
-  tree->tooltip("Show child processes under their parents (while not filtering)");
+  tree->tooltip(_("Show child processes under their parents (while not filtering)"));
   tree->callback([](Fl_Widget *w, void *) {
     S.tree = ((Fl_Check_Button *)w)->value();
     save_settings();
@@ -742,15 +743,18 @@ int main(int argc, char **argv) {
   Fl_Box *spacer = new Fl_Box(560, 30, 10, TB);
   bar->add(spacer);
   bar->resizable(spacer);
-  g_end_btn = new Fl_Button(W - 160, 37, 110, 28, "End Process");
-  g_end_btn->tooltip("Ask the selected process to quit (Delete; Shift+Delete kills it)");
+  g_end_btn = new Fl_Button(W - 160, 37, 110, 28, _("End Process"));
+  fl_font(g_end_btn->labelfont(), g_end_btn->labelsize());
+  if (int bw = (int)fl_width(g_end_btn->label()) + 20; bw > 110) // translations run longer
+    g_end_btn->resize(W - 50 - bw, 37, bw, 28);
+  g_end_btn->tooltip(_("Ask the selected process to quit (Delete; Shift+Delete kills it)"));
   g_end_btn->callback([](Fl_Widget *, void *) { signal_selected(SIGTERM, true); });
   bar->add(g_end_btn);
   fld::FlatButton *menu = new fld::FlatButton(W - 42, 33, 36, 36);
   menu->color(pal.bg);
   menu->icon_name("open-menu", 20);
   if (!fld::icon("open-menu", 20)) menu->icon_name("preferences-system", 20);
-  menu->tooltip("Menu");
+  menu->tooltip(_("Menu"));
   menu->callback(main_menu);
   bar->add(menu);
   bar->end();
@@ -761,22 +765,22 @@ int main(int argc, char **argv) {
   pg->end();
 
   // ---- performance
-  Fl_Group *perf_g = new Fl_Group(0, 30, W, H - ST - 30, "Performance");
+  Fl_Group *perf_g = new Fl_Group(0, 30, W, H - ST - 30, _("Performance"));
   int gw = (W - 24) / 2, gh = (H - ST - 30 - 24) / 2;
-  g_cpu = new HistoryGraph(8, 38, gw, gh, "CPU");
+  g_cpu = new HistoryGraph(8, 38, gw, gh, _("CPU"));
   g_cpu->fixed_max = 100;
-  g_mem = new HistoryGraph(16 + gw, 38, gw, gh, "Memory");
+  g_mem = new HistoryGraph(16 + gw, 38, gw, gh, _("Memory"));
   g_mem->fixed_max = 100;
-  g_mem->add_series("Memory", series_color(3));
-  g_mem->add_series("Swap", series_color(1));
-  g_net = new HistoryGraph(8, 46 + gh, gw, gh, "Network");
+  g_mem->add_series(_("Memory"), series_color(3));
+  g_mem->add_series(_("Swap"), series_color(1));
+  g_net = new HistoryGraph(8, 46 + gh, gw, gh, _("Network"));
   g_net->bytes = true;
-  g_net->add_series("Received", series_color(0));
-  g_net->add_series("Sent", series_color(2));
-  g_disk = new HistoryGraph(16 + gw, 46 + gh, gw, gh, "Disk");
+  g_net->add_series(_("Received"), series_color(0));
+  g_net->add_series(_("Sent"), series_color(2));
+  g_disk = new HistoryGraph(16 + gw, 46 + gh, gw, gh, _("Disk"));
   g_disk->bytes = true;
-  g_disk->add_series("Read", series_color(4));
-  g_disk->add_series("Write", series_color(5));
+  g_disk->add_series(_("Read"), series_color(4));
+  g_disk->add_series(_("Write"), series_color(5));
   perf_g->end();
   tabs->end();
   tabs->resizable(pg);

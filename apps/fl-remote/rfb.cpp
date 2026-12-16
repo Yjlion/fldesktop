@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "rfb.h"
 
 #include <algorithm>
@@ -308,7 +309,7 @@ bool Client::step() {
       if (r != 0) {
         if (minor_ == 8) {
           state_ = FAIL_REASON;
-          error_ = "The password is wrong.";
+          error_ = _("The password is wrong.");
           return true;
         }
         return fail("The password is wrong.");
@@ -324,7 +325,7 @@ bool Client::step() {
       if (in_.size() < 4 + (size_t)len) return false;
       std::string why = in_.substr(4, len);
       in_.erase(0, 4 + (size_t)len);
-      return fail(why.empty() ? (error_.empty() ? "The server refused the connection." : error_) : why);
+      return fail(why.empty() ? (error_.empty() ? std::string(_("The server refused the connection.")) : error_) : why);
     }
     case SERVER_INIT: {
       if (in_.size() < 24) return false;

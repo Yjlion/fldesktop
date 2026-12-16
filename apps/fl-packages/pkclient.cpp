@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "pkclient.h"
 
 #include <packagekit-glib2/packagekit.h>
@@ -59,20 +60,20 @@ Error error_from(GError *e) {
   if (!e) return r;
   if (g_error_matches(e, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
     r.code = -1;
-    r.text = "Canceled.";
+    r.text = _("Canceled.");
     return r;
   }
   if (e->domain == PK_CLIENT_ERROR && e->code >= 0xff) r.code = e->code - 0xff;
   r.text = e->message;
   if (r.code == PK_ERROR_ENUM_TRANSACTION_CANCELLED || r.code == PK_ERROR_ENUM_PROCESS_KILL) r.code = -1;
-  if (r.code == PK_ERROR_ENUM_NOT_AUTHORIZED) r.text = "You are not allowed to make this change.";
-  else if (r.code == PK_ERROR_ENUM_NO_NETWORK) r.text = "There is no network connection.";
+  if (r.code == PK_ERROR_ENUM_NOT_AUTHORIZED) r.text = _("You are not allowed to make this change.");
+  else if (r.code == PK_ERROR_ENUM_NO_NETWORK) r.text = _("There is no network connection.");
   else if (r.code == PK_ERROR_ENUM_LOCK_REQUIRED || r.code == PK_ERROR_ENUM_CANNOT_GET_LOCK)
-    r.text = "Another program is changing the software. Try again when it has finished.\n\n" + r.text;
+    r.text = _("Another program is changing the software. Try again when it has finished.") + std::string("\n\n") + r.text;
   else if (r.code == PK_ERROR_ENUM_NO_LICENSE_AGREEMENT)
-    r.text = "A license agreement has to be accepted with the system's package tool first.\n\n" + r.text;
+    r.text = _("A license agreement has to be accepted with the system's package tool first.") + std::string("\n\n") + r.text;
   else if (r.code == PK_ERROR_ENUM_MEDIA_CHANGE_REQUIRED)
-    r.text = "Insert the installation medium and try again.\n\n" + r.text;
+    r.text = _("Insert the installation medium and try again.") + std::string("\n\n") + r.text;
   return r;
 }
 
@@ -505,73 +506,73 @@ void time_since_refresh(std::function<void(unsigned)> done) {
 std::string status_text(int s) {
   switch (s) {
   case PK_STATUS_ENUM_WAIT:
-  case PK_STATUS_ENUM_WAITING_FOR_LOCK: return "Waiting for other software changes to finish";
-  case PK_STATUS_ENUM_WAITING_FOR_AUTH: return "Waiting for authentication";
-  case PK_STATUS_ENUM_SETUP: return "Starting";
-  case PK_STATUS_ENUM_RUNNING: return "Running";
-  case PK_STATUS_ENUM_QUERY: return "Querying";
-  case PK_STATUS_ENUM_INFO: return "Getting information";
-  case PK_STATUS_ENUM_REMOVE: return "Removing packages";
-  case PK_STATUS_ENUM_REFRESH_CACHE: return "Refreshing the software list";
-  case PK_STATUS_ENUM_DOWNLOAD: return "Downloading packages";
+  case PK_STATUS_ENUM_WAITING_FOR_LOCK: return _("Waiting for other software changes to finish");
+  case PK_STATUS_ENUM_WAITING_FOR_AUTH: return _("Waiting for authentication");
+  case PK_STATUS_ENUM_SETUP: return _("Starting");
+  case PK_STATUS_ENUM_RUNNING: return _("Running");
+  case PK_STATUS_ENUM_QUERY: return _("Querying");
+  case PK_STATUS_ENUM_INFO: return _("Getting information");
+  case PK_STATUS_ENUM_REMOVE: return _("Removing packages");
+  case PK_STATUS_ENUM_REFRESH_CACHE: return _("Refreshing the software list");
+  case PK_STATUS_ENUM_DOWNLOAD: return _("Downloading packages");
   case PK_STATUS_ENUM_DOWNLOAD_REPOSITORY:
   case PK_STATUS_ENUM_DOWNLOAD_PACKAGELIST:
   case PK_STATUS_ENUM_DOWNLOAD_FILELIST:
   case PK_STATUS_ENUM_DOWNLOAD_CHANGELOG:
   case PK_STATUS_ENUM_DOWNLOAD_GROUP:
-  case PK_STATUS_ENUM_DOWNLOAD_UPDATEINFO: return "Downloading the software list";
-  case PK_STATUS_ENUM_INSTALL: return "Installing packages";
-  case PK_STATUS_ENUM_UPDATE: return "Updating packages";
-  case PK_STATUS_ENUM_CLEANUP: return "Cleaning up";
-  case PK_STATUS_ENUM_OBSOLETE: return "Obsoleting packages";
-  case PK_STATUS_ENUM_DEP_RESOLVE: return "Resolving dependencies";
-  case PK_STATUS_ENUM_SIG_CHECK: return "Checking signatures";
-  case PK_STATUS_ENUM_TEST_COMMIT: return "Testing changes";
-  case PK_STATUS_ENUM_COMMIT: return "Committing changes";
-  case PK_STATUS_ENUM_REQUEST: return "Requesting data";
-  case PK_STATUS_ENUM_FINISHED: return "Finished";
-  case PK_STATUS_ENUM_CANCEL: return "Canceling";
-  case PK_STATUS_ENUM_LOADING_CACHE: return "Loading cache";
-  case PK_STATUS_ENUM_SCAN_APPLICATIONS: return "Scanning applications";
-  case PK_STATUS_ENUM_GENERATE_PACKAGE_LIST: return "Generating package lists";
-  case PK_STATUS_ENUM_COPY_FILES: return "Copying files";
-  case PK_STATUS_ENUM_RUN_HOOK: return "Running hooks";
-  case PK_STATUS_ENUM_CHECK_LIBRARIES: return "Checking libraries in use";
-  case PK_STATUS_ENUM_CHECK_EXECUTABLE_FILES: return "Checking applications in use";
+  case PK_STATUS_ENUM_DOWNLOAD_UPDATEINFO: return _("Downloading the software list");
+  case PK_STATUS_ENUM_INSTALL: return _("Installing packages");
+  case PK_STATUS_ENUM_UPDATE: return _("Updating packages");
+  case PK_STATUS_ENUM_CLEANUP: return _("Cleaning up");
+  case PK_STATUS_ENUM_OBSOLETE: return _("Obsoleting packages");
+  case PK_STATUS_ENUM_DEP_RESOLVE: return _("Resolving dependencies");
+  case PK_STATUS_ENUM_SIG_CHECK: return _("Checking signatures");
+  case PK_STATUS_ENUM_TEST_COMMIT: return _("Testing changes");
+  case PK_STATUS_ENUM_COMMIT: return _("Committing changes");
+  case PK_STATUS_ENUM_REQUEST: return _("Requesting data");
+  case PK_STATUS_ENUM_FINISHED: return _("Finished");
+  case PK_STATUS_ENUM_CANCEL: return _("Canceling");
+  case PK_STATUS_ENUM_LOADING_CACHE: return _("Loading cache");
+  case PK_STATUS_ENUM_SCAN_APPLICATIONS: return _("Scanning applications");
+  case PK_STATUS_ENUM_GENERATE_PACKAGE_LIST: return _("Generating package lists");
+  case PK_STATUS_ENUM_COPY_FILES: return _("Copying files");
+  case PK_STATUS_ENUM_RUN_HOOK: return _("Running hooks");
+  case PK_STATUS_ENUM_CHECK_LIBRARIES: return _("Checking libraries in use");
+  case PK_STATUS_ENUM_CHECK_EXECUTABLE_FILES: return _("Checking applications in use");
   }
-  return "Working";
+  return _("Working");
 }
 
 std::string info_text(int i) {
   switch (i) {
-  case PK_INFO_ENUM_INSTALLED: return "Installed";
-  case PK_INFO_ENUM_AVAILABLE: return "Available";
-  case PK_INFO_ENUM_LOW: return "Minor update";
-  case PK_INFO_ENUM_ENHANCEMENT: return "Enhancement";
-  case PK_INFO_ENUM_NORMAL: return "Update";
-  case PK_INFO_ENUM_BUGFIX: return "Bug fix";
-  case PK_INFO_ENUM_IMPORTANT: return "Important update";
-  case PK_INFO_ENUM_SECURITY: return "Security update";
-  case PK_INFO_ENUM_BLOCKED: return "Held back";
-  case PK_INFO_ENUM_DOWNLOADING: return "Downloading";
-  case PK_INFO_ENUM_UPDATING: return "Updating";
-  case PK_INFO_ENUM_INSTALLING: return "Installing";
-  case PK_INFO_ENUM_REMOVING: return "Removing";
-  case PK_INFO_ENUM_REINSTALLING: return "Reinstalling";
-  case PK_INFO_ENUM_DOWNGRADING: return "Downgrading";
-  case PK_INFO_ENUM_OBSOLETING: return "Obsoleting";
-  case PK_INFO_ENUM_UNTRUSTED: return "Untrusted";
+  case PK_INFO_ENUM_INSTALLED: return _("Installed");
+  case PK_INFO_ENUM_AVAILABLE: return _("Available");
+  case PK_INFO_ENUM_LOW: return _("Minor update");
+  case PK_INFO_ENUM_ENHANCEMENT: return _("Enhancement");
+  case PK_INFO_ENUM_NORMAL: return _("Update");
+  case PK_INFO_ENUM_BUGFIX: return _("Bug fix");
+  case PK_INFO_ENUM_IMPORTANT: return _("Important update");
+  case PK_INFO_ENUM_SECURITY: return _("Security update");
+  case PK_INFO_ENUM_BLOCKED: return _("Held back");
+  case PK_INFO_ENUM_DOWNLOADING: return _("Downloading");
+  case PK_INFO_ENUM_UPDATING: return _("Updating");
+  case PK_INFO_ENUM_INSTALLING: return _("Installing");
+  case PK_INFO_ENUM_REMOVING: return _("Removing");
+  case PK_INFO_ENUM_REINSTALLING: return _("Reinstalling");
+  case PK_INFO_ENUM_DOWNGRADING: return _("Downgrading");
+  case PK_INFO_ENUM_OBSOLETING: return _("Obsoleting");
+  case PK_INFO_ENUM_UNTRUSTED: return _("Untrusted");
   }
   return "";
 }
 
 std::string role_text(const std::string &role) {
-  if (role == "install-packages" || role == "install-files") return "Installed";
-  if (role == "remove-packages") return "Removed";
-  if (role == "update-packages") return "Updated";
-  if (role == "refresh-cache") return "Refreshed the software list";
-  if (role == "repo-enable") return "Changed a repository";
-  if (role == "upgrade-system") return "Upgraded the system";
+  if (role == "install-packages" || role == "install-files") return _("Installed");
+  if (role == "remove-packages") return _("Removed");
+  if (role == "update-packages") return _("Updated");
+  if (role == "refresh-cache") return _("Refreshed the software list");
+  if (role == "repo-enable") return _("Changed a repository");
+  if (role == "upgrade-system") return _("Upgraded the system");
   return role;
 }
 
@@ -583,15 +584,15 @@ std::vector<std::string> groups() {
 
 std::string group_text(const std::string &g) {
   static const std::pair<const char *, const char *> names[] = {
-      {"accessories", "Accessories"}, {"admin-tools", "Administration"}, {"communication", "Communication"},
-      {"desktop-other", "Desktop"},   {"education", "Education"},         {"fonts", "Fonts"},
-      {"games", "Games"},             {"graphics", "Graphics"},           {"internet", "Internet"},
-      {"multimedia", "Multimedia"},   {"office", "Office"},               {"other", "Other"},
-      {"programming", "Development"}, {"publishing", "Publishing"},       {"science", "Science"},
-      {"security", "Security"},       {"system", "System"},
+      {"accessories", N_("Accessories")}, {"admin-tools", N_("Administration")}, {"communication", N_("Communication")},
+      {"desktop-other", N_("Desktop")},   {"education", N_("Education")},         {"fonts", N_("Fonts")},
+      {"games", N_("Games")},             {"graphics", N_("Graphics")},           {"internet", N_("Internet")},
+      {"multimedia", N_("Multimedia")},   {"office", N_("Office")},               {"other", N_("Other")},
+      {"programming", N_("Development")}, {"publishing", N_("Publishing")},       {"science", N_("Science")},
+      {"security", N_("Security")},       {"system", N_("System")},
   };
   for (auto &n : names)
-    if (g == n.first) return n.second;
+    if (g == n.first) return _(n.second);
   return g;
 }
 

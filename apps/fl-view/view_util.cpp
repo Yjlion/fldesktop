@@ -6,6 +6,11 @@
 #include <cstring>
 #include <fstream>
 
+// marks the labels for translation; fl-view translates them where it shows them
+#ifndef N_
+#define N_(s) s
+#endif
+
 namespace view {
 
 // ---- EXIF ----------------------------------------------------------------------------
@@ -203,12 +208,12 @@ std::vector<std::pair<std::string, std::string>> exif_rows(const Exif &e) {
   std::string cam = e.model;
   // "Canon" + "Canon EOS R6" is said once
   if (!e.make.empty() && cam.compare(0, e.make.size(), e.make) != 0) cam = e.make + " " + cam;
-  if (!cam.empty()) r.push_back({"Camera", cam});
-  if (!e.lens.empty()) r.push_back({"Lens", e.lens});
+  if (!cam.empty()) r.push_back({N_("Camera"), cam});
+  if (!e.lens.empty()) r.push_back({N_("Lens"), e.lens});
   if (!e.taken.empty()) {
     std::string t = e.taken;
     if (t.size() >= 10 && t[4] == ':' && t[7] == ':') t[4] = t[7] = '-';
-    r.push_back({"Taken", t});
+    r.push_back({N_("Taken"), t});
   }
   std::string ex;
   char b[64];
@@ -218,14 +223,14 @@ std::vector<std::pair<std::string, std::string>> exif_rows(const Exif &e) {
     ex += b;
   }
   if (e.iso > 0) ex += (ex.empty() ? "" : "  ") + std::string("ISO ") + std::to_string(e.iso);
-  if (!ex.empty()) r.push_back({"Exposure", ex});
+  if (!ex.empty()) r.push_back({N_("Exposure"), ex});
   if (e.focal > 0) {
     snprintf(b, sizeof b, "%.0f mm", e.focal);
     std::string f = b;
     if (e.focal35 > 0 && e.focal35 != (int)std::lround(e.focal)) f += " (" + std::to_string(e.focal35) + " mm in 35 mm)";
-    r.push_back({"Focal length", f});
+    r.push_back({N_("Focal length"), f});
   }
-  if (e.flash >= 0) r.push_back({"Flash", (e.flash & 1) ? "Fired" : "Did not fire"});
+  if (e.flash >= 0) r.push_back({N_("Flash"), (e.flash & 1) ? N_("Fired") : N_("Did not fire")});
   if (e.has_gps) {
     snprintf(b, sizeof b, "%.5f°%s, %.5f°%s", std::fabs(e.lat), e.lat < 0 ? "S" : "N", std::fabs(e.lon),
              e.lon < 0 ? "W" : "E");
@@ -234,9 +239,9 @@ std::vector<std::pair<std::string, std::string>> exif_rows(const Exif &e) {
       snprintf(b, sizeof b, ", %.0f m", e.alt);
       g += b;
     }
-    r.push_back({"Location", g});
+    r.push_back({N_("Location"), g});
   }
-  if (!e.software.empty()) r.push_back({"Software", e.software});
+  if (!e.software.empty()) r.push_back({N_("Software"), e.software});
   return r;
 }
 

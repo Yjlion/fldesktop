@@ -3,6 +3,7 @@
 // The archive's images in natural name order ("page2" before "page10").
 // Pages are read from the archive when they are drawn; only the page sizes
 // are kept, from the image headers.
+#include "fld/i18n.h"
 #include <cairo-pdf.h>
 
 #include <algorithm>
@@ -111,7 +112,7 @@ std::unique_ptr<Backend> open_comic(const std::string &path, std::string &err) {
     if (is_image_name(n) && !hidden(n)) b->members.push_back(n);
   std::sort(b->members.begin(), b->members.end(), natural_less);
   if (b->members.empty()) {
-    err = "There are no pictures in this comic book.";
+    err = _("There are no pictures in this comic book.");
     return nullptr;
   }
   // the sizes from the image headers, read in one pass

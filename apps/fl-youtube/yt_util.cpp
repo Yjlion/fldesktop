@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "yt_util.h"
 
 #include <algorithm>
@@ -169,7 +170,7 @@ bool parse_listing(const std::string &json, Listing &out, std::string &err) {
   out = Listing();
   fld::Json j;
   if (!fld::Json::parse(json, j) || !j.is_object()) {
-    err = "yt-dlp's answer could not be read";
+    err = _("yt-dlp's answer could not be read");
     return false;
   }
   out.title = str(j, "title");
@@ -202,7 +203,7 @@ bool parse_listing(const std::string &json, Listing &out, std::string &err) {
   }
   Video v = video_from(j);
   if (!valid_id(v.id)) {
-    err = "this is not a video, a channel or a playlist";
+    err = _("this is not a video, a channel or a playlist");
     return false;
   }
   out.videos.push_back(v);

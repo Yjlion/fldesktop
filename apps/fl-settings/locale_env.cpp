@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "locale_env.h"
 
 #include <clocale>
@@ -51,7 +52,7 @@ std::vector<LocaleInfo> installed_locales() {
     if (!seen.insert(n).second) continue;
     v.push_back({n, describe(n)});
   }
-  if (seen.find("C.UTF-8") == seen.end()) v.push_back({"C.UTF-8", "Unspecified (C)"});
+  if (seen.find("C.UTF-8") == seen.end()) v.push_back({"C.UTF-8", _("Unspecified (C)")});
   return v;
 }
 

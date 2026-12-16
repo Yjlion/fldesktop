@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "rename_util.h"
 
 #include <cctype>
@@ -116,7 +117,7 @@ std::vector<std::string> problems(const std::vector<std::string> &old_names, con
     const std::string &n = new_names[i];
     if (n.empty()) out[i] = "empty name";
     else if (n.find('/') != std::string::npos) out[i] = "contains /";
-    else if (n == "." || n == "..") out[i] = "not a file name";
+    else if (n == "." || n == "..") out[i] = _("not a file name");
     else if (n.size() > 255) out[i] = "too long";
     else if (count[n] > 1) out[i] = "used twice";
   }

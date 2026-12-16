@@ -202,9 +202,9 @@ public:
 
 static void task_menu(Task *t) {
   Fl_Menu_Item items[] = {
-      {t->maximized ? "Restore" : "Maximize", 0, nullptr, (void *)1},
-      {t->minimized ? "Show" : "Minimize", 0, nullptr, (void *)2, FL_MENU_DIVIDER},
-      {"Close", 0, nullptr, (void *)3},
+      {t->maximized ? _("Restore") : _("Maximize"), 0, nullptr, (void *)1},
+      {t->minimized ? _("Show") : _("Minimize"), 0, nullptr, (void *)2, FL_MENU_DIVIDER},
+      {_("Close"), 0, nullptr, (void *)3},
       {nullptr}};
   const Fl_Menu_Item *m = items->popup(Fl::event_x(), Fl::event_y());
   if (!m) return;

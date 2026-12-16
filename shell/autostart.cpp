@@ -1,4 +1,5 @@
 // fl-autostart: starts the XDG autostart entries (~/.config/autostart, /etc/xdg/autostart)
+#include "fld/i18n.h"
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -100,9 +101,9 @@ int main(int argc, char **argv) {
   if (!dry && fld::file_exists(sw) && !fld::which("notify-send").empty()) {
     unlink(sw.c_str());
     fld::spawn({"notify-send", "-a", "fldesktop", "-i", "video-display",
-                "Software rendering",
-                "The graphics driver could not be used, so the desktop is drawn by the processor. "
-                "It works, but slower. System Info > Graphics shows the details."});
+                _("Software rendering"),
+                _("The graphics driver could not be used, so the desktop is drawn by the processor. "
+                  "It works, but slower. System Info > Graphics shows the details.")});
   }
   std::map<std::string, std::string> entries; // id -> path, user config wins
   auto dirs = fld::config_dirs();

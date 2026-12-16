@@ -97,7 +97,7 @@ public:
     f.heading(_("Announce on the network"));
     for (auto &p : sharing::published()) {
       f.row("", 26, wx, wy, ww);
-      Fl_Check_Button *b = new fld::CheckButton(wx, wy, ww, 26, p.label);
+      Fl_Check_Button *b = new fld::CheckButton(wx, wy, ww, 26, _(p.label));
       b->callback([](Fl_Widget *w, void *d) { ((SharingPage *)d)->set_published((Fl_Check_Button *)w); }, this);
       pubs.push_back({&p, b});
     }
@@ -115,9 +115,9 @@ public:
     changed && valid && !busy ? apply->activate() : apply->deactivate();
     // mDNS uses the first label: box.example.org is box.local
     std::string host = current_hostname(), short_name = host.substr(0, host.find('.'));
-    std::string l = !valid ? "Use letters, digits, '-' and '.' only."
-                    : avahi_running() ? "Others find it as " + short_name + ".local"
-                                      : "Turn on network discovery to be found as " + short_name + ".local";
+    std::string l = !valid ? std::string(_("Use letters, digits, '-' and '.' only."))
+                    : avahi_running() ? format(_("Others find it as %s.local"), {short_name})
+                                      : format(_("Turn on network discovery to be found as %s.local"), {short_name});
     local->copy_label(escape_at(l).c_str());
     local->redraw();
     discovery->value(avahi_running());
@@ -127,9 +127,8 @@ public:
       pb.second->value(file_exists(sharing::service_path(pb.first->id)));
       bool have = std::any_of(pb.first->needs.begin(), pb.first->needs.end(),
                               [](const char *p) { return file_exists(p); });
-      std::string tip = have ? std::string("Announces ") + pb.first->type + " on port " +
-                                   std::to_string(pb.first->port)
-                             : "Not installed on this computer";
+      std::string tip = have ? format(_("Announces %1 on port %2"), {pb.first->type, std::to_string(pb.first->port)})
+                             : std::string(_("Not installed on this computer"));
       pb.second->copy_tooltip(tip.c_str());
       // turning one off stays possible when the program went away
       (avahi_dir && (have || pb.second->value()) && !busy) ? pb.second->activate() : pb.second->deactivate();

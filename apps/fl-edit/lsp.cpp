@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "lsp.h"
 
 #include <FL/Fl.H>
@@ -251,7 +252,7 @@ void rename(Client *c, const std::string &path, int line, int col16, const std::
   std::string uri = lsp::path_to_uri(path);
   request(c, [&](int id) { return lsp::rename(id, uri, line, col16, new_name); }, [done](const fld::Json &r) {
     auto edits = lsp::parse_workspace_edit(r);
-    done(edits, edits.empty() ? "The language server cannot rename this." : "");
+    done(edits, edits.empty() ? _("The language server cannot rename this.") : "");
   });
 }
 

@@ -1,4 +1,5 @@
 // org.freedesktop.impl.portal.{Screenshot,Access,Account,Wallpaper}
+#include "fld/i18n.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
@@ -30,7 +31,7 @@
 namespace portal {
 
 std::string app_name(const std::string &app_id) {
-  if (app_id.empty()) return "An application";
+  if (app_id.empty()) return _("An application");
   fld::DesktopEntry e;
   if (fld::find_application(app_id, e) && !e.name.empty()) return e.name;
   return app_id;
@@ -205,20 +206,20 @@ public:
   std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 
   ShotWindow(GDBusMethodInvocation *i, const std::string &h, const std::string &app)
-      : Fl_Double_Window(380, 220, "Screenshot"), inv(i), handle(h) {
+      : Fl_Double_Window(380, 220, _("Screenshot")), inv(i), handle(h) {
     Fl_Box *t = new Fl_Box(16, 12, 348, 28);
     t->copy_label(fld::escape_at(app + " wants to take a screenshot").c_str());
     t->labelfont(FL_HELVETICA_BOLD);
     t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-    whole = new Fl_Radio_Round_Button(24, 48, 300, 26, "Whole screen");
-    area = new Fl_Radio_Round_Button(24, 76, 300, 26, "Select an area");
+    whole = new Fl_Radio_Round_Button(24, 48, 300, 26, _("Whole screen"));
+    area = new Fl_Radio_Round_Button(24, 76, 300, 26, _("Select an area"));
     whole->value(1);
-    delay = new Fl_Spinner(150, 112, 70, 28, "Delay (seconds):");
+    delay = new Fl_Spinner(150, 112, 70, 28, _("Delay (seconds):"));
     delay->range(0, 30);
     delay->value(0);
-    Fl_Button *c = new Fl_Button(124, 172, 112, 30, "Cancel");
+    Fl_Button *c = new Fl_Button(124, 172, 112, 30, _("Cancel"));
     c->callback([](Fl_Widget *w, void *) { ((ShotWindow *)w->window())->finish(false); });
-    Fl_Return_Button *ok = new fld::ReturnButton(244, 172, 120, 30, "Take Screenshot");
+    Fl_Return_Button *ok = new fld::ReturnButton(244, 172, 120, 30, _("Take Screenshot"));
     ok->callback([](Fl_Widget *w, void *) { ((ShotWindow *)w->window())->finish(true); });
     end();
     callback([](Fl_Widget *w, void *) { ((ShotWindow *)w)->finish(false); });
@@ -304,8 +305,8 @@ void screenshot_call(const std::string &method, GVariant *params, GDBusMethodInv
     });
   } else if (!checked) {
     fld::ui_call([inv, h, app] {
-      auto *w = new AskWindow("Screenshot", "applets-screenshooter", "Allow " + app + " to take screenshots?",
-                              app + " wants to see the contents of your screen.", "Allow", "Deny", {});
+      auto *w = new AskWindow(_("Screenshot"), "applets-screenshooter", fld::format(_("Allow %s to take screenshots?"), {app}),
+                              fld::format(_("%s wants to see the contents of your screen."), {app}), _("Allow"), _("Deny"), {});
       ask(h, w, [inv](bool ok, const std::vector<std::pair<std::string, std::string>> &) {
         if (ok) take_screenshot(inv, false, 0);
         else reply(inv, CANCELLED);
@@ -320,7 +321,7 @@ void access_call(const std::string &method, GVariant *params, GDBusMethodInvocat
   const char *handle, *app_id, *parent, *title, *subtitle, *body;
   GVariant *options;
   g_variant_get(params, "(&o&s&s&s&s&s@a{sv})", &handle, &app_id, &parent, &title, &subtitle, &body, &options);
-  std::string deny = opt_string(options, "deny_label", "Deny"), grant = opt_string(options, "grant_label", "Allow");
+  std::string deny = opt_string(options, "deny_label", _("Deny")), grant = opt_string(options, "grant_label", _("Allow"));
   std::string icon = opt_string(options, "icon", "dialog-question");
   std::vector<fld::FileChoice> ch;
   if (GVariant *c = g_variant_lookup_value(options, "choices", G_VARIANT_TYPE("a(ssa(ss)s)"))) {
@@ -355,11 +356,11 @@ void account_call(const std::string &method, GVariant *params, GDBusMethodInvoca
   std::string face = fld::path_join(fld::home_dir(), ".face");
   std::string image = fld::file_exists(face) ? path_to_uri(face) : "";
   std::string h = handle, app = app_name(app_id);
-  std::string text = "Name: " + real + "\nUser name: " + user;
+  std::string text = fld::format(_("Name: %1\nUser name: %2"), {real, user});
   if (!reason.empty()) text = reason + "\n\n" + text;
   fld::ui_call([inv, h, app, text, user, real, image] {
-    auto *w = new AskWindow("Share Details", "avatar-default", "Share your personal information with " + app + "?",
-                            text, "Share", "Cancel", {});
+    auto *w = new AskWindow(_("Share Details"), "avatar-default", fld::format(_("Share your personal information with %s?"), {app}),
+                            text, _("Share"), _("Cancel"), {});
     ask(h, w, [inv, user, real, image](bool ok, const std::vector<std::pair<std::string, std::string>> &) {
       if (!ok) {
         reply(inv, CANCELLED);
@@ -423,8 +424,8 @@ void wallpaper_call(const std::string &method, GVariant *params, GDBusMethodInvo
       thumb = img->copy(std::max(1, (int)(img->w() * s)), std::max(1, (int)(img->h() * s)));
       delete img;
     }
-    auto *w = new AskWindow("Set Background", "preferences-desktop-wallpaper", "Set the desktop background?",
-                            app + " wants to change your desktop background.", "Set", "Cancel", {}, thumb);
+    auto *w = new AskWindow(_("Set Background"), "preferences-desktop-wallpaper", _("Set the desktop background?"),
+                            fld::format(_("%s wants to change your desktop background."), {app}), _("Set"), _("Cancel"), {}, thumb);
     ask(h, w, [apply, answer, thumb](bool ok, const std::vector<std::pair<std::string, std::string>> &) {
       delete thumb;
       if (ok) apply();

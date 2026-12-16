@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fld/fileops.h"
 
 #include <FL/Fl.H>
@@ -112,7 +113,7 @@ void FileOp::run() {
         std::string dst = dest_for(dest_dir, src, conflict, skip);
         if (skip) break;
         if (fld::starts_with(fld::abs_path(dst) + "/", fld::abs_path(src) + "/")) {
-          error("Cannot copy " + fld::basename(src) + " into itself");
+          error(fld::format(_("Cannot copy %s into itself"), {fld::basename(src)}));
           break;
         }
         if (!fld::copy_recursive(src, dst, &err, progress_cb, this)) error(err);
@@ -126,7 +127,7 @@ void FileOp::run() {
         std::string dst = dest_for(dest_dir, src, conflict, skip);
         if (skip) break;
         if (fld::starts_with(fld::abs_path(dst) + "/", fld::abs_path(src) + "/")) {
-          error("Cannot move " + fld::basename(src) + " into itself");
+          error(fld::format(_("Cannot move %s into itself"), {fld::basename(src)}));
           break;
         }
         if (rename(src.c_str(), dst.c_str()) == 0) {
@@ -134,7 +135,7 @@ void FileOp::run() {
           if (!replaces) record(src, dst);
         } else if (errno == EXDEV) {
           if (!fld::copy_recursive(src, dst, &err, progress_cb, this)) error(err);
-          else if (!fld::remove_recursive(src)) error("Copied, but could not remove " + src);
+          else if (!fld::remove_recursive(src)) error(fld::format(_("Copied, but could not remove %s"), {src}));
           else if (!replaces) record(src, dst);
         } else {
           error(fld::basename(src) + ": " + strerror(errno));
@@ -142,7 +143,7 @@ void FileOp::run() {
         break;
       }
       case DELETE:
-        if (!fld::remove_recursive(src)) error("Could not delete " + src + ": " + strerror(errno));
+        if (!fld::remove_recursive(src)) error(fld::format(_("Could not delete %1: %2"), {src, strerror(errno)}));
         break;
       case TRASH:
         if (!fld::trash(src, &err)) error(err);

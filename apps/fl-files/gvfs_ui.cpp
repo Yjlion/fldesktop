@@ -1,4 +1,5 @@
 // fl-files: the dialogs of network locations (GVfs)
+#include "fld/i18n.h"
 #include "gvfs_ui.h"
 
 #include <FL/Fl.H>
@@ -46,49 +47,49 @@ gv::PasswordReply gvfs_password_dialog(const gv::PasswordRequest &q) {
   const int W = 440, LX = 130, FW = W - LX - 20;
   int rows = (q.need_user ? 1 : 0) + (q.need_domain ? 1 : 0) + (q.need_password ? 1 : 0);
   int H = 92 + (q.anonymous_ok ? 56 : 0) + rows * 34 + (q.can_save ? 40 : 0) + 50;
-  Fl_Double_Window *w = new Fl_Double_Window(W, H, "Connect");
+  Fl_Double_Window *w = new Fl_Double_Window(W, H, _("Connect"));
   Fl_Box *ic = new Fl_Box(16, 16, 48, 48);
   ic->image(fld::icon_first({"dialog-password", "network-server"}, 48));
-  message_box(76, 16, W - 92, 64, q.message.empty() ? "Enter your password" : q.message);
+  message_box(76, 16, W - 92, 64, q.message.empty() ? _("Enter your password") : q.message);
   int y = 92;
   Fl_Radio_Round_Button *anon = nullptr, *named = nullptr;
   if (q.anonymous_ok) {
-    anon = new Fl_Radio_Round_Button(20, y, W - 40, 24, "Connect anonymously");
-    named = new Fl_Radio_Round_Button(20, y + 26, W - 40, 24, "Connect as this user:");
+    anon = new Fl_Radio_Round_Button(20, y, W - 40, 24, _("Connect anonymously"));
+    named = new Fl_Radio_Round_Button(20, y + 26, W - 40, 24, _("Connect as this user:"));
     named->value(1);
     y += 56;
   }
   Fl_Input *user = nullptr, *domain = nullptr;
   Fl_Secret_Input *pw = nullptr;
   if (q.need_user) {
-    user = new Fl_Input(LX, y, FW, 28, "User name:");
+    user = new Fl_Input(LX, y, FW, 28, _("User name:"));
     user->value(q.user.c_str());
     y += 34;
   }
   if (q.need_domain) {
-    domain = new Fl_Input(LX, y, FW, 28, "Domain:");
+    domain = new Fl_Input(LX, y, FW, 28, _("Domain:"));
     domain->value(q.domain.c_str());
     y += 34;
   }
   if (q.need_password) {
-    pw = new Fl_Secret_Input(LX, y, FW, 28, "Password:");
+    pw = new Fl_Secret_Input(LX, y, FW, 28, _("Password:"));
     y += 34;
   }
   Fl_Choice *remember = nullptr;
   if (q.can_save) {
     y += 4;
-    remember = new Fl_Choice(LX, y, FW, 28, "Remember:");
-    remember->add("Forget it right away");
-    remember->add("Until I log out");
-    remember->add("Always");
+    remember = new Fl_Choice(LX, y, FW, 28, _("Remember:"));
+    remember->add(_("Forget it right away"));
+    remember->add(_("Until I log out"));
+    remember->add(_("Always"));
     remember->value(1);
     y += 36;
   }
   static int result;
   result = 0;
-  Fl_Button *cancel = new Fl_Button(W - 232, H - 44, 100, 30, "Cancel");
+  Fl_Button *cancel = new Fl_Button(W - 232, H - 44, 100, 30, _("Cancel"));
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
-  Fl_Return_Button *ok = new fld::ReturnButton(W - 120, H - 44, 100, 30, "Connect");
+  Fl_Return_Button *ok = new fld::ReturnButton(W - 120, H - 44, 100, 30, _("Connect"));
   ok->callback([](Fl_Widget *b, void *) { result = 1; b->window()->hide(); });
   if (anon) {
     // the fields are for a named login only
@@ -133,7 +134,7 @@ gv::PasswordReply gvfs_password_dialog(const gv::PasswordRequest &q) {
 int gvfs_question_dialog(const std::string &message, const std::vector<std::string> &choices) {
   const int W = 460;
   // gvfs messages: a first line as the title, details after it
-  Fl_Double_Window *w = new Fl_Double_Window(W, 170, "Files");
+  Fl_Double_Window *w = new Fl_Double_Window(W, 170, _("Files"));
   Fl_Box *ic = new Fl_Box(16, 16, 48, 48);
   ic->image(fld::icon_first({"dialog-question", "dialog-information"}, 48));
   message_box(76, 16, W - 92, 100, message);
@@ -156,17 +157,17 @@ int gvfs_question_dialog(const std::string &message, const std::vector<std::stri
 
 std::string connect_dialog(std::vector<std::string> &recent, bool &bookmark) {
   const int W = 480, H = 380;
-  Fl_Double_Window *w = new Fl_Double_Window(W, H, "Connect to Server");
-  Fl_Box *t = new Fl_Box(16, 12, W - 32, 22, "Server address:");
+  Fl_Double_Window *w = new Fl_Double_Window(W, H, _("Connect to Server"));
+  Fl_Box *t = new Fl_Box(16, 12, W - 32, 22, _("Server address:"));
   t->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   Fl_Input *addr = new Fl_Input(16, 36, W - 32, 30);
   Fl_Box *hint = new Fl_Box(16, 68, W - 32, 40,
-                            "For example smb://server/share, sftp://user@@host/, ftp://host, "
-                            "davs://host/path, nfs://host/export or afp://host");
+                            _("For example smb://server/share, sftp://user@@host/, ftp://host, "
+                            "davs://host/path, nfs://host/export or afp://host"));
   hint->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_WRAP);
   hint->labelsize(12);
   hint->labelcolor(fld::palette().fg_dim);
-  Fl_Box *rl = new Fl_Box(16, 112, W - 32, 22, "Recent servers:");
+  Fl_Box *rl = new Fl_Box(16, 112, W - 32, 22, _("Recent servers:"));
   rl->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
   Fl_Hold_Browser *list = new Fl_Hold_Browser(16, 136, W - 32, 150);
   for (auto &r : recent) {
@@ -185,18 +186,18 @@ std::string connect_dialog(std::vector<std::string> &recent, bool &bookmark) {
     s_addr->value((*s_recent)[(size_t)line - 1].c_str());
     if (Fl::event_clicks()) { result = 1; b->window()->hide(); }
   });
-  Fl_Button *clear = new Fl_Button(16, 292, 120, 28, "Clear Recent");
+  Fl_Button *clear = new Fl_Button(16, 292, 120, 28, _("Clear Recent"));
   clear->callback([](Fl_Widget *b, void *d) {
     s_recent->clear();
     ((Fl_Hold_Browser *)d)->clear();
     b->deactivate();
   }, list);
   if (recent.empty()) clear->deactivate();
-  Fl_Check_Button *bm = new fld::CheckButton(150, 292, W - 166, 28, "Add a bookmark");
+  Fl_Check_Button *bm = new fld::CheckButton(150, 292, W - 166, 28, _("Add a bookmark"));
   bm->value(bookmark);
-  Fl_Button *cancel = new Fl_Button(W - 232, H - 44, 100, 30, "Cancel");
+  Fl_Button *cancel = new Fl_Button(W - 232, H - 44, 100, 30, _("Cancel"));
   cancel->callback([](Fl_Widget *b, void *) { result = 0; b->window()->hide(); });
-  Fl_Return_Button *ok = new fld::ReturnButton(W - 120, H - 44, 100, 30, "Connect");
+  Fl_Return_Button *ok = new fld::ReturnButton(W - 120, H - 44, 100, 30, _("Connect"));
   ok->callback([](Fl_Widget *b, void *) { result = 1; b->window()->hide(); });
   w->callback([](Fl_Widget *win, void *) { result = 0; win->hide(); });
   addr->take_focus();

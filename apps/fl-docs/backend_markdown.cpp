@@ -3,6 +3,7 @@
 // The text is turned into HTML (markdown.cpp) and laid out like an e-book
 // chapter, on A4 pages. Images are read from the disk, relative to the file;
 // images on the web are left out (fl-docs does not go online).
+#include "fld/i18n.h"
 #include "backend.h"
 #include "flow.h"
 #include "fld/util.h"
@@ -12,7 +13,7 @@ namespace docs {
 std::unique_ptr<Backend> open_markdown(const std::string &path, std::string &err) {
   std::string md;
   if (!fld::read_file(path, md, 32u << 20)) {
-    err = "The file cannot be read.";
+    err = _("The file cannot be read.");
     return nullptr;
   }
   std::string title;

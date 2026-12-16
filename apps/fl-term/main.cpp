@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "fld/window_move.h"
 #include "fld/json.h" // first: X11 headers define Bool
 // fl-term: terminal emulator for fldesktop
@@ -160,7 +161,7 @@ void update_title() {
     g.win->copy_label(g.fixed_title.c_str());
   } else {
     std::string tt = t ? (!g.tabs[(size_t)g.current].custom.empty() ? g.tabs[(size_t)g.current].custom : t->title()) : "";
-    g.win->copy_label(tt.empty() ? "Terminal" : tt.c_str());
+    g.win->copy_label(tt.empty() ? _("Terminal") : tt.c_str());
   }
   if (g.tabbar) {
     std::vector<fld::TabInfo> tabs;
@@ -360,7 +361,7 @@ TermWidget *add_tab(const TabSpec &spec) {
   g.current = (int)g.tabs.size() - 1;
   relayout();
   if (!t->start(spec.cmd, spec.cwd)) {
-    fl_alert("Could not start the terminal process.");
+    fl_alert("%s", _("Could not start the terminal process."));
     close_tab(index_of(t));
     return nullptr;
   }
@@ -501,13 +502,13 @@ int main(int argc, char **argv) {
   }
   if (!scheme_arg.empty()) scheme_override = scheme_arg;
 
-  g.win = new MainWindow(800, 500, title.empty() ? "Terminal" : title.c_str());
+  g.win = new MainWindow(800, 500, title.empty() ? _("Terminal") : title.c_str());
   g.fixed_title = title;
   g.win->box(FL_NO_BOX); // the bars and terminals cover it; keeps the background translucent
   g.menubar = make_menubar(0, 0, 800, 26);
   g.menubar->box(FL_FLAT_BOX);
   g.tabbar = new fld::TabBar(0, 0, 800, fld::TabBar::preferred_height());
-  g.tabbar->empty_label = "Terminal";
+  g.tabbar->empty_label = _("Terminal");
   g.tabbar->on_select = [](int i) { select_tab(i); };
   // deferred: the tab bar is in its own event handler
   g.tabbar->on_close = [](int i) { Fl::add_timeout(0, [](void *v) { close_tab((int)(long)v); }, (void *)(long)i); };
@@ -524,8 +525,8 @@ int main(int argc, char **argv) {
   g.tabbar->on_tear_off = [](int i, const std::string &file) {
     // same as Move to New Window, with the tab's state
     if (i >= 0 && i < (int)g.tabs.size() && g.tabs[(size_t)i].term->has_children() &&
-        fl_choice("A program is still running in this tab. It ends when the tab moves to a new window.",
-                  "Cancel", "Move", nullptr) != 1) {
+        fl_choice("%s", _("A program is still running in this tab. It ends when the tab moves to a new window."),
+                  _("Cancel"), _("Move"), nullptr) != 1) {
       fld::discard_tab_file(file);
       return;
     }
@@ -578,7 +579,7 @@ int main(int argc, char **argv) {
   g.win->show();
   update_opaque_region();
   if (!t->start(first.cmd, first.cwd)) {
-    fl_alert("Could not start the terminal process.");
+    fl_alert("%s", _("Could not start the terminal process."));
     return 1;
   }
   t->take_focus();

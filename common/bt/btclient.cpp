@@ -1,3 +1,4 @@
+#include "fld/i18n.h"
 #include "btclient.h"
 
 #include <fcntl.h>
@@ -234,7 +235,7 @@ void set_prop(const std::string &path, const char *iface_name, const char *prop,
   fld::glib_call([p, i, pr, value, done] {
     if (!g_bus) {
       g_variant_unref(value);
-      finish(done, "Bluetooth is not available.");
+      finish(done, _("Bluetooth is not available."));
       return;
     }
     struct Ctx {
@@ -264,7 +265,7 @@ void call(const std::string &path, const char *iface_name, const char *method, G
   fld::glib_call([p, i, m, args, timeout_ms, done] {
     if (!g_bus) {
       if (args) g_variant_unref(args);
-      finish(done, "Bluetooth is not available.");
+      finish(done, _("Bluetooth is not available."));
       return;
     }
     struct Ctx {
@@ -475,7 +476,7 @@ void Client::start() {
 void Client::set_powered(bool on, Done done) {
   const Adapter *a = state_.adapter();
   if (!a) {
-    if (done) done("No Bluetooth adapter.");
+    if (done) done(_("No Bluetooth adapter."));
     return;
   }
   std::string path = a->path;
@@ -539,7 +540,7 @@ void Client::remove(const std::string &device, Done done) {
   const Device *d = state_.device(device);
   std::string adapter = d ? d->adapter : (state_.adapter() ? state_.adapter()->path : "");
   if (adapter.empty()) {
-    if (done) done("No Bluetooth adapter.");
+    if (done) done(_("No Bluetooth adapter."));
     return;
   }
   call(adapter, "org.bluez.Adapter1", "RemoveDevice", g_variant_new("(o)", device.c_str()), 10000, done);
@@ -558,20 +559,20 @@ void Client::start_agent(
 
 std::string error_text(const std::string &name, const std::string &message) {
   std::string n = name;
-  if (n == "org.bluez.Error.AuthenticationFailed") return "Authentication failed. Check the PIN or passkey.";
-  if (n == "org.bluez.Error.AuthenticationCanceled") return "Pairing was canceled.";
-  if (n == "org.bluez.Error.AuthenticationRejected") return "The device rejected the pairing.";
-  if (n == "org.bluez.Error.AuthenticationTimeout") return "The device did not answer in time.";
-  if (n == "org.bluez.Error.ConnectionAttemptFailed") return "Could not connect to the device.";
-  if (n == "org.bluez.Error.AlreadyExists") return "The device is already paired.";
-  if (n == "org.bluez.Error.InProgress") return "The device is busy; try again.";
-  if (n == "org.bluez.Error.NotReady") return "Bluetooth is turned off.";
+  if (n == "org.bluez.Error.AuthenticationFailed") return _("Authentication failed. Check the PIN or passkey.");
+  if (n == "org.bluez.Error.AuthenticationCanceled") return _("Pairing was canceled.");
+  if (n == "org.bluez.Error.AuthenticationRejected") return _("The device rejected the pairing.");
+  if (n == "org.bluez.Error.AuthenticationTimeout") return _("The device did not answer in time.");
+  if (n == "org.bluez.Error.ConnectionAttemptFailed") return _("Could not connect to the device.");
+  if (n == "org.bluez.Error.AlreadyExists") return _("The device is already paired.");
+  if (n == "org.bluez.Error.InProgress") return _("The device is busy; try again.");
+  if (n == "org.bluez.Error.NotReady") return _("Bluetooth is turned off.");
   if (n == "org.bluez.Error.Blocked" || message.find("Blocked through rfkill") != std::string::npos)
-    return "Bluetooth is blocked (rfkill or a hardware switch).";
+    return _("Bluetooth is blocked (rfkill or a hardware switch).");
   if (n == "org.bluez.Error.Failed" && message.find("br-connection-profile-unavailable") != std::string::npos)
-    return "The device offers no profile this computer can use (is the audio service running?).";
-  if (n == "org.freedesktop.DBus.Error.NoReply") return "The device did not answer in time.";
-  if (n == "org.freedesktop.DBus.Error.ServiceUnknown") return "The Bluetooth service (bluetoothd) is not running.";
+    return _("The device offers no profile this computer can use (is the audio service running?).");
+  if (n == "org.freedesktop.DBus.Error.NoReply") return _("The device did not answer in time.");
+  if (n == "org.freedesktop.DBus.Error.ServiceUnknown") return _("The Bluetooth service (bluetoothd) is not running.");
   return message.empty() ? n : message;
 }
 

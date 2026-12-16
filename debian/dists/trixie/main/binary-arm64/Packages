@@ -1,0 +1,1180 @@
+Package: fldesktop
+Version: 0.3.0
+Architecture: all
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 14
+Depends: fldesktop-wm (>= 0.3.0), fldesktop-l10n (>= 0.3.0), fldesktop-shell (>= 0.3.0), fldesktop-term (>= 0.3.0), fldesktop-files (>= 0.3.0), fldesktop-edit (>= 0.3.0), fldesktop-calc (>= 0.3.0), fldesktop-taskmgr (>= 0.3.0), fldesktop-sysinfo (>= 0.3.0), fldesktop-view (>= 0.3.0), fldesktop-settings (>= 0.3.0), fldesktop-mixer (>= 0.3.0), fldesktop-network (>= 0.3.0), fldesktop-polkit-agent (>= 0.3.0), fldesktop-osk (>= 0.3.0), fldesktop-charmap (>= 0.3.0), fldesktop-notifyd (>= 0.3.0), xdg-desktop-portal-fl (>= 0.3.0), fldesktop-icon-theme (>= 0.3.0), fldesktop-lock (>= 0.3.0), fldesktop-welcome (>= 0.3.0)
+Recommends: fldesktop-greeter, adwaita-icon-theme, fonts-dejavu-core, fldesktop-media-player, fldesktop-webcam, fldesktop-archive, fldesktop-disks, fldesktop-diskusage, fldesktop-displays, fldesktop-recorder, fldesktop-printers, fldesktop-bluetooth, fldesktop-packages, fldesktop-flatpak, fldesktop-firewall, fldesktop-web, fldesktop-docs, fldesktop-passwords, fldesktop-pinentry, fldesktop-logs, fldesktop-services, fldesktop-paint, fldesktop-fonts, fldesktop-clock, fldesktop-remote, fldesktop-scan, plymouth, plymouth-themes, fldesktop-plymouth-theme, power-profiles-daemon, avahi-daemon, libnss-mdns, gnome-keyring, libpam-gnome-keyring, orca, malcontent
+Suggests: fonts-noto-color-emoji, fldesktop-dillo, fldesktop-netsurf, fldesktop-torbrowser, fldesktop-ai-chat, fldesktop-youtube, libreoffice-gtk3
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop_0.3.0_all.deb
+Size: 5520
+SHA256: 96af4cfe123e4277368dd5b68550562bf0d9a948ba0549b4ec22085792bcbcc2
+SHA1: 5d0beae7837ca01655756e0e112b6028ad45883c
+MD5sum: 7ee873bac2d5b0d77a6301bddab7ed48
+Description: lightweight Wayland desktop built with FLTK (metapackage)
+ fldesktop is a small desktop environment for Wayland made with the FLTK
+ toolkit: its own wlroots compositor, a taskbar panel, an application
+ launcher, wallpaper and desktop icons, a greetd greeter, a settings
+ center, system tools and a set of core applications.
+ .
+ This metapackage installs the whole desktop.
+
+Package: fldesktop-ai-chat
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1637
+Depends: curl, libarchive13t64 (>= 3.0.4), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.32.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: gnome-keyring | keepassxc | kwalletmanager
+Suggests: poppler-utils, unzip, fldesktop-media-player, fldesktop-view
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-ai-chat_0.3.0_arm64.deb
+Size: 549324
+SHA256: 63736b2e94b014c666b694b5fe1e6fd1117311e6d82897bbd90ab79a4c2f2e93
+SHA1: 0d13cd8d55a2a65883675a6844c4e9057df9ec08
+MD5sum: 516c66ad905679cdf9e0502bb9492896
+Description: fldesktop AI chat client
+ fl-ai-chat talks to AI services: cloud APIs (OpenAI, Claude, DeepSeek,
+ Gemini, OpenRouter, Mistral, Groq and other OpenAI-compatible services),
+ the AI Horde and BeaverNet, and servers on the computer or the local
+ network such as KoboldCpp, llama.cpp, Ollama, Automatic1111 and ComfyUI.
+ It sends pictures, recordings and documents where the service takes them,
+ makes pictures, music and speech, and has a character card mode (V1, V2
+ and V3 cards, lorebooks) for character chat and role-play.
+ API keys are kept in the keyring.
+
+Package: fldesktop-archive
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 927
+Depends: libarchive13t64 (>= 3.3.3), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-archive_0.3.0_arm64.deb
+Size: 296484
+SHA256: 0b797487abe0eefd337ce95b60e32dd3b75b2f93a55ee322a570b948f4a9f4ad
+SHA1: b05fb7079d8e7ecaed12b5f21460baf18e5897b4
+MD5sum: 24303ce1f25f4a502c01633d1fbbe01c
+Description: fldesktop archive manager
+ fl-archive browses, extracts, creates and changes archives with
+ libarchive: zip (optionally encrypted), 7z and tar with gzip, xz, zstd or
+ bzip2; it also reads rar, iso, cpio, deb, rpm and single compressed files.
+ The file manager uses it for Extract Here, Extract To and Compress.
+
+Package: fldesktop-archive-keyring
+Source: fldesktop
+Version: 0.3.0
+Architecture: all
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 16
+Multi-Arch: foreign
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-archive-keyring_0.3.0_all.deb
+Size: 5436
+SHA256: fe68c30ea22c54d204513cf0868a10c20e4f69cbbfa7d2a61a83d333fa15b471
+SHA1: 63734c09ffadb7927032472a4c39364bd0f5ec57
+MD5sum: f85d24bfc5d64bdb928b9205c522fa77
+Description: OpenPGP key of the fldesktop package repository
+ The key that signs the fldesktop apt repository at
+ https://yjlion.github.io/fldesktop/debian, installed as
+ /usr/share/keyrings/fldesktop-archive-keyring.asc for use with signed-by.
+
+Package: fldesktop-bluetooth
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 668
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.30.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: bluez
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-bluetooth_0.3.0_arm64.deb
+Size: 221644
+SHA256: 1bb4497668d4931dbccdc82d9ac753e9c46df3e00c1d48996d1c87a2861eb9a4
+SHA1: ceb25b389cbbefeab6df347e489632e5d024fc11
+MD5sum: 443b2c1c0014356bdb5c974edf8f9c10
+Description: fldesktop Bluetooth settings
+ fl-bluetooth turns Bluetooth on and off and pairs, connects, trusts and
+ forgets devices through BlueZ.
+
+Package: fldesktop-calc
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 604
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-calc_0.3.0_arm64.deb
+Size: 193216
+SHA256: 40f73c77bfbb5d44fd2bfd5bcb24bc144b8d149730013ae31e5a0e325aafc777
+SHA1: bf44c2998ea724f6126c31c60f2b1535d49ca8d0
+MD5sum: 1caa0021ab582d50fca2a621f66ce58d
+Description: fldesktop calculator
+ fl-calc is a basic and scientific calculator with history and memory.
+
+Package: fldesktop-charmap
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 621
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libfontconfig1 (>= 2.12.6), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: unicode-data
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-charmap_0.3.0_arm64.deb
+Size: 204676
+SHA256: b870c612ae3a5729d5f1d1a34a276c5852532bad603f6950a911b289e455b9cd
+SHA1: ac7dcc9d5aad05f558a99e0e84a8f2c9f1f47cc4
+MD5sum: 625bc5c2769cd0a6930b1beb768e704c
+Description: fldesktop character map
+ fl-charmap browses the Unicode characters by block in any installed font,
+ searches them by name or code point and copies them to the clipboard.
+
+Package: fldesktop-clock
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 732
+Depends: tzdata, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: pipewire-bin | pulseaudio-utils, sound-theme-freedesktop
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-clock_0.3.0_arm64.deb
+Size: 226968
+SHA256: e7a776a4dd2b57897c6ddaa6ea953d278c814c58e9811b494e446be17844cda5
+SHA1: b410c06e6e494fc1f4de1178df24973361e5fa77
+MD5sum: 6169970d928fbb6df76cea17310540cf
+Description: fldesktop clocks, alarms and timers
+ fl-clock shows world clocks and has alarms (with snooze, also when it is
+ closed), a timer and a stopwatch.
+
+Package: fldesktop-dillo
+Source: fldesktop-extras
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 3140
+Depends: libbrotli1 (>= 0.6.0), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4 (>= 1.4.1), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.40.0), libjpeg62-turbo (>= 1.3.1), libpng16-16t64 (>= 1.6.46), libssl3t64 (>= 3.0.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), libx11-6, zlib1g (>= 1:1.1.4)
+Conflicts: dillo
+Replaces: dillo
+Provides: dillo, www-browser
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: web
+Filename: pool/main/f/fldesktop-extras/fldesktop-dillo_0.3.0_arm64.deb
+Size: 759396
+SHA256: 87b7ef6d7fe1036676ddde4e6b99e4174df2abeadc967fa65067031de213cb3c
+SHA1: 2a1606da9b09d432c78273119b4aa501470385ad
+MD5sum: 4bf528fad3c3cbd719df52ae8082a0cb
+Description: Dillo web browser built with FLTK 1.4, in the fldesktop look
+ Dillo is a small and fast web browser. This is Dillo 3.3 built from its
+ upstream source with FLTK 1.4, the toolkit of the fldesktop programs
+ (Debian's dillo package uses FLTK 1.3), and patched to take the desktop's
+ colours, accent and widget style: fl-dillo starts it so.
+ .
+ It is optional: the fldesktop desktop does not install it.
+
+Package: fldesktop-disks
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1382
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.30.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), parted, util-linux, udisks2, pkexec
+Recommends: fldesktop-polkit-agent, e2fsprogs, dosfstools
+Suggests: btrfs-progs, xfsprogs, exfatprogs, ntfs-3g
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-disks_0.3.0_arm64.deb
+Size: 398676
+SHA256: 08304c4f8deea853ad6caa5204fbf1af9933fae0a0fa68706c85490900e0a7b3
+SHA1: 25a1fdb46d3a1897661ab6d74a97cb85c787e381
+MD5sum: 8387682b3077c2bf3069c15f717540f6
+Description: fldesktop disk and partition manager
+ fl-disks shows the disks and their partitions and changes them with parted:
+ new partition tables (GPT, MBR), new partitions, delete, format (ext4, Btrfs,
+ XFS, FAT32, exFAT, NTFS, swap), resize and move, partition names and flags.
+ It backs a whole disk up to an image file, writes images to USB sticks and
+ shows the drive health (SMART). Every change that loses data asks first.
+
+Package: fldesktop-diskusage
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 797
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-diskusage_0.3.0_arm64.deb
+Size: 269448
+SHA256: f093ad49fd3f480da445a89af76cb8cd409dd525e88e4ee33ab6326d93f896da
+SHA1: ce082632161772ec6f0809de76493cbe044bc42f
+MD5sum: 4dfa71a92a50590c1f809e530e563406
+Description: fldesktop disk usage analyser
+ fl-diskusage scans a folder or the whole disk and shows what takes the space
+ as a treemap; large files can be moved to the trash from it.
+
+Package: fldesktop-displays
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 604
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-displays_0.3.0_arm64.deb
+Size: 191968
+SHA256: f75ebb6aa714a4ec618dc59a80cc76ca70bebb3f8cc894b99ab8cb3a0f9c7106
+SHA1: 1494c2467d667df757b3a9942a4ce57945b4a8e1
+MD5sum: e293f98f348bc4b6e114da867ed9571b
+Description: fldesktop screen arrangement
+ fl-displays sets the resolution, scale, rotation and position of the
+ screens. It uses wlr-output-management, so it also works on sway, labwc and
+ other wlroots compositors.
+
+Package: fldesktop-docs
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1182
+Depends: libarchive13t64 (>= 3.2.1), libc6 (>= 2.38), libcairo2 (>= 1.15.8), libcups2t64 (>= 1.7.0), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libpango-1.0-0 (>= 1.44.3), libpangocairo-1.0-0 (>= 1.14.0), libpoppler-cpp2 (>= 25.03.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), libxml2 (>= 2.7.4)
+Recommends: poppler-data
+Provides: pdf-viewer
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-docs_0.3.0_arm64.deb
+Size: 399628
+SHA256: 5d3c55e9a9bdfaa771eb00d9da13b815da3eeada23a3b4b89905087ae2f94ace
+SHA1: db6b59883a3048e4f2a0d7ce871c104d55de66e2
+MD5sum: 3a0d9f487686b45587b5a0c4f752aa84
+Description: fldesktop document viewer: PDF, EPUB, ODT, Markdown, comics
+ fl-docs shows PDF documents, EPUB e-books, OpenDocument text documents,
+ Markdown files and comic books (.cbz, .cbr, .cb7) in a continuously scrolling view with page
+ thumbnails, fits the width or the page or zooms in steps, finds text on all
+ pages and prints through CUPS with copies, page ranges and two-sided
+ printing. Password protected PDF documents ask for the password.
+
+Package: fldesktop-edit
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 925
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libenchant-2-2 (>= 2.2.3), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: hunspell-en-us | hunspell-dictionary
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-edit_0.3.0_arm64.deb
+Size: 296888
+SHA256: 84861bba5a28fa667412556084fd9213cdc7936c7577031aaec073dc69873d51
+SHA1: fee9ca2bcd12bb9f0fa42487ff4fdddbb41e06d5
+MD5sum: 01d1876d2b9f9e868d1516962fddf4f9
+Description: fldesktop text editor
+ fl-edit is a tabbed text and code editor with syntax highlighting,
+ find and replace, auto-indent, line numbers and spell checking (enchant).
+
+Package: fldesktop-files
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1703
+Depends: libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libavahi-glib1 (>= 0.6.16), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.36.0), libgstreamer-plugins-base1.0-0 (>= 1.10.0), libgstreamer1.0-0 (>= 1.0.0), libstdc++6 (>= 14), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), shared-mime-info, gstreamer1.0-plugins-base
+Recommends: xdg-utils, udisks2, gvfs, gvfs-fuse, gstreamer1.0-plugins-good
+Suggests: gvfs-backends, gstreamer1.0-libav, ffmpegthumbnailer
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-files_0.3.0_arm64.deb
+Size: 525068
+SHA256: 2e56c2e0019100f16fc35fcf38f41441bc7e5be6a709ad02f676598a2c2382e8
+SHA1: 6de904c630d58da969257c47cb29b47a815664b2
+MD5sum: 15eb10219522bd2a096a14d400b6972d
+Description: fldesktop file manager
+ fl-files is a file manager with tabs, icon and list views, thumbnails of
+ pictures, videos and documents (fl-thumbnailer makes the video ones), the
+ XDG trash, background copy and move, drag and drop and "open with". With
+ udisks2 it lists drives and mounts, unmounts and ejects them; with gvfs,
+ gvfs-fuse and gvfs-backends it opens network shares (SMB, SFTP, FTP,
+ WebDAV, NFS), phones and cameras.
+
+Package: fldesktop-firewall
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 735
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: firewalld
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-firewall_0.3.0_arm64.deb
+Size: 228104
+SHA256: 50b8c8c2cf19dfa896249319af33354355b8e902f209e949c3b5ce4524b9786a
+SHA1: dd15d65bc6717efddd99b337927b1ca87fbcbdfd
+MD5sum: 6c4f8388a4e79473d1f69602e829f6b5
+Description: fldesktop firewall settings
+ fl-firewall configures firewalld: default zone, panic mode, and per zone
+ services, ports, interfaces, sources, masquerading and port forwarding.
+
+Package: fldesktop-flatpak
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1053
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libflatpak0 (>= 1.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.32.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), flatpak
+Recommends: curl
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-flatpak_0.3.0_arm64.deb
+Size: 331312
+SHA256: 7f043a9199e45d6ec6f4464c31bbff4dc43d7d839d61eb9869b4403445b2354b
+SHA1: dfc1579fd8ce53c61f9a4ba0e71714d9a3cece9d
+MD5sum: 0c26d3de8ca9a7dfc1980f7d9589328f
+Description: fldesktop Flatpak app store
+ fl-flatpak finds, installs, updates and removes Flatpak apps from Flathub
+ and other sources, installs .flatpakref files and edits the permissions
+ of installed apps.
+
+Package: fldesktop-fonts
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 796
+Depends: fontconfig, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libfontconfig1 (>= 2.12.6), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-fonts_0.3.0_arm64.deb
+Size: 248952
+SHA256: 1f4d163421ca80b68c0133fda685760a9702c7d9a38f3417cc6d92254b2c9275
+SHA1: 68863848b11bad60ea2b767e8034341784d00392
+MD5sum: f9d7764153d040086ed9e106dec34ee5
+Description: fldesktop font manager
+ fl-fonts previews the installed fonts with any text and size and installs
+ and removes fonts in ~/.local/share/fonts.
+
+Package: fldesktop-greeter
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 802
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), debconf (>= 0.5) | debconf-2.0, greetd, cage
+Recommends: fldesktop-icon-theme
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-greeter_0.3.0_arm64.deb
+Size: 263732
+SHA256: 44002bb995c160599581dd79ea31cbd5282d1e346ba6b1cbfcea64da3e31d850
+SHA1: 5718419390fa9e5bc494ca3a274e1f8981dc1345
+MD5sum: d391ff42b8a51e6c23c8045b0541bc1f
+Description: FLTK greeter for greetd
+ fl-greet is a graphical login screen for the greetd login manager. It runs
+ inside the cage kiosk compositor and offers user and session selection,
+ power buttons and a built-in on-screen keyboard. Its look and the listed
+ users are set in /etc/fldesktop/greeter.ini (Settings > Login Screen).
+ .
+ Installing it makes fl-greet greetd's greeter and, when chosen as the
+ default display manager, greetd the login screen from the next start.
+
+Package: fldesktop-icon-theme
+Source: fldesktop
+Version: 0.3.0
+Architecture: all
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 23328
+Recommends: hicolor-icon-theme
+Multi-Arch: foreign
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-icon-theme_0.3.0_all.deb
+Size: 4426684
+SHA256: 42ed944bd15cf166da3b2cc993541e26671f77e6ee860dd71f6b45d6c42fd94e
+SHA1: b574dc68bd158bbafacfafb612a5c9504846ad6e
+MD5sum: c090d44d198d666035b24b892010580b
+Description: fldesktop icon, cursor and GTK themes
+ The fldesktop icon theme in full color (with folder colors for eight accent
+ colors) and in monochrome versions for light and dark backgrounds, with
+ symbolic icons, the fldesktop cursor themes (dark and light) and the stock
+ user pictures that Settings offers, and the "fldesktop" GTK 3 themes
+ (Adwaita under a name of its own, so programs such as Firefox use the
+ desktop's colors).
+
+Package: fldesktop-l10n
+Source: fldesktop
+Version: 0.3.0
+Architecture: all
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 885
+Multi-Arch: foreign
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-l10n_0.3.0_all.deb
+Size: 171232
+SHA256: 91bd2728ece20d9e340416b40021601e0f49923ab70e5ec15cb27e50ec8dc61c
+SHA1: 3ebec7b23e18a1495947f3de58e52432f75a1679
+MD5sum: c4f68aa0a9a4b6042b42958c880612ab
+Description: fldesktop translations
+ The translations of the fldesktop programs (gettext catalogs of the
+ "fldesktop" domain). Without them the programs are in English.
+
+Package: fldesktop-lock
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 669
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.36.0), libpam0g (>= 0.99.7.1), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), libpam-runtime
+Recommends: fldesktop-wm
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-lock_0.3.0_arm64.deb
+Size: 211308
+SHA256: 6c734a9cd82cbd75dba91379c683c0ec04184f1a45ae7cc4bddebb27ab973f4f
+SHA1: 2ae95db178c4a5e4e2972eee9fa144aaa025036f
+MD5sum: 34af9fea7bda8bcab87d63369cc0f22d
+Description: fldesktop screen locker
+ fl-lock locks the fldesktop session: a lock screen with a clock, the user's
+ picture, password entry through PAM and an on-screen keyboard. fl-wm starts
+ it and keeps the screen covered until it reports a successful
+ authentication, even if it crashes. Its daemon locks the screen before the
+ system suspends and when logind asks (loginctl lock-session).
+
+Package: fldesktop-logs
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 796
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-logs_0.3.0_arm64.deb
+Size: 252108
+SHA256: a388f02af7cf72c04a29ad367977029fcb1e5d716cf6c716ade34865997e3604
+SHA1: aea06305b9b4c390189a17bb019f7eefd50282dd
+MD5sum: 8da76cfdc528978e944ff535d5249ac9
+Description: fldesktop log viewer (journal, syslog, OpenRC)
+ fl-logs shows the systemd journal or the syslog and OpenRC log files, coloured
+ by priority, filtered by priority, program and text, and follows new entries.
+
+Package: fldesktop-media-player
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 933
+Depends: gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-gl1.4, libfltk-images1.4, libfltk1.4 (>= 1.4.1), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.30.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.4.0), libopengl0, libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-pipewire | gstreamer1.0-pulseaudio, curl, python3
+Breaks: fldesktop-video (<< 0.1.4~)
+Replaces: fldesktop-video (<< 0.1.4~)
+Provides: fldesktop-video
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-media-player_0.3.0_arm64.deb
+Size: 294164
+SHA256: 313426458692ba1ab22fef99db666dfb21ed549654b9c19e8fab5ad76a998b14
+SHA1: df730c0255e85f09e91e1171ab39bb92ad1f1e6a
+MD5sum: 64adba9271d8453961f0966d8b7472f9
+Description: fldesktop video and music player
+ fl-media-player (formerly fl-video) plays video and audio files, playlists
+ and network streams with GStreamer: a playlist sidebar (reorder, shuffle,
+ repeat, M3U and PLS files), music with cover art and tags, subtitles,
+ audio and subtitle track selection, playback speed, screenshots, full screen
+ and resuming where playback stopped. Other programs and the media keys
+ control it through MPRIS.
+ .
+ Videos of web sites play through yt-dlp. Because distribution packages of
+ yt-dlp are usually too old for the sites, the player downloads its own
+ yt-dlp and the QuickJS-ng JavaScript engine from their GitHub releases
+ (verified by SHA-256) and keeps them up to date; this can be turned off.
+
+Package: fldesktop-mixer
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 732
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libpipewire-0.3-0t64 (>= 0.3.1), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: pipewire-audio | pipewire, wireplumber
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-mixer_0.3.0_arm64.deb
+Size: 230340
+SHA256: 81d6c1e9b425a18351306adfdda6c8a3dae55dffe1c5b53e9d5948afbcdda540
+SHA1: 617f293ed067e628a800e27bba9e842867b4497d
+MD5sum: ac221687fe9076e4dac2afd0caff2411
+Description: fldesktop volume mixer for PipeWire
+ fl-mixer sets the volume of applications, output and input devices,
+ chooses the default devices and ports and selects sound card profiles.
+
+Package: fldesktop-netsurf
+Source: fldesktop-extras
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 6055
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libcurl4t64 (>= 7.56.1), libexpat1 (>= 2.0.1), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libjpeg62-turbo (>= 1.3.1), libpng16-16t64 (>= 1.6.46), libssl3t64 (>= 3.0.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), zlib1g (>= 1:1.1.4)
+Provides: www-browser
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: web
+Filename: pool/main/f/fldesktop-extras/fldesktop-netsurf_0.3.0_arm64.deb
+Size: 1650360
+SHA256: 80455e81c45e78d78d429b46d6a8e1c603a7de95b9bbf6ab02bd8b991b47176f
+SHA1: a4bc46227ffa33a6b5046d5b55731e31bda4d9da
+MD5sum: b60bfc0948216fc9ea6c5fc80a6f2bc6
+Description: web browser built on NetSurf, in the fldesktop look
+ fl-netsurf is a light web browser: NetSurf's engine lays out and draws the
+ pages (HTML, CSS, basic JavaScript) and fldesktop's FLTK front end shows
+ them, with tabs, an address bar that also searches, find in page, zoom and
+ downloads.
+ .
+ It is optional: the fldesktop desktop does not install it.
+
+Package: fldesktop-network
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 989
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.80.0), libnm0 (>= 1.24.0), libssl3t64 (>= 3.0.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: network-manager, fldesktop-polkit-agent
+Suggests: network-manager-openvpn, network-manager-openconnect, network-manager-vpnc
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-network_0.3.0_arm64.deb
+Size: 326612
+SHA256: 5f93ead931b2a35deb954aac62aafed0b5ab9de76fbaca5422a57b804b5087b6
+SHA1: dba674e67ac7c44a39f3ffde22a6c20b5edbc8bd
+MD5sum: c277503ca0d15da719834b04f5023686
+Description: fldesktop network settings for NetworkManager
+ fl-network shows wired and Wi-Fi devices, connects to wireless networks
+ and edits saved NetworkManager connections (IPv4/IPv6, DNS, Wi-Fi
+ security). It sets up WireGuard VPNs (keys, peers, wg-quick import) and
+ imports and edits the VPNs of NetworkManager's VPN plugins.
+
+Package: fldesktop-notifyd
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 664
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: fldesktop-wm
+Provides: notification-daemon
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-notifyd_0.3.0_arm64.deb
+Size: 216176
+SHA256: ab82bc7d3ff55a5996e924a45a35b4fc3b16fb7d0514ef10793e89126c761b36
+SHA1: 4fb51879457ddd36403e1a6a12e75461d131b22c
+MD5sum: 90ac9eb7233dd75316fb5af6d3635722
+Description: fldesktop notification server
+ fl-notifyd shows desktop notifications (org.freedesktop.Notifications):
+ icons and images, action buttons, urgency and timeouts. fl-panel serves
+ notifications itself; D-Bus starts fl-notifyd when no panel runs.
+
+Package: fldesktop-osk
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 605
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), libxkbcommon0 (>= 1.0.0)
+Recommends: fldesktop-wm
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-osk_0.3.0_arm64.deb
+Size: 192500
+SHA256: 5e3bad5c6134ccb7c4af8b1f8198a7fa041a5fc646437fce979d4a40ce0f2e0c
+SHA1: 185fc6bf240f1fda078c355108d765bd9751ac3c
+MD5sum: f5ebeddbe15e02b5ee2ce0be406874f4
+Description: fldesktop on-screen keyboard
+ fl-osk is an on-screen keyboard for touch screens. It types into the
+ focused window through the Wayland virtual-keyboard protocol and offers
+ US, German and French layouts plus a symbols page.
+
+Package: fldesktop-packages
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 866
+Depends: libappstream5 (>= 1.0.0), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libjxl0.11 (>= 0.7.0), libpackagekit-glib2-18 (>= 1.2.4), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), packagekit
+Recommends: appstream
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-packages_0.3.0_arm64.deb
+Size: 270620
+SHA256: a46d380ba1c7ba2ccdeba893c5edbcaafe84a645938bdf28f7a6df20e647889a
+SHA1: efc57a31787c9d3efd631243c4e0f2d4cf801df9
+MD5sum: d33b4d2fafbb3615064d6e78bcbc151b
+Description: fldesktop software updates and package manager
+ fl-packages installs updates (with their changelogs and security
+ advisories), searches, installs and removes packages, enables software
+ sources and shows the history, through PackageKit. At login it checks for
+ updates and announces them with a notification. Packages of desktop
+ applications show the application's name and icon from the AppStream
+ catalog.
+
+Package: fldesktop-paint
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 668
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), zlib1g (>= 1:1.1.4)
+Recommends: wl-clipboard
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-paint_0.3.0_arm64.deb
+Size: 220844
+SHA256: bdca8e04b38a7a787619db10f28b5a5405d78d803bcdd4d7f5a6bad5fee5b8c7
+SHA1: a9c94a3f0abc5f256722e1212ea8e8bad4648d27
+MD5sum: fee3312937869ac6e80d6ab31f0dc710
+Description: fldesktop drawing program
+ fl-paint is a simple raster drawing program: brush, eraser, shapes, fill,
+ text, selections, layers and undo; PNG, JPEG, BMP and GIF in, PNG out.
+
+Package: fldesktop-passwords
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 860
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.32.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: gnome-keyring, openssh-client, gnupg
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-passwords_0.3.0_arm64.deb
+Size: 272784
+SHA256: 48d3889bf716fe390e35a0d1b5f419e41eec2e660b2b0de2a281db84ba9fcf1c
+SHA1: 0421b7a9a8838ef826bfd5d201d0820326f6945d
+MD5sum: 6cfc58535a666ffd575ba44c7345520d
+Description: fldesktop passwords and keys (Secret Service, SSH, GPG)
+ fl-keyring shows and edits the passwords programs keep in the Secret Service
+ (GNOME Keyring, KeePassXC), and makes, copies and deletes SSH and GPG keys.
+
+Package: fldesktop-pinentry
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 599
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.32.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: gnupg-agent | gpg-agent
+Suggests: pinentry-curses
+Provides: pinentry, pinentry-x11
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-pinentry_0.3.0_arm64.deb
+Size: 202736
+SHA256: 8bbea0ec12467b5c45bc10d0709a14097fe0450da07c6ab4515c70e00268935c
+SHA1: a65ffa98a4e7053980f161db24bc60f7f51c4737
+MD5sum: 091ac2fdf9907d0adac062cd033be36e
+Description: fldesktop passphrase prompt for GnuPG (pinentry)
+ pinentry-fldesktop asks for the passphrases and PINs of gpg-agent in a
+ desktop dialog, shows the quality of new passphrases and can keep them in
+ the password manager (Secret Service). Without a display it hands over to
+ pinentry-curses.
+
+Package: fldesktop-plymouth-theme
+Source: fldesktop
+Version: 0.3.0
+Architecture: all
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 71
+Depends: plymouth
+Recommends: plymouth-themes
+Multi-Arch: foreign
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-plymouth-theme_0.3.0_all.deb
+Size: 39704
+SHA256: cc82bf4be96c0907c2bc0410194ef51793e0e98c7e988bb8e670dfa5aefb5b1f
+SHA1: 936afb1a1986b8a223f0de274cfdc67de87caeeb
+MD5sum: 6fb3ec7733831284836735b81da4eea5
+Description: fldesktop boot splash theme for Plymouth
+ The fldesktop logo with a spinner on the blue of the fldesktop login screen,
+ and a password field for encrypted disks. Installing it makes it the boot
+ splash: it selects the theme, adds "quiet splash" to GRUB's kernel command
+ line when missing and rebuilds the initramfs; removing it undoes this.
+ The text of the password prompt needs the label plugin from plymouth-label,
+ which plymouth-themes pulls in.
+
+Package: fldesktop-polkit-agent
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 602
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.80.0), libpolkit-agent-1-0 (>= 0.99), libpolkit-gobject-1-0 (>= 0.101), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: polkitd
+Provides: polkit-1-auth-agent
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-polkit-agent_0.3.0_arm64.deb
+Size: 192468
+SHA256: aa19d15bfafe2f2e3e8397fb0487fa3f2eb33da3a0c8abf73dcd3d7efba9c441
+SHA1: 2a9b3e3284fd0331bf52404f17ce62e7d9b8c24e
+MD5sum: 1548d546863f89d4d5cf9858d5f72a99
+Description: fldesktop polkit authentication agent
+ fl-polkit-agent asks for the administrator password when a program needs
+ polkit authorization in an fldesktop session.
+
+Package: fldesktop-printers
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 796
+Depends: libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libavahi-glib1 (>= 0.6.16), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libcups2t64 (>= 1.7.0), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 14), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: cups
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-printers_0.3.0_arm64.deb
+Size: 253800
+SHA256: 88fbd4892d9d9de1e4f661d6f70058cff1355737df1a2ed316758a6d51a3dd9b
+SHA1: bd2cd592ae17640b83adf3b955e0663a01454bab
+MD5sum: 3f9f8ac1dd72e3fe74e7329a809072b5
+Description: fldesktop printer settings
+ fl-printers adds printers (driverless IPP Everywhere or with a driver),
+ changes their settings and defaults, prints test pages and shows and
+ cancels print jobs.
+
+Package: fldesktop-recorder
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 732
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libgstreamer1.0-0 (>= 1.0.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
+Recommends: gstreamer1.0-pipewire
+Suggests: gstreamer1.0-plugins-ugly
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-recorder_0.3.0_arm64.deb
+Size: 248056
+SHA256: 70b9fc86ce0eecb5b50662577493a197feb994c01e791d98c7addbf8b2946f91
+SHA1: 392a9066dad724aeed7a53f964a847334bb42607
+MD5sum: 8e33b3cf8884edf2124d0b3126b7dc11
+Description: fldesktop sound recorder
+ fl-recorder records sound from the microphone to Opus, FLAC, WAV or MP3
+ files with a level meter, and lists the recordings to play, rename or
+ delete.
+
+Package: fldesktop-remote
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 732
+Depends: libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libavahi-glib1 (>= 0.6.16), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 14), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: freerdp3-wayland | freerdp2-wayland | freerdp3-x11 | freerdp2-x11
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-remote_0.3.0_arm64.deb
+Size: 228948
+SHA256: c0d60aac22cd38c00054dd1fc05a14327566188dd4bd748219f54b606137f1b0
+SHA1: d9b0cf9f54407aaef9a1384098ef2bd584072418
+MD5sum: 803d2307849ceef58c054c4f01db7c7e
+Description: fldesktop VNC and RDP remote desktop viewer
+ fl-remote keeps a list of connections to other computers and shows VNC
+ desktops in a window of its own; RDP connections open in FreeRDP.
+
+Package: fldesktop-scan
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 668
+Depends: sane-utils, libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libavahi-glib1 (>= 0.6.16), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 14), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: sane-airscan
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-scan_0.3.0_arm64.deb
+Size: 223660
+SHA256: c1989a0ee8be7bee465bd4acfe4c75fefa02ad43503ee179752b6e8a5b2f3218
+SHA1: 7f5556d4082e2077e0a83e51350d1aac097e09e9
+MD5sum: 5fe09c4885945a3213c4daa0e3f46b01
+Description: fldesktop document scanner (SANE)
+ fl-scan scans with SANE: preview, choose an area, scan pages from the glass
+ or the feeder, and save them as one PDF or as PNG pictures.
+
+Package: fldesktop-services
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 869
+Depends: pkexec | policykit-1, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-services_0.3.0_arm64.deb
+Size: 223048
+SHA256: 507913e8a25e0bd06b92d4a3201aabcf2257e3c673e579a8264161951767565a
+SHA1: 0fe3d1db1595d982da0c53b0f6549478e3eaa6f1
+MD5sum: b8411ebd6f712970eef145af61f0a170
+Description: fldesktop service manager (systemd, OpenRC)
+ fl-services starts, stops, restarts, enables and disables system services of
+ systemd or OpenRC, and shows their status.
+
+Package: fldesktop-settings
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 4335
+Depends: libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libavahi-glib1 (>= 0.6.16), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libcups2t64 (>= 1.7.0), libenchant-2-2 (>= 2.2.3), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.80.0), libnm0 (>= 1.24.0), libpipewire-0.3-0t64 (>= 0.3.1), libssl3t64 (>= 3.0.0), libstdc++6 (>= 14), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), passwd
+Recommends: fldesktop-wm, xkb-data, fldesktop-polkit-agent, pkexec, fldesktop-icon-theme
+Suggests: fldesktop-mixer, fldesktop-network, fldesktop-printers, fldesktop-bluetooth, fldesktop-packages, fldesktop-firewall, fldesktop-notifyd
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-settings_0.3.0_arm64.deb
+Size: 1049756
+SHA256: dbba951d166121a9d79a49de5c5607463628015460c8afaeef880489b6c546a4
+SHA1: d37401ac6c5b75fc3fe8ee7e5e095fddf1ba76bc
+MD5sum: 8b302c1224d6e287e88697aae6a9794e
+Description: fldesktop settings center
+ fl-settings collects the desktop settings in one window: appearance,
+ panel and desktop, notifications, language and region, default
+ applications, keyboard layouts, shortcuts, mouse and touchpad, displays,
+ sound, printers, Bluetooth, network, proxy, firewall, screen lock, users
+ (add, remove and change accounts), login screen, date and time, software
+ updates and system information. Settings tools of other programs are
+ listed as well. fl-users has the users and login screen pages on their own,
+ for systems that do not use the rest of fldesktop.
+
+Package: fldesktop-shell
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 7893
+Depends: fldesktop-wm (= 0.3.0), xdg-user-dirs, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libcups2t64 (>= 1.7.0), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.80.0), libgstreamer1.0-0 (>= 1.0.0), libnm0 (>= 1.24.0), libpipewire-0.3-0t64 (>= 0.3.1), libssl3t64 (>= 3.0.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: dbus-user-session, pipewire-audio | pipewire, wireplumber, network-manager, fldesktop-polkit-agent, fldesktop-notifyd, xdg-desktop-portal-fl, bluez, cups, upower, udisks2, grim, wl-clipboard, gstreamer1.0-pipewire, gstreamer1.0-plugins-good, fltk1.4-games
+Suggests: power-profiles-daemon, iio-sensor-proxy, fprintd, qt6ct | qt6-gtk-platformtheme, qt5ct | qt5-gtk-platformtheme
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-shell_0.3.0_arm64.deb
+Size: 1279964
+SHA256: b646b0ed2288a79b10ba0d9e5b1e99d1a051171ce251f228d90e4ceff0ae54e9
+SHA1: 3bfa69d2e30e97969f1bb30b6796195a62653e0a
+MD5sum: 868d431de448a3645ea9ba2871f2a6df
+Description: fldesktop panel, launcher and desktop
+ The fldesktop session: fl-panel (taskbar, clock, network, volume, battery,
+ Bluetooth, printing, notifications, on-screen keyboard button and power
+ menu), fl-launcher (searchable
+ application menu), fl-desktop (wallpaper and desktop icons), XDG
+ autostart support, fl-snip (screenshots of an area, a window or the whole
+ screen, with an editor to mark them up) and the wayland-sessions entry.
+ Also menu entries that start FLTK's games (Blocks, Checkers, Sudoku, from
+ fltk1.4-games) in the desktop's look (fl-fltk-run), and fl-eyes, a pair of
+ eyes that follow the pointer. Qt programs take the desktop's colours and
+ accent through qt6ct/qt5ct or Qt's GTK platform theme.
+
+Package: fldesktop-sysinfo
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 797
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: hwdata | pci.ids, dmidecode, pkexec
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-sysinfo_0.3.0_arm64.deb
+Size: 256528
+SHA256: a32ae4d82f6929c5dae87a5fbe60ff429322899d6d1ba82125ad9cda8df45b65
+SHA1: 3bb033c239f42bdb7abf30e659c8062af50fe96a
+MD5sum: 8319feed35fa31e4620d126cbfb0f4b6
+Description: fldesktop system information
+ fl-sysinfo shows the computer's processor, memory, graphics, disks,
+ network interfaces, PCI and USB devices, the mainboard and firmware,
+ batteries and temperatures, and saves them as a report. With dmidecode it
+ also lists the memory slots and modules, caches and processor sockets.
+
+Package: fldesktop-taskmgr
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 668
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Suggests: pkexec
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-taskmgr_0.3.0_arm64.deb
+Size: 228676
+SHA256: b072bdb8760a7867a00dc320790d019ca347f0827a06d452c1aa507334a225ac
+SHA1: b3b3de993e26698f789fc6924a7224d290fa8d93
+MD5sum: 19228f676bfc1b66271089f69393ed14
+Description: fldesktop task manager
+ fl-taskmgr lists running processes with their CPU and memory use and can
+ end, kill, stop, continue and re-prioritise them. Its performance view
+ graphs CPU, memory, network and disk use.
+
+Package: fldesktop-term
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1056
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libvterm0 (>= 0.3.1), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: openssh-client
+Suggests: sshfs
+Provides: x-terminal-emulator
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-term_0.3.0_arm64.deb
+Size: 338636
+SHA256: ca0c8154e9cabd54ae1c5cf4d8b8de29b15e08697e55ff8386b2c78ce23ab520
+SHA1: a428f4f534fe09fb43b49cc6cadb88e2f8a22e6f
+MD5sum: 540426071356c95610bf6ccf8c203ff7
+Description: fldesktop terminal emulator
+ fl-term is a terminal emulator built with FLTK and libvterm, with
+ scrollback, 256 and true colour support, mouse reporting and bracketed paste.
+ It keeps a list of SSH connections (and reads ~/.ssh/config) for
+ one-click remote sessions, and can browse remote files with sshfs.
+
+Package: fldesktop-torbrowser
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 610
+Depends: curl, gpgv, xz-utils, tar, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: gpg
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-torbrowser_0.3.0_arm64.deb
+Size: 199588
+SHA256: 500f845f49a4159c56892d926f2b6fe161a4d591bab9bf8cf5da936ee87ee910
+SHA1: 536df7dc20176cb94d51426aaa6c943bed249fc0
+MD5sum: e510e00d357c55103e26231f9c4ba57e
+Description: fldesktop Tor Browser launcher
+ fl-torbrowser downloads Tor Browser from the Tor Project for the user,
+ checks its signature against the Tor Browser Developers' key, unpacks it
+ in the home folder and starts it. Tor Browser then keeps itself up to date.
+ Builds are published for x86_64 and aarch64 (Raspberry Pi) computers.
+
+Package: fldesktop-view
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 860
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libjpeg62-turbo (>= 1.3.1), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-view_0.3.0_arm64.deb
+Size: 272312
+SHA256: 9d2b0b01722e98ac46c5bc1ce5137801afbeff8ed8c9bb912398af348f174fc7
+SHA1: 8969a184bde331044bee5598dd61817ee67e38e4
+MD5sum: 64bc2c4d9de2c87fc45fbc835be862ba
+Description: fldesktop image viewer
+ fl-view shows PNG, JPEG, GIF (animated), BMP, SVG and other images with
+ zoom, rotation, slideshow and folder navigation.
+
+Package: fldesktop-web
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1443
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libegl1, libfltk-images1.4, libfltk1.4 (>= 1.4.1), libgcc-s1 (>= 3.0), libgles2, libglib2.0-0t64 (>= 2.32.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwayland-server0 (>= 1.3.92), libwebp7 (>= 1.5.0), libwpe-1.0-1 (>= 1.3.0), libwpebackend-fdo-1.0-1 (>= 1.8.0), libwpewebkit-2.0-1 (>= 2.42.0), libxml2 (>= 2.7.4)
+Recommends: gstreamer1.0-plugins-good, xdg-user-dirs, xdg-utils, gnome-keyring | keepassxc
+Provides: www-browser
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-web_0.3.0_arm64.deb
+Size: 456320
+SHA256: 3e205fd56e3a3a2d712a58eaba4e32004823ba3a137695cb21aa84f6a7aa868f
+SHA1: b5042525c5237be8fc9d867afa96fe3e563e7dd9
+MD5sum: 1135d8f502a2c84b03623e88b9384be8
+Description: fldesktop web browser
+ fl-web is a web browser built with FLTK and WPE WebKit: tabs, an address
+ bar that searches and completes from bookmarks and history, downloads,
+ find in page, zoom, ad and tracker blocking with the EasyList and
+ EasyPrivacy filter lists, and the pages' password, file, permission and
+ notification requests.
+
+Package: fldesktop-webcam
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 796
+Depends: gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-gl1.4, libfltk-images1.4, libfltk1.4 (>= 1.4.1), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.20.0), libopengl0, libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: gstreamer1.0-pipewire
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-webcam_0.3.0_arm64.deb
+Size: 264660
+SHA256: aacd01fa8618cea04c19e30939567856556aaebb6d6757bcf3762f0e4df1d6fd
+SHA1: 2b708b43ce81a31495b8524f43dc436559db9c7c
+MD5sum: e5ac2acc07b77d9beaf06a40d886543a
+Description: fldesktop camera app
+ fl-webcam shows a live preview of a webcam and takes photos (JPEG or PNG)
+ or records videos with sound (WebM), with a self-timer, a choice of camera
+ and resolution, and a mirrored preview. Cameras are found through
+ Video4Linux and PipeWire.
+
+Package: fldesktop-welcome
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 609
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-welcome_0.3.0_arm64.deb
+Size: 198376
+SHA256: 430cbcfa03a8d6def9f802fc3c6de8c9ae2fdccc455cdc0769b49ae70d52440a
+SHA1: 2ba5f25c3a671920d09326ea6930d120ae01d5ed
+MD5sum: 12c3cfd972eb3a1e835436eeb9684177
+Description: fldesktop first-login tour
+ fl-welcome is a short tour at the first login: light or dark, the accent
+ colour, a wallpaper, the panel position, the keyboard layout and Flathub.
+
+Package: fldesktop-wm
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 291
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libdrm2 (>= 2.3.1), libglib2.0-0t64 (>= 2.12.0), libinput10 (>= 0.21.0), libpango-1.0-0 (>= 1.20.0), libpangocairo-1.0-0 (>= 1.14.0), libpixman-1-0 (>= 0.11.2), librsvg2-2 (>= 2.46.0), libsystemd0 (>= 240), libwayland-server0 (>= 1.14.91), libwlroots-0.18 (>= 0.18.0), libxkbcommon0 (>= 0.8.0)
+Recommends: fldesktop-shell, fldesktop-lock, fldesktop-icon-theme, xdg-utils, xwayland, systemd-coredump
+Suggests: grim, wl-clipboard, fcitx5
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-wm_0.3.0_arm64.deb
+Size: 90500
+SHA256: 0aee74df2c366dc5075ebe437b56afeb126da864258573fe2cb49f1d9117dd08
+SHA1: 9653bf1702bc2036bb32fb73bc6ef61657d5b300
+MD5sum: 6fa4967e0d7c840a8c0ddf43662d0971
+Description: fldesktop Wayland compositor
+ fl-wm is a stacking Wayland compositor based on wlroots with server side
+ decorations, keyboard shortcuts, window snapping and the protocols used by
+ the fldesktop panel (wlr-foreign-toplevel-management, layer-shell). It locks
+ the session with fl-lock (or any ext-session-lock client such as swaylock),
+ also after a configurable idle time.
+
+Package: fldesktop-youtube
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 926
+Depends: fldesktop-media-player (= 0.3.0), curl, python3, libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.28.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0)
+Recommends: ffmpeg
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/fldesktop-youtube_0.3.0_arm64.deb
+Size: 315228
+SHA256: 345199016e765cae2bab002ae38fa3cd8485576684e93cac1f529dfb915cd7e2
+SHA1: fc2b5e7e985b3c3e7ea0919489d06bea351db326
+MD5sum: 9e3b37586e5b85560cdc0489a387d431
+Description: fldesktop YouTube viewer
+ fl-youtube searches YouTube, shows channels and playlists as grids of
+ thumbnails, keeps a list of followed channels on the computer (their
+ newest videos come from the channels' public feeds; no account is used)
+ and a history of what was watched. Videos play in fl-media-player, and
+ can be downloaded as video or as sound only.
+ .
+ It uses the media player's own up-to-date yt-dlp and QuickJS-ng, which
+ the media player downloads and keeps up to date. ffmpeg is needed to
+ download the best video with its sound in one file.
+
+Package: xdg-desktop-portal-fl
+Source: fldesktop
+Version: 0.3.0
+Architecture: arm64
+Maintainer: Yjlion <yjlion@users.noreply.github.com>
+Installed-Size: 1310
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libcups2t64 (>= 1.7.0), libfltk-images1.4, libfltk1.4, libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.38.0), libpipewire-0.3-0t64 (>= 0.3.34), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwebp7 (>= 1.5.0), libxkbcommon0 (>= 0.5.0), xdg-desktop-portal
+Recommends: grim, slurp, pipewire
+Suggests: xdg-desktop-portal-gtk
+Homepage: https://github.com/Yjlion/fldesktop
+Priority: optional
+Section: x11
+Filename: pool/main/f/fldesktop/xdg-desktop-portal-fl_0.3.0_arm64.deb
+Size: 413236
+SHA256: c34c98b3d8d1d0e1680beaff56f597b0774aa7c4161f438c75ebd7b0aabbcc0c
+SHA1: c75c78c5e036d1292f4424821e54d6f1f26ad053
+MD5sum: 44d3a41275ce8facdadbe1a41e1c718a
+Description: xdg-desktop-portal backend for fldesktop
+ Implements the file chooser, "open with" dialog, settings (color scheme,
+ accent color, fonts), screenshot and color picker, access and account
+ dialogs, notification, wallpaper and screen casting (screens and single
+ windows through PipeWire) portals for fldesktop sessions, so
+ that Flatpak and other portal aware programs use fldesktop dialogs.
+

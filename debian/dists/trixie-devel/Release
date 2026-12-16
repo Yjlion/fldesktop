@@ -1,0 +1,29 @@
+Origin: fldesktop
+Label: fldesktop
+Suite: trixie-devel
+Codename: trixie-devel
+Date: Wed, 16 Dec 2026 15:14:55 UTC
+Architectures: amd64 arm64
+Components: main
+Description: fldesktop, a Wayland desktop built with FLTK (development builds of main)
+MD5Sum:
+ 4471d86cc9685757b1de58f5a6dd1078 60400 main/binary-amd64/Packages
+ 238fec182380c22cc4ffad969e4ce72c 16092 main/binary-amd64/Packages.gz
+ a057fab58e59640b2723cce2cf3c741b 180 main/binary-amd64/Release
+ a9f9590f1ca5c4228b7073d3be330442 60394 main/binary-arm64/Packages
+ d853e89ada382d28a44f3be0083a3420 16076 main/binary-arm64/Packages.gz
+ 1302e2998a45f8a9f749bf58973475cc 180 main/binary-arm64/Release
+SHA1:
+ 1f057a63dcc2857d652f156550a334e1886276e8 60400 main/binary-amd64/Packages
+ 8214c3999f96f3eb7710bf9704a08974216a6bb9 16092 main/binary-amd64/Packages.gz
+ 2b4a99879efa3120df8b5381cbe80fd3c83ec098 180 main/binary-amd64/Release
+ de7b46407973fe0d4c5ff432c38cbc00626b8509 60394 main/binary-arm64/Packages
+ 260f4b280f3dc6855fdcdf60f69b2df9de72063b 16076 main/binary-arm64/Packages.gz
+ e86912c608f4ca486c9168887ea7e347c97b8340 180 main/binary-arm64/Release
+SHA256:
+ ffbef70e5a7722e5d036e834b1f7b1d0255345c0cda3bc94f288a0002095e612 60400 main/binary-amd64/Packages
+ 323828305b2ebd806331e4be6c4a69a64192f226a38c088531a013ed9bc6879e 16092 main/binary-amd64/Packages.gz
+ 7b50e0fb7ddecd9e6ba9e39833996297a021cc8e622560b83724857fde7f769d 180 main/binary-amd64/Release
+ 44ddea6ab8aa6f5e1084f2aab033f00bbeae686ed67a89d9d99bdd46a20161a7 60394 main/binary-arm64/Packages
+ 296a387751e731f5ec773ba52b71c5c5f410e138cfc9ba8dded378a64f37680e 16076 main/binary-arm64/Packages.gz
+ 78e5506ed92cc37e545f0eb871cf5daf9e638ec94e5eb54b40b214b952fb32ba 180 main/binary-arm64/Release

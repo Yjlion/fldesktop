@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fldesktop: a lightweight Wayland desktop built with FLTK</title>
+<meta name="description" content="fldesktop is a small, complete Wayland desktop made with the FLTK toolkit: its own compositor, a panel, a launcher and over forty applications. Signed packages for Debian 13 and Arch Linux.">
+<meta property="og:title" content="fldesktop">
+<meta property="og:description" content="A lightweight Wayland desktop built with FLTK: a compositor, a panel, a launcher and over forty applications.">
+<meta property="og:image" content="https://yjlion.github.io/fldesktop/assets/screenshots/desktop.png">
+<link rel="icon" href="assets/icons/fldesktop.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --fg: #1c1f24; --muted: #5c6370; --line: #e2e5ea;
+    --code: #0f1724; --code-fg: #e6edf3; --accent: #3584e4; --accent-2: #1c5fb8; --accent-soft: #e6f0fc;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .08);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121418; --surface: #1b1e24; --fg: #e7e9ee; --muted: #a2a9b6; --line: #2b3039;
+      --code: #0b0e13; --code-fg: #dfe6ee; --accent: #6aa6f8; --accent-2: #8bbaf9; --accent-soft: #1d2b40;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Cantarell, "Noto Sans", "DejaVu Sans", sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; height: auto; display: block; }
+  code, pre { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+  :not(pre) > code { background: var(--accent-soft); padding: .1em .35em; border-radius: 5px; font-size: .9em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 12px; top: 12px; z-index: 20; background: var(--surface); padding: 8px 12px; border-radius: 8px; }
+
+  /* top bar */
+  header.bar { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(160%) blur(12px);
+               background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+  header.bar .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--fg); }
+  .brand img { width: 30px; height: 30px; }
+  nav.links { display: flex; gap: 20px; margin-left: auto; font-size: .95rem; }
+  nav.links a { color: var(--muted); }
+  nav.links a:hover { color: var(--fg); text-decoration: none; }
+  @media (max-width: 760px) { nav.links a.opt { display: none; } }
+
+  /* hero */
+  .hero { position: relative; overflow: hidden; color: #fff;
+          background: radial-gradient(1200px 500px at 80% -10%, #4f8fd9 0%, transparent 60%),
+                      linear-gradient(160deg, #0f2442 0%, #1b3f6e 55%, #24578f 100%); }
+  .hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 160px;
+                 background: linear-gradient(transparent, var(--bg)); }
+  .hero .wrap { position: relative; z-index: 1; padding-top: 72px; text-align: center; }
+  .hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.1; margin: 0 0 16px; letter-spacing: -.02em; }
+  .hero p.lead { font-size: clamp(1.05rem, 2vw, 1.3rem); color: #d5e3f6; max-width: 720px; margin: 0 auto 28px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 48px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 10px;
+         font-weight: 600; border: 1px solid transparent; }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .btn.primary { background: #3584e4; color: #fff; box-shadow: 0 6px 20px rgba(53, 132, 228, .45); }
+  .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .06); }
+  .shot-frame { border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+                border: 1px solid rgba(255, 255, 255, .15); max-width: 1000px; margin: 0 auto; }
+  .badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: -12px 0 28px; }
+  .badge { font-size: .82rem; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .1);
+           border: 1px solid rgba(255, 255, 255, .18); color: #e3ecf8; }
+
+  section { padding: 72px 0 8px; }
+  h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0 0 8px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 32px; max-width: 760px; }
+
+  /* features */
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 22px; box-shadow: var(--shadow); }
+  .card h3 { margin: 0 0 6px; font-size: 1.08rem; display: flex; align-items: center; gap: 10px; }
+  .card p { margin: 0; color: var(--muted); font-size: .96rem; }
+  .dot { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+         background: var(--accent-soft); color: var(--accent); font-size: 1.05rem; }
+
+  /* apps */
+  .group { margin-bottom: 36px; }
+  .group h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 12px; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .app { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px;
+         background: var(--surface); border: 1px solid var(--line); }
+  .app img { width: 40px; height: 40px; flex: none; }
+  .app b { display: block; font-size: .98rem; }
+  .app span { color: var(--muted); font-size: .87rem; line-height: 1.4; display: block; }
+  .app em { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+            padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+  .shell-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .shell-list div { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .shell-list b { display: block; }
+  .shell-list span { color: var(--muted); font-size: .87rem; }
+
+  /* gallery */
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  .gallery figure { margin: 0; }
+  .gallery button { all: unset; cursor: zoom-in; display: block; border-radius: 12px; overflow: hidden;
+                    border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .15s; }
+  .gallery button:hover { transform: translateY(-2px); }
+  .gallery button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .gallery figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+  dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+  dialog::backdrop { background: rgba(5, 8, 14, .82); }
+  dialog img { max-width: 96vw; max-height: 88vh; border-radius: 10px; }
+  dialog p { color: #dfe6ee; text-align: center; margin: 10px 0 0; }
+
+  /* install */
+  .tabs { display: flex; gap: 6px; margin-bottom: -1px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-weight: 600; cursor: pointer; padding: 10px 18px; border-radius: 10px 10px 0 0;
+                 border: 1px solid var(--line); border-bottom: 0; background: transparent; color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: var(--surface); color: var(--fg); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 0 var(--radius) var(--radius) var(--radius);
+           padding: 24px; box-shadow: var(--shadow); }
+  .panel h3 { margin: 0 0 6px; }
+  .panel p { color: var(--muted); }
+  .js .panel[hidden] { display: none; }
+  pre { position: relative; background: var(--code); color: var(--code-fg); padding: 16px 18px; border-radius: 10px;
+        overflow-x: auto; font-size: .87rem; line-height: 1.5; margin: 12px 0; }
+  pre .copy { position: absolute; top: 8px; right: 8px; font: 600 .75rem system-ui, sans-serif; cursor: pointer;
+              color: #c9d3df; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14);
+              border-radius: 6px; padding: 4px 9px; opacity: 0; transition: opacity .15s; }
+  pre:hover .copy, pre .copy:focus { opacity: 1; }
+  .channels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 28px; }
+  @media (max-width: 700px) { .channels { grid-template-columns: 1fr; } }
+  .fpr { font-family: ui-monospace, monospace; font-size: .88rem; word-break: break-all; }
+
+  footer { margin-top: 88px; border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: .92rem; }
+  footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/icons/fldesktop.svg" alt="">fldesktop</a>
+    <nav class="links" aria-label="Sections">
+      <a class="opt" href="#features">Features</a>
+      <a href="#apps">Apps</a>
+      <a class="opt" href="#screenshots">Screenshots</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/Yjlion/fldesktop">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero">
+  <div class="wrap">
+    <h1>A lightweight Wayland desktop,<br>built with FLTK</h1>
+    <p class="lead">fldesktop is a small, complete desktop: its own compositor, a taskbar, a launcher and
+      more than forty applications, from a file manager and a web browser to settings, a package
+      manager and system tools. Fast to start, light on memory, and consistent from end to end.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Install on Debian or Arch</a>
+      <a class="btn ghost" href="https://github.com/Yjlion/fldesktop">View the source</a>
+    </div>
+    <div class="badges">
+      <span class="badge">Wayland · wlroots</span>
+      <span class="badge">FLTK 1.4 · C++17</span>
+      <span class="badge">Debian 13 · Arch Linux</span>
+      <span class="badge">amd64 · arm64</span>
+      <span class="badge">GPL-2.0-or-later</span>
+    </div>
+    <div class="shot-frame"><img src="assets/screenshots/desktop.png" width="1280" height="720"
+      alt="The fldesktop desktop: desktop icons, the file manager and the taskbar"></div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything a desktop needs, nothing it doesn't</h2>
+    <p class="sub">Every part is written for fldesktop with the same toolkit and the same shared library,
+      so the whole desktop looks and behaves the same way, and still welcomes your GTK, Qt and Flatpak apps.</p>
+    <div class="features">
+      <div class="card"><h3><span class="dot">▣</span>Its own compositor</h3>
+        <p>fl-wm is a stacking Wayland compositor on wlroots: title bars, window snapping, an Alt+Tab switcher,
+          workspaces, key bindings, session locking and X11 programs through Xwayland.</p></div>
+      <div class="card"><h3><span class="dot">☰</span>Panel and launcher</h3>
+        <p>A taskbar with the window list, network, sound, Bluetooth, battery and notifications, and a searchable
+          launcher on Super+Space. Media keys, an on-screen display and drives mounted as they are plugged in.</p></div>
+      <div class="card"><h3><span class="dot">◐</span>Your colours everywhere</h3>
+        <p>Light or dark, eight accent colours, widget styles from classic to rounded, and icon, cursor and
+          wallpaper themes. GTK, Qt, Firefox, Chrome and LibreOffice follow the same colours.</p></div>
+      <div class="card"><h3><span class="dot">⚙</span>A real settings centre</h3>
+        <p>Search across every setting: displays and night light, input, sound, network, printers, users, the
+          login screen, power, privacy, sharing and more, with the system tools to match.</p></div>
+      <div class="card"><h3><span class="dot">♿</span>Accessible</h3>
+        <p>An AT-SPI2 bridge in the shared library lets Orca and other screen readers read and work every
+          program. On-screen keyboard and keyboard navigation throughout.</p></div>
+      <div class="card"><h3><span class="dot">⇣</span>Packaged and signed</h3>
+        <p>Signed apt and pacman repositories with a stable channel for releases and a devel channel rebuilt
+          from every change. Install only what you want: every app is its own package.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="apps">
+  <div class="wrap">
+    <h2>The applications</h2>
+    <p class="sub">The desktop itself, and a full set of programs that share its look, its menus and its keyboard shortcuts.</p>
+
+    <div class="group">
+      <h3>The desktop</h3>
+      <div class="shell-list">
+        <div><b>fl-wm</b><span>Wayland compositor with server-side decorations, snapping and workspaces</span></div>
+        <div><b>fl-panel</b><span>Taskbar with applets, notifications history and quick settings</span></div>
+        <div><b>fl-launcher</b><span>Searchable application menu with categories and recent apps</span></div>
+        <div><b>fl-desktop</b><span>Wallpaper and desktop icons with drag and drop</span></div>
+        <div><b>fl-lock</b><span>Screen locker with PAM, a clock and an on-screen keyboard</span></div>
+        <div><b>fl-greet</b><span>Graphical login for greetd</span></div>
+        <div><b>fl-notifyd</b><span>Notifications with actions and Do Not Disturb</span></div>
+        <div><b>xdg-desktop-portal-fl</b><span>File chooser, screenshots, screen casting and more for Flatpak apps</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Everyday apps</h3>
+      <div class="apps">
+        <div class="app"><img src="assets/icons/fl-files.svg" alt=""><div><b>Files</b><span>Tabs, split view, network shares, phones, drives and search</span></div></div>
+        <div class="app"><img src="assets/icons/fl-web.svg" alt=""><div><b>Web</b><span>WPE WebKit browser with reader mode, saved logins and ad blocking</span></div></div>
+        <div class="app"><img src="assets/icons/fl-term.svg" alt=""><div><b>Terminal</b><span>Split panes, tabs, profiles and saved SSH connections</span></div></div>
+        <div class="app"><img src="assets/icons/fl-edit.svg" alt=""><div><b>Text Editor</b><span>Syntax highlighting, language servers, multiple carets</span></div></div>
+        <div class="app"><img src="assets/icons/fl-media-player.svg" alt=""><div><b>Media Player</b><span>Videos, music, playlists, subtitles and web videos</span></div></div>
+        <div class="app"><img src="assets/icons/fl-view.svg" alt=""><div><b>Image Viewer</b><span>Zoom, slideshow, EXIF, crop and resize</span></div></div>
+        <div class="app"><img src="assets/icons/fl-docs.svg" alt=""><div><b>Documents</b><span>PDF, e-books, OpenDocument, Markdown and comics</span></div></div>
+        <div class="app"><img src="assets/icons/fl-paint.svg" alt=""><div><b>Paint</b><span>Brushes, shapes, text, selections and layers</span></div></div>
+        <div class="app"><img src="assets/icons/fl-snip.svg" alt=""><div><b>Snip</b><span>Screenshots and screen recordings, with mark-up</span></div></div>
+        <div class="app"><img src="assets/icons/fl-archive.svg" alt=""><div><b>Archive Manager</b><span>zip, 7z and tar, encrypted zip</span></div></div>
+        <div class="app"><img src="assets/icons/fl-webcam.svg" alt=""><div><b>Webcam</b><span>Photos and videos with sound</span></div></div>
+        <div class="app"><img src="assets/icons/fl-recorder.svg" alt=""><div><b>Sound Recorder</b><span>Record from the microphone</span></div></div>
+        <div class="app"><img src="assets/icons/fl-calc.svg" alt=""><div><b>Calculator</b><span>Basic and scientific, with history</span></div></div>
+        <div class="app"><img src="assets/icons/fl-clock.svg" alt=""><div><b>Clock</b><span>World clocks, alarms, a timer and a stopwatch</span></div></div>
+        <div class="app"><img src="assets/icons/fl-scan.svg" alt=""><div><b>Scan</b><span>Documents to PDF or PNG with SANE</span></div></div>
+        <div class="app"><img src="assets/icons/fl-remote.svg" alt=""><div><b>Remote Desktop</b><span>VNC and RDP connections</span></div></div>
+        <div class="app"><img src="assets/icons/fl-fonts.svg" alt=""><div><b>Fonts</b><span>Preview, install and remove fonts</span></div></div>
+        <div class="app"><img src="assets/icons/fl-charmap.svg" alt=""><div><b>Character Map</b><span>Unicode characters by name</span></div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>System</h3>
+      <div class="apps">
+        <div class="app"><img src="assets/icons/fl-settings.svg" alt=""><div><b>Settings</b><span>Appearance, input, displays, sound, network, users and more</span></div></div>
+        <div class="app"><img src="assets/icons/fl-packages.svg" alt=""><div><b>Software Packages</b><span>Updates, search and installs through PackageKit</span></div></div>
+        <div class="app"><img src="assets/icons/fl-flatpak.svg" alt=""><div><b>Flatpak Apps</b><span>Flathub store with a permissions editor</span></div></div>
+        <div class="app"><img src="assets/icons/fl-taskmgr.svg" alt=""><div><b>Task Manager</b><span>Processes and CPU, memory, network and disk graphs</span></div></div>
+        <div class="app"><img src="assets/icons/fl-sysinfo.svg" alt=""><div><b>System Information</b><span>Hardware, sensors and a shareable report</span></div></div>
+        <div class="app"><img src="assets/icons/fl-disks.svg" alt=""><div><b>Disks</b><span>Partitions, formatting, SMART and disk images</span></div></div>
+        <div class="app"><img src="assets/icons/fl-diskusage.svg" alt=""><div><b>Disk Usage</b><span>What takes the space on a disk</span></div></div>
+        <div class="app"><img src="assets/icons/fl-displays.svg" alt=""><div><b>Displays</b><span>Resolution, scale, rotation and night light</span></div></div>
+        <div class="app"><img src="assets/icons/fl-network.svg" alt=""><div><b>Network</b><span>Wired, Wi-Fi, WireGuard and VPNs</span></div></div>
+        <div class="app"><img src="assets/icons/fl-bluetooth.svg" alt=""><div><b>Bluetooth</b><span>Pairing, connecting and battery levels</span></div></div>
+        <div class="app"><img src="assets/icons/fl-printers.svg" alt=""><div><b>Printers</b><span>CUPS printers and print jobs</span></div></div>
+        <div class="app"><img src="assets/icons/fl-mixer.svg" alt=""><div><b>Volume Mixer</b><span>PipeWire applications and devices</span></div></div>
+        <div class="app"><img src="assets/icons/fl-firewall.svg" alt=""><div><b>Firewall</b><span>firewalld zones, services and ports</span></div></div>
+        <div class="app"><img src="assets/icons/fl-keyring.svg" alt=""><div><b>Passwords and Keys</b><span>The keyring, SSH and GPG keys</span></div></div>
+        <div class="app"><img src="assets/icons/fl-logs.svg" alt=""><div><b>Logs</b><span>The journal, syslog and OpenRC logs</span></div></div>
+        <div class="app"><img src="assets/icons/fl-services.svg" alt=""><div><b>Services</b><span>systemd and OpenRC services</span></div></div>
+        <div class="app"><img src="assets/icons/fl-users.svg" alt=""><div><b>Users</b><span>Accounts and the login screen</span></div></div>
+        <div class="app"><img src="assets/icons/fl-osk.svg" alt=""><div><b>On-Screen Keyboard</b><span>Type with the mouse or a touch screen</span></div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Optional extras</h3>
+      <div class="apps">
+        <div class="app"><img src="assets/icons/fl-ai-chat.svg" alt=""><div><b>AI Chat<em>new</em></b><span>Cloud and local AI models, pictures and sound, character cards and role-play</span></div></div>
+        <div class="app"><img src="assets/icons/fl-youtube.svg" alt=""><div><b>YouTube Viewer<em>new</em></b><span>Search and follow channels with no account; plays in the media player</span></div></div>
+        <div class="app"><img src="assets/icons/fl-torbrowser.svg" alt=""><div><b>Tor Browser</b><span>Installed from the Tor Project and checked on first use</span></div></div>
+        <div class="app"><img src="assets/icons/fl-web.svg" alt=""><div><b>Dillo and NetSurf</b><span>Small, fast browsers in the desktop's colours</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="wrap">
+    <h2>Screenshots</h2>
+    <p class="sub">Taken automatically in a headless session by <code>tools/screenshots.sh</code>. Click one to see it full size.</p>
+    <div class="gallery">
+      <figure><button type="button" data-full="assets/screenshots/launcher.png"><img loading="lazy" src="assets/screenshots/launcher.png" width="1280" height="720" alt="The application launcher"></button><figcaption>The launcher (Super+Space)</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/settings.png"><img loading="lazy" src="assets/screenshots/settings.png" width="1280" height="720" alt="Settings, appearance page"></button><figcaption>Settings: appearance and accent colours</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/files-tabs.png"><img loading="lazy" src="assets/screenshots/files-tabs.png" width="1280" height="720" alt="The file manager with tabs and a menu bar"></button><figcaption>Files with tabs</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/editor.png"><img loading="lazy" src="assets/screenshots/editor.png" width="1280" height="720" alt="The text editor showing C++ source"></button><figcaption>Text Editor</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/terminal.png"><img loading="lazy" src="assets/screenshots/terminal.png" width="1280" height="720" alt="The terminal"></button><figcaption>Terminal</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/ai-chat.png"><img loading="lazy" src="assets/screenshots/ai-chat.png" width="1280" height="720" alt="AI Chat with a character card"></button><figcaption>AI Chat: role-play with a character card</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/youtube.png"><img loading="lazy" src="assets/screenshots/youtube.png" width="1280" height="720" alt="The YouTube viewer showing search results"></button><figcaption>YouTube Viewer</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/taskmgr-performance.png"><img loading="lazy" src="assets/screenshots/taskmgr-performance.png" width="1280" height="720" alt="The task manager's performance graphs"></button><figcaption>Task Manager: performance</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/flatpak.png"><img loading="lazy" src="assets/screenshots/flatpak.png" width="1280" height="720" alt="Flatpak Apps in the dark theme, showing an installed app"></button><figcaption>Flatpak Apps, in the dark theme</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/styles.png"><img loading="lazy" src="assets/screenshots/styles.png" width="1280" height="720" alt="Settings in the rounded widget style"></button><figcaption>Widget styles: Rounded</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/lock.png"><img loading="lazy" src="assets/screenshots/lock.png" width="1280" height="720" alt="The lock screen"></button><figcaption>Lock screen</figcaption></figure>
+      <figure><button type="button" data-full="assets/screenshots/gtk-menus.png"><img loading="lazy" src="assets/screenshots/gtk-menus.png" width="1280" height="720" alt="A GTK program's menu in the desktop's accent colour"></button><figcaption>GTK programs follow the accent</figcaption></figure>
+    </div>
+    <dialog id="viewer" aria-label="Screenshot"><img alt=""><p></p></dialog>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">Signed apt and pacman repositories, built and signed by the project's CI.</p>
+    <div class="channels">
+      <div class="card"><h3><span class="dot">✓</span>stable</h3><p>The tagged releases. Recommended for everyday use.</p></div>
+      <div class="card"><h3><span class="dot">↻</span>devel</h3><p>Rebuilt from every change to <code>main</code>. The newest features, and sometimes new bugs.</p></div>
+    </div>
+    <p>Packages are signed with the key <a href="fldesktop-archive-keyring.asc">fldesktop-archive-keyring.asc</a>,
+      fingerprint <span class="fpr">4A49 3D03 7B26 F761 9470&nbsp;&nbsp;F830 60F9 733B 07BD AA7B</span>.</p>
+
+    <div class="tabs" role="tablist" aria-label="Distribution">
+      <button role="tab" id="tab-debian" aria-controls="debian" aria-selected="true">Debian 13 (trixie)</button>
+      <button role="tab" id="tab-arch" aria-controls="arch" aria-selected="false">Arch Linux</button>
+      <button role="tab" id="tab-source" aria-controls="source" aria-selected="false">From source</button>
+    </div>
+
+    <div class="panel" id="debian" role="tabpanel" aria-labelledby="tab-debian">
+      <h3>Debian 13 (trixie), amd64 and arm64</h3>
+<pre><code>sudo curl -fsSLo /usr/share/keyrings/fldesktop-archive-keyring.asc \
+  https://yjlion.github.io/fldesktop/fldesktop-archive-keyring.asc
+echo "deb [signed-by=/usr/share/keyrings/fldesktop-archive-keyring.asc] https://yjlion.github.io/fldesktop/debian trixie main" \
+  | sudo tee /etc/apt/sources.list.d/fldesktop.list
+sudo apt update
+sudo apt install fldesktop fldesktop-greeter fldesktop-archive-keyring</code></pre>
+      <p>For the development builds use the suite <code>trixie-devel</code> instead of <code>trixie</code>.
+        The optional apps are installed by name, for example <code>sudo apt install fldesktop-ai-chat fldesktop-youtube</code>.</p>
+    </div>
+
+    <div class="panel" id="arch" role="tabpanel" aria-labelledby="tab-arch" hidden>
+      <h3>Arch Linux, x86_64</h3>
+<pre><code>curl -fsSLO https://yjlion.github.io/fldesktop/fldesktop-archive-keyring.asc
+sudo pacman-key --add fldesktop-archive-keyring.asc
+sudo pacman-key --lsign-key 4A493D037B26F7619470F83060F9733B07BDAA7B</code></pre>
+      <p>Then add to <code>/etc/pacman.conf</code>:</p>
+<pre><code>[fldesktop]
+Server = https://yjlion.github.io/fldesktop/arch/stable/$arch</code></pre>
+<pre><code>sudo pacman -Syu fldesktop fldesktop-greeter fldesktop-keyring</code></pre>
+      <p>For the development builds use <code>arch/devel/$arch</code>.</p>
+    </div>
+
+    <div class="panel" id="source" role="tabpanel" aria-labelledby="tab-source" hidden>
+      <h3>Building from source</h3>
+      <p>CMake ≥ 3.19, a C++17 compiler, FLTK ≥ 1.4 with Wayland support and wlroots 0.18 to 0.20;
+        the system tools use more libraries, and the parts whose libraries are missing are left out.
+        The <a href="https://github.com/Yjlion/fldesktop#building">README</a> lists the packages for Debian and Arch.</p>
+<pre><code>git clone https://github.com/Yjlion/fldesktop.git
+cd fldesktop
+cmake -B build -G Ninja
+cmake --build build
+ctest --test-dir build
+sudo cmake --install build</code></pre>
+      <p>Then choose “fldesktop” as the session at login, or start it from a text console with <code>fl-session</code>.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>fldesktop is free software under the GPL, version 2 or later.</span>
+    <span><a href="https://github.com/Yjlion/fldesktop">Source</a> ·
+      <a href="https://github.com/Yjlion/fldesktop/releases">Releases</a> ·
+      <a href="https://github.com/Yjlion/fldesktop/issues">Issues</a> ·
+      <a href="https://www.fltk.org">FLTK</a></span>
+  </div>
+</footer>
+
+<script>
+  document.documentElement.classList.add("js");
+  // tabs
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function select(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    }
+    if (focus) tab.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", e => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) select(tabs[(i + d + tabs.length) % tabs.length], true);
+    });
+  });
+  select(tabs[0]);
+  // copy buttons
+  for (const pre of document.querySelectorAll("pre")) {
+    const b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "Copied"; }
+      catch { b.textContent = "Select and copy"; }
+      setTimeout(() => (b.textContent = "Copy"), 1600);
+    });
+    pre.appendChild(b);
+  }
+  // screenshots full size
+  const dlg = document.getElementById("viewer");
+  for (const btn of document.querySelectorAll(".gallery button")) {
+    btn.addEventListener("click", () => {
+      const img = btn.querySelector("img");
+      dlg.querySelector("img").src = btn.dataset.full;
+      dlg.querySelector("img").alt = img.alt;
+      dlg.querySelector("p").textContent = btn.parentElement.querySelector("figcaption").textContent;
+      dlg.showModal();
+    });
+  }
+  dlg.addEventListener("click", () => dlg.close());
+</script>
+</body>
+</html>
